@@ -7,7 +7,7 @@ use indexmap::IndexMap;
 use proptest::prelude::*;
 use renderwright_spec::{
     Breakpoint, Component, Deprecated, Node, Props, Scalar, Screen, Spec, Token, TokenGroup,
-    TokenNode, TokenType, load, read, save, validate,
+    TokenNode, TokenType, inputs, load, read, read_manifest, save, validate,
 };
 use serde_json::Value;
 
@@ -52,7 +52,10 @@ fn saving_a_loaded_example_is_byte_identical() {
         let spec = load(&dir).unwrap_or_else(|e| panic!("{e}"));
         let out = tempfile::tempdir().unwrap();
         save(&spec, out.path()).unwrap();
-        let (before, after) = (files(&dir), files(out.path()));
+        let inputs = inputs(&read_manifest(&dir).unwrap());
+        let mut before = files(&dir);
+        before.retain(|path, _| inputs.contains(path));
+        let after = files(out.path());
         assert_eq!(
             before.keys().collect::<Vec<_>>(),
             after.keys().collect::<Vec<_>>(),

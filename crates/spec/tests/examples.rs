@@ -5,8 +5,8 @@ use std::path::{Path, PathBuf};
 use base64::Engine;
 use base64::engine::general_purpose::STANDARD;
 use renderwright_spec::{
-    CONTENT_PROPS, COUNT_PROPS, DESIGN_PROPS, LAYOUT_PROPS, Scalar, Spec, TokenType, inputs, load,
-    read, read_manifest, save, stamp, token_ref, validate,
+    CONTENT_PROPS, COUNT_PROPS, DESIGN_PROPS, LAYOUT_PROPS, Scalar, Spec, TokenType, load, read,
+    save, stamp, token_ref, validate,
 };
 
 const POSTER_PREFIX: &str = "data:image/webp;base64,";
@@ -334,20 +334,6 @@ fn mantine_contract_is_valid() {
     let spec = load(&mantine_contract()).unwrap_or_else(|e| panic!("{e}"));
     assert_eq!(spec.themes.keys().collect::<Vec<_>>(), ["light", "dark"]);
     assert!(spec.components.values().all(|c| c.mantine.is_some()));
-}
-
-#[test]
-fn mantine_contract_round_trips_byte_for_byte() {
-    let dir = mantine_contract();
-    let out = tempfile::tempdir().unwrap();
-    save(&load(&dir).unwrap(), out.path()).unwrap();
-    for file in inputs(&read_manifest(&dir).unwrap()) {
-        assert!(
-            fs::read(dir.join(&file)).unwrap() == fs::read(out.path().join(&file)).unwrap(),
-            "{} changed on save",
-            file.display()
-        );
-    }
 }
 
 #[test]

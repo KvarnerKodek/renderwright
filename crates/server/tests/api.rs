@@ -661,7 +661,7 @@ async fn an_edit_that_breaks_structure_is_refused() {
     let cases = [
         (
             json!([{"op": "add", "path": "/components/button/colour", "value": 1}]),
-            "components/button.yaml:colour: expected one of `primitive`, `props`, `variants`, `states`, `variant_states`, `children`, found field `colour`",
+            "components/button.yaml:colour: expected one of `primitive`, `props`, `variants`, `states`, `variant_states`, `children`, `mantine`, found field `colour`",
         ),
         (
             json!([{"op": "replace", "path": "/themes/dark/color/$type", "value": "hue"}]),
