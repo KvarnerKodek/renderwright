@@ -1,3 +1,4 @@
+pub mod css;
 mod diagnostic;
 mod diff;
 mod io;

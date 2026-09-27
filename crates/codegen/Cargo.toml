@@ -1,0 +1,18 @@
+[package]
+name = "renderwright-codegen"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[[bin]]
+name = "renderwright-gen"
+path = "src/main.rs"
+
+[dependencies]
+indexmap = "2.14"
+renderwright-spec = { path = "../spec" }
+serde_json = { version = "1.0", features = ["preserve_order", "float_roundtrip"] }
+thiserror = "2.0"
+
+[dev-dependencies]
+tempfile = "3.27"
