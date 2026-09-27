@@ -149,21 +149,55 @@ fn a_mantine_value_that_differs_by_theme_is_refused() {
     );
 }
 
-#[test]
-fn every_variable_a_component_rule_uses_is_declared() {
-    let tokens = generated().tokens;
-    let root = block(&tokens, ":root");
-    let rules = &tokens[tokens.find("\n.jinni-").unwrap()..];
-    let used: Vec<_> = rules
+/// The selectors of every component rule, and each `var()` they use that `:root` does not declare.
+fn component_rules(tokens: &str) -> (Vec<&str>, Vec<&str>) {
+    let root = block(tokens, ":root");
+    let rules = &tokens[tokens.find("\n.").unwrap() + 1..];
+    let selectors = rules
+        .split("\n\n")
+        .map(|r| &r[..r.find(" {").unwrap()])
+        .collect();
+    let undeclared = rules
         .split("var(")
         .skip(1)
         .map(|rest| &rest[..rest.find(')').unwrap()])
+        .filter(|var| !root.contains(&format!("  {var}: ")))
         .collect();
-    assert!(!used.is_empty());
-    for var in used {
-        assert!(
-            root.contains(&format!("  {var}: ")),
-            "{var} is used but never declared"
-        );
+    (selectors, undeclared)
+}
+
+/// jinni's design spec, a sibling checkout unless `JINNI_DESIGN` names it.
+fn jinni_design() -> Option<PathBuf> {
+    let dir = std::env::var_os("JINNI_DESIGN").map_or_else(
+        || Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../jinni/design"),
+        PathBuf::from,
+    );
+    dir.join("spec.yaml").exists().then_some(dir)
+}
+
+#[test]
+fn every_variable_a_component_rule_uses_is_declared() {
+    let combined = edited("components/button.yaml", |text| {
+        text + "variant_states:\n  filled:\n    disabled:\n      background: '{color.line}'\n"
+    });
+    let mut specs = vec![fixture(), combined.path().to_owned()];
+    match jinni_design() {
+        Some(dir) => specs.push(dir),
+        None => eprintln!("jinni/design not found; set JINNI_DESIGN to check it"),
     }
+    let mut kinds = [false; 4];
+    for dir in specs {
+        let tokens = mantine(&dir).unwrap().tokens;
+        let (selectors, undeclared) = component_rules(&tokens);
+        assert!(
+            undeclared.is_empty(),
+            "{} uses undeclared {undeclared:?}",
+            dir.display()
+        );
+        for s in selectors {
+            let (v, st) = (s.contains("[data-variant="), s.contains("[data-state="));
+            kinds[usize::from(v) + 2 * usize::from(st)] = true;
+        }
+    }
+    assert_eq!(kinds, [true; 4], "props, variant, state and combined rules");
 }
