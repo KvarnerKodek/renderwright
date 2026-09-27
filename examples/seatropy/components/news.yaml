@@ -1,0 +1,30 @@
+primitive: stack
+props:
+  gap: '{space.12}'
+children:
+- component: copy
+  children:
+  - component: eyebrow
+    text: 04 — News
+  - component: title
+    text: From the workshop.
+- component: stack
+  props:
+    gap: '{space.6}'
+  children:
+  - component: news_item
+    children:
+    - component: meta
+      text: 2026.07 · Prototype
+    - component: item_title
+      text: First prototype on the water
+    - component: body
+      text: The full sensor suite is recording live sessions at sea, feeding the perception models with real traffic in real conditions.
+  - component: news_item
+    children:
+    - component: meta
+      text: 2026.07 · Site
+    - component: item_title
+      text: seatropy.com goes live
+    - component: body
+      text: The scene above is not an illustration — it replays real recordings from the prototype, rendered by the same perception stack that runs on board.

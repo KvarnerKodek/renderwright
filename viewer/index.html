@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Renderwright</title>
+  </head>
+  <body>
+    <header>
+      <strong>Renderwright</strong>
+      <form id="load">
+        <input id="path" name="path" placeholder="spec directory under the root" required />
+        <button>Load</button>
+      </form>
+      <select id="theme" aria-label="Theme"></select>
+      <span class="zoom">
+        <button id="zoom-out" title="Zoom out (-)">−</button>
+        <output id="scale">100%</output>
+        <button id="zoom-in" title="Zoom in (+)">+</button>
+        <button id="fit" title="Fit (0)">Fit</button>
+        <button id="actual" title="Actual size (1)">1:1</button>
+      </span>
+      <output id="status"></output>
+    </header>
+    <main id="viewport">
+      <div id="stage"></div>
+      <div id="grab"></div>
+      <iframe id="measure" title="Measure" sandbox="allow-same-origin" tabindex="-1" aria-hidden="true"></iframe>
+    </main>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

@@ -1,0 +1,24 @@
+[package]
+name = "renderwright-server"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[dependencies]
+axum = "0.8.9"
+base64 = "0.22"
+json-patch = "4.2"
+renderwright-render = { path = "../render" }
+renderwright-spec = { path = "../spec" }
+serde = { version = "1.0", features = ["derive"] }
+serde_json = { version = "1.0", features = ["preserve_order"] }
+serde_path_to_error = "0.1.20"
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "sync", "net"] }
+tower-http = { version = "0.6.11", features = ["fs"] }
+utoipa = "6.0"
+utoipa-axum = "0.3"
+
+[dev-dependencies]
+http-body-util = "0.1.5"
+tempfile = "3.27"
+tower = { version = "0.5.3", features = ["util"] }

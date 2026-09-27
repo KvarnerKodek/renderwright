@@ -1,0 +1,7 @@
+primitive: stack
+props:
+  gap: '{space.4}'
+  padding: '{space.4}'
+  background: '{color.bg}'
+  color: '{color.ink}'
+  radius: '{radius.md}'

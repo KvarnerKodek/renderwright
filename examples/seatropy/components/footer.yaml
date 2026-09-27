@@ -1,0 +1,55 @@
+primitive: stack
+props:
+  gap: '{space.10}'
+  padding: '{space.6}'
+  border: '{border.line}'
+children:
+- component: cta
+- component: columns
+  props:
+    track: '{track.card}'
+  children:
+  - component: feature
+    children:
+    - component: brand
+      text: SEATROPY
+      props:
+        href: '#home'
+    - component: meta
+      text: autonomous boating · sensor fusion · obstacle avoidance
+  - component: feature
+    children:
+    - component: eyebrow
+      text: Sections
+    - component: nav
+      props:
+        direction: column
+        align: start
+        gap: '{space.3}'
+      children:
+      - component: nav_link
+        text: Product
+        props:
+          href: '#product'
+      - component: nav_link
+        text: Capabilities
+        props:
+          href: '#capabilities'
+      - component: nav_link
+        text: Pricing
+        props:
+          href: '#pricing'
+      - component: nav_link
+        text: News
+        props:
+          href: '#news'
+  - component: feature
+    children:
+    - component: eyebrow
+      text: Contact
+    - component: nav_link
+      text: hello@seatropy.com
+      props:
+        href: mailto:hello@seatropy.com
+- component: meta
+  text: © 2026 Seatropy

@@ -1,0 +1,5 @@
+start: "true"
+stop: "true"
+check: bash check.sh
+check_timeout: 3600
+cpus: 4

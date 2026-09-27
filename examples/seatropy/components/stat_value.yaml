@@ -1,0 +1,4 @@
+primitive: text
+props:
+  typography: '{type.stat}'
+  color: '{color.ink}'

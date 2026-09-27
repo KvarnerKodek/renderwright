@@ -1,0 +1,16 @@
+primitive: button
+props:
+  padding: '{space.2}'
+  radius: '{radius.md}'
+  typography: '{type.body}'
+variants:
+  primary:
+    background: '{color.accent}'
+    color: '{color.bg}'
+  secondary:
+    background: '{color.bg}'
+    color: '{color.ink}'
+states:
+  default: {}
+  disabled:
+    opacity: '{opacity.disabled}'

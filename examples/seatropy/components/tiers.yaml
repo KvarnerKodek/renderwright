@@ -1,0 +1,75 @@
+primitive: grid
+props:
+  gap: '{space.10}'
+  track: '{track.half}'
+children:
+- id: nightsailor
+  component: tier
+  variant: standard
+  children:
+  - component: split
+    children:
+    - component: item_title
+      text: NightSailor
+    - component: stack
+      children:
+      - component: price
+        text: €8,990
+      - component: stat_label
+        text: excl. VAT
+  - component: body
+    text: Stay at the helm. See everything.
+  - component: stack
+    props:
+      gap: '{space.2}'
+    children:
+    - component: body
+      text: · On-device fusion — 3 cameras + forward radar
+    - component: body
+      text: · Sees through fog, rain, and darkness
+    - component: body
+      text: · Flags small, low-lying obstacles most systems miss
+    - component: body
+      text: · Real-time collision warnings, in any condition
+  - component: actions
+    children:
+    - id: nightsailor-cta
+      component: button
+      variant: secondary
+      text: Get early access
+      props:
+        href: mailto:hello@seatropy.com
+- id: autonomous
+  component: tier
+  variant: highlighted
+  children:
+  - component: split
+    children:
+    - component: item_title
+      text: Autonomous
+    - component: stack
+      children:
+      - component: price
+        text: €11,990
+      - component: stat_label
+        text: excl. VAT
+  - component: body
+    text: Let it take the wheel.
+  - component: stack
+    props:
+      gap: '{space.2}'
+    children:
+    - component: body
+      text: · Everything in NightSailor
+    - component: body
+      text: · Self-driving tier — holds course, avoids traffic, reacts on its own
+    - component: body
+      text: · Docking assistance with a live 3D spatial view
+  - component: actions
+    children:
+    - id: autonomous-cta
+      component: button
+      variant: primary
+      text: Get early access
+      props:
+        href: mailto:hello@seatropy.com

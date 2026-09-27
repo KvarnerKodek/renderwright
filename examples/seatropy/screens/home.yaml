@@ -1,0 +1,21 @@
+title: Seatropy — autonomous boating
+body:
+- id: header
+  component: header
+- id: home
+  component: hero_media
+- id: stats
+  component: stats
+- id: main
+  component: main
+  children:
+  - id: product
+    component: hardware
+  - id: capabilities
+    component: beyond_cameras
+  - id: pricing
+    component: pricing
+  - id: news
+    component: news
+- id: footer
+  component: footer

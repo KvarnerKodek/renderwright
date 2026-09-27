@@ -1,0 +1,672 @@
+use std::collections::{HashMap, HashSet};
+use std::io::ErrorKind;
+use std::path::{Component, Path, PathBuf};
+use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::{Arc, RwLock};
+
+use axum::Json;
+use axum::extract::{MatchedPath, Path as UrlPath, Query, Request, State};
+use axum::http::{Method, StatusCode, header};
+use axum::middleware::{self, Next};
+use axum::response::{IntoResponse, Response};
+use base64::Engine;
+use base64::engine::general_purpose::STANDARD;
+use renderwright_render::{Browser, BrowserError, Cell, FONTS, FONTS_PATH, Level, Scope, Target};
+use renderwright_spec::{self as spec, Manifest, Spec};
+use serde::{Deserialize, Serialize};
+use serde_json::Value;
+use tokio::sync::Mutex;
+use tower_http::services::ServeDir;
+use utoipa::openapi::OpenApi;
+use utoipa::{IntoParams, OpenApi as _, ToSchema};
+use utoipa_axum::router::OpenApiRouter;
+use utoipa_axum::routes;
+
+pub struct Config {
+    /// Every spec is loaded from and saved to a directory under this one.
+    pub root: PathBuf,
+    /// The headless shell renders use; without it render and export answer 503.
+    pub chrome: Option<PathBuf>,
+    /// A built viewer served at `/`.
+    pub viewer: Option<PathBuf>,
+}
+
+/// Loaded specs kept at once; loading one more forgets the one least recently used.
+pub const MAX_SPECS: u64 = 64;
+
+struct AppState {
+    api: OpenApi,
+    root: PathBuf,
+    chrome: Option<PathBuf>,
+    browser: Mutex<Option<Arc<Browser>>>,
+    /// Each spec with the tick of its last use.
+    specs: RwLock<HashMap<String, (Spec, u64)>>,
+    clock: AtomicU64,
+    next: AtomicU64,
+}
+
+type Shared = State<Arc<AppState>>;
+
+/// The /v1 router and the OpenAPI document generated from the same handlers.
+pub fn app(config: Config) -> std::io::Result<axum::Router> {
+    let root = config.root.canonicalize()?;
+    let (router, api) = router().split_for_parts();
+    let state = Arc::new(AppState {
+        api,
+        root,
+        chrome: config.chrome,
+        browser: Mutex::default(),
+        specs: RwLock::default(),
+        clock: AtomicU64::new(0),
+        next: AtomicU64::new(1),
+    });
+    let app = documented_only(router, &state.api).with_state(state);
+    Ok(match config.viewer {
+        Some(dir) => app.fallback_service(ServeDir::new(dir)),
+        None => app,
+    })
+}
+
+/// Answers 404 for any route of `router` that `api` does not list.
+pub fn documented_only<S: Clone + Send + Sync + 'static>(
+    router: axum::Router<S>,
+    api: &OpenApi,
+) -> axum::Router<S> {
+    let api = serde_json::to_value(api).expect("the document serialises");
+    let listed: Arc<HashSet<(String, String)>> = Arc::new(
+        api["paths"]
+            .as_object()
+            .into_iter()
+            .flatten()
+            .flat_map(|(path, item)| {
+                item.as_object()
+                    .into_iter()
+                    .flatten()
+                    .map(|(method, _)| (method.to_uppercase(), path.clone()))
+            })
+            .collect(),
+    );
+    router.layer(middleware::from_fn(move |request: Request, next: Next| {
+        let listed = listed.clone();
+        async move {
+            let method = match request.method() {
+                &Method::HEAD => Method::GET,
+                m => m.clone(),
+            };
+            let unlisted = request
+                .extensions()
+                .get::<MatchedPath>()
+                .is_some_and(|p| !listed.contains(&(method.to_string(), p.as_str().to_owned())));
+            if unlisted {
+                StatusCode::NOT_FOUND.into_response()
+            } else {
+                next.run(request).await
+            }
+        }
+    }))
+}
+
+#[derive(utoipa::OpenApi)]
+#[openapi(info(
+    title = "renderwright",
+    version = "1",
+    description = "Design specs: load, edit, validate, render, export, diff and save"
+))]
+struct Document;
+
+fn router() -> OpenApiRouter<Arc<AppState>> {
+    let mut document = Document::openapi();
+    document.info.license = None;
+    OpenApiRouter::with_openapi(document)
+        .routes(routes!(health))
+        .routes(routes!(font))
+        .routes(routes!(openapi_json))
+        .routes(routes!(load))
+        .routes(routes!(get_spec, edit))
+        .routes(routes!(validate))
+        .routes(routes!(matrix))
+        .routes(routes!(render))
+        .routes(routes!(export))
+        .routes(routes!(save))
+        .routes(routes!(diff))
+}
+
+#[derive(Debug)]
+pub struct ApiError(StatusCode, Vec<String>);
+
+/// Every failure: the lines that explain it.
+#[derive(Serialize, Deserialize, ToSchema)]
+pub struct Errors {
+    pub errors: Vec<String>,
+}
+
+impl IntoResponse for ApiError {
+    fn into_response(self) -> Response {
+        (self.0, Json(Errors { errors: self.1 })).into_response()
+    }
+}
+
+fn fail(status: StatusCode, message: impl ToString) -> ApiError {
+    ApiError(status, vec![message.to_string()])
+}
+
+impl From<spec::Error> for ApiError {
+    fn from(e: spec::Error) -> Self {
+        match e {
+            spec::Error::Invalid(diagnostics) => ApiError(
+                StatusCode::UNPROCESSABLE_ENTITY,
+                diagnostics.iter().map(ToString::to_string).collect(),
+            ),
+            spec::Error::Io { ref source, .. } if source.kind() == ErrorKind::NotFound => {
+                fail(StatusCode::NOT_FOUND, e)
+            }
+            e => fail(StatusCode::INTERNAL_SERVER_ERROR, e),
+        }
+    }
+}
+
+impl From<BrowserError> for ApiError {
+    fn from(e: BrowserError) -> Self {
+        match e {
+            BrowserError::Spec(_) | BrowserError::NoNode(_) => fail(StatusCode::NOT_FOUND, e),
+            e => fail(StatusCode::INTERNAL_SERVER_ERROR, e),
+        }
+    }
+}
+
+type Result<T> = std::result::Result<T, ApiError>;
+
+#[derive(Serialize, Deserialize, ToSchema)]
+pub struct Health {
+    pub status: String,
+}
+
+#[utoipa::path(get, path = "/v1/health", responses((status = OK, body = Health)))]
+async fn health() -> Json<Health> {
+    Json(Health {
+        status: "ok".to_owned(),
+    })
+}
+
+#[utoipa::path(get, path = "/v1/openapi.json", responses((status = OK, description = "This OpenAPI document", content_type = "application/json")))]
+async fn openapi_json(state: Shared) -> Json<OpenApi> {
+    Json(state.api.clone())
+}
+
+/// A directory relative to the configured root.
+#[derive(Serialize, Deserialize, ToSchema)]
+pub struct Location {
+    pub path: String,
+}
+
+#[utoipa::path(get, path = "/v1/fonts/{name}", params(("name" = String, Path)), responses(
+    (status = OK, description = "A vendored font the rendered HTML uses", content_type = "font/woff2"),
+    (status = NOT_FOUND, body = Errors),
+))]
+async fn font(UrlPath(name): UrlPath<String>) -> Result<Response> {
+    let (_, bytes) = FONTS.iter().find(|(n, _)| *n == name).ok_or_else(|| {
+        fail(
+            StatusCode::NOT_FOUND,
+            format!("no font `{name}` under {FONTS_PATH}"),
+        )
+    })?;
+    Ok(([(header::CONTENT_TYPE, "font/woff2")], *bytes).into_response())
+}
+
+#[derive(Serialize, Deserialize, ToSchema)]
+pub struct Loaded {
+    pub id: String,
+    pub name: String,
+}
+
+#[utoipa::path(post, path = "/v1/specs", request_body = Location, responses(
+    (status = CREATED, body = Loaded),
+    (status = BAD_REQUEST, body = Errors, description = "The path is not under the root"),
+    (status = NOT_FOUND, body = Errors),
+    (status = UNPROCESSABLE_ENTITY, body = Errors, description = "The spec is invalid"),
+))]
+async fn load(state: Shared, Json(at): Json<Location>) -> Result<(StatusCode, Json<Loaded>)> {
+    let dir = inside(&state.root, &at.path)?;
+    resolves_inside(&state.root, &dir.join(spec::MANIFEST))?;
+    confine(&state.root, &dir, &spec::read_manifest(&dir)?)?;
+    let spec = spec::load(&dir)?;
+    let id = state.next.fetch_add(1, Ordering::Relaxed).to_string();
+    let name = spec.name.clone();
+    let mut specs = state.specs.write().unwrap();
+    if specs.len() as u64 >= MAX_SPECS
+        && let Some(stale) = specs
+            .iter()
+            .min_by_key(|(_, (_, used))| *used)
+            .map(|(k, _)| k.clone())
+    {
+        specs.remove(&stale);
+    }
+    specs.insert(id.clone(), (spec, state.tick()));
+    drop(specs);
+    Ok((StatusCode::CREATED, Json(Loaded { id, name })))
+}
+
+#[utoipa::path(get, path = "/v1/specs/{id}", params(("id" = String, Path)), responses(
+    (status = OK, body = Value, description = "The spec's JSON form: name, breakpoints, themes (DTCG token groups), components and screens"),
+    (status = NOT_FOUND, body = Errors),
+))]
+async fn get_spec(state: Shared, UrlPath(id): UrlPath<String>) -> Result<Json<Value>> {
+    let spec = find(&state, &id)?;
+    Ok(Json(serde_json::to_value(spec).expect("a spec serialises")))
+}
+
+#[utoipa::path(patch, path = "/v1/specs/{id}", params(("id" = String, Path)), request_body(content = Vec<Value>, description = "An RFC 6902 JSON Patch over the spec's JSON form"), responses(
+    (status = OK, body = Value, description = "The edited spec; it may still fail validation"),
+    (status = NOT_FOUND, body = Errors),
+    (status = UNPROCESSABLE_ENTITY, body = Errors, description = "The patch does not apply or breaks the spec's structure"),
+))]
+async fn edit(
+    state: Shared,
+    UrlPath(id): UrlPath<String>,
+    Json(patch): Json<json_patch::Patch>,
+) -> Result<Json<Value>> {
+    let tick = state.tick();
+    let mut specs = state.specs.write().unwrap();
+    let (spec, used) = specs
+        .get_mut(&id)
+        .ok_or_else(|| fail(StatusCode::NOT_FOUND, format!("no spec `{id}`")))?;
+    *used = tick;
+    let mut value = serde_json::to_value(&*spec).expect("a spec serialises");
+    json_patch::patch(&mut value, &patch).map_err(|e| fail(StatusCode::UNPROCESSABLE_ENTITY, e))?;
+    *spec = spec::from_value(value.clone())?;
+    Ok(Json(value))
+}
+
+#[derive(Serialize, Deserialize, ToSchema)]
+pub struct Validation {
+    pub valid: bool,
+    /// One `file:path: expected X, found Y` per problem.
+    pub errors: Vec<String>,
+}
+
+#[utoipa::path(get, path = "/v1/specs/{id}/validate", params(("id" = String, Path)), responses(
+    (status = OK, body = Validation),
+    (status = NOT_FOUND, body = Errors),
+))]
+async fn validate(state: Shared, UrlPath(id): UrlPath<String>) -> Result<Json<Validation>> {
+    let errors: Vec<String> = spec::validate(&find(&state, &id)?)
+        .iter()
+        .map(ToString::to_string)
+        .collect();
+    Ok(Json(Validation {
+        valid: errors.is_empty(),
+        errors,
+    }))
+}
+
+/// One render: a screen, or a component in a variant and state, at a breakpoint in a theme.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize, ToSchema, IntoParams)]
+#[into_params(parameter_in = Query)]
+pub struct CellRef {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub screen: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub component: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub variant: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub state: Option<String>,
+    pub breakpoint: String,
+    pub theme: String,
+}
+
+impl CellRef {
+    fn cell(self) -> Result<Cell> {
+        let target = match (self.screen, self.component) {
+            (Some(name), None) if self.variant.is_none() && self.state.is_none() => {
+                Target::Screen(name)
+            }
+            (None, Some(name)) => Target::Component {
+                name,
+                variant: self.variant,
+                state: self.state,
+            },
+            _ => {
+                return Err(fail(
+                    StatusCode::BAD_REQUEST,
+                    "expected either screen, or component with an optional variant and state",
+                ));
+            }
+        };
+        Ok(Cell {
+            target,
+            breakpoint: self.breakpoint,
+            theme: self.theme,
+        })
+    }
+}
+
+impl From<Cell> for CellRef {
+    fn from(cell: Cell) -> Self {
+        let mut out = CellRef {
+            breakpoint: cell.breakpoint,
+            theme: cell.theme,
+            ..CellRef::default()
+        };
+        match cell.target {
+            Target::Screen(name) => out.screen = Some(name),
+            Target::Component {
+                name,
+                variant,
+                state,
+            } => {
+                out.component = Some(name);
+                out.variant = variant;
+                out.state = state;
+            }
+        }
+        out
+    }
+}
+
+#[utoipa::path(get, path = "/v1/specs/{id}/matrix", params(("id" = String, Path)), responses(
+    (status = OK, body = Vec<CellRef>, description = "Every cell the spec renders"),
+    (status = NOT_FOUND, body = Errors),
+))]
+async fn matrix(state: Shared, UrlPath(id): UrlPath<String>) -> Result<Json<Vec<CellRef>>> {
+    let spec = find(&state, &id)?;
+    Ok(Json(
+        renderwright_render::matrix(&spec)
+            .into_iter()
+            .map(CellRef::from)
+            .collect(),
+    ))
+}
+
+#[derive(Debug, Clone, Copy, Default, Deserialize, ToSchema)]
+#[serde(rename_all = "lowercase")]
+pub enum Format {
+    #[default]
+    Png,
+    Html,
+}
+
+#[derive(Deserialize, IntoParams)]
+#[into_params(parameter_in = Query)]
+pub struct RenderQuery {
+    #[serde(default)]
+    pub format: Format,
+}
+
+#[utoipa::path(get, path = "/v1/specs/{id}/render", params(("id" = String, Path), CellRef, RenderQuery), responses(
+    (status = OK, description = "A full-page PNG, or the page's HTML with format=html", content(
+        (Vec<u8> = "image/png"),
+        (String = "text/html"),
+    )),
+    (status = BAD_REQUEST, body = Errors),
+    (status = NOT_FOUND, body = Errors),
+    (status = UNPROCESSABLE_ENTITY, body = Errors, description = "The spec is invalid"),
+    (status = SERVICE_UNAVAILABLE, body = Errors, description = "No browser is configured"),
+))]
+async fn render(
+    state: Shared,
+    UrlPath(id): UrlPath<String>,
+    Query(cell): Query<CellRef>,
+    Query(query): Query<RenderQuery>,
+) -> Result<Response> {
+    let spec = valid(&state, &id)?;
+    let cell = cell.cell()?;
+    Ok(match query.format {
+        Format::Html => {
+            let html = renderwright_render::html(&spec, &cell)
+                .map_err(|e| fail(StatusCode::NOT_FOUND, e))?;
+            let html = renderwright_render::document(&html);
+            ([(header::CONTENT_TYPE, "text/html; charset=utf-8")], html).into_response()
+        }
+        Format::Png => {
+            let (spec, cell) = (&spec, &cell);
+            let shot = with_browser(&state, |b| async move { b.render(spec, cell).await }).await?;
+            ([(header::CONTENT_TYPE, "image/png")], shot.png).into_response()
+        }
+    })
+}
+
+#[derive(Deserialize, IntoParams)]
+#[into_params(parameter_in = Query)]
+pub struct ExportQuery {
+    /// L0 outline, L1 adds layout, tokens and state, L2 adds boxes.
+    #[serde(default = "l0")]
+    #[param(value_type = String, example = "L1")]
+    pub level: Level,
+    /// A node id whose PNG to include.
+    pub crop: Option<String>,
+    /// Only the subtree of the node with this id.
+    pub node: Option<String>,
+    /// Only the nodes whose component or primitive this is, each with its subtree.
+    #[serde(rename = "match")]
+    #[param(rename = "match")]
+    pub matching: Option<String>,
+    /// With `match`, only the matches in this variant.
+    pub match_variant: Option<String>,
+    /// With `match`, only the matches in this state.
+    pub match_state: Option<String>,
+    /// Only this many levels of nodes; a node with hidden children ends in `+N`.
+    pub depth: Option<usize>,
+    /// Only the measured issues.
+    #[serde(default)]
+    pub issues_only: bool,
+}
+
+fn l0() -> Level {
+    Level::L0
+}
+
+#[derive(Serialize, Deserialize, ToSchema)]
+pub struct ExportBody {
+    /// The compact outline of the requested scope, ending with its measured issues.
+    pub text: String,
+    /// One `label: issue` per measured issue in the scope.
+    pub issues: Vec<String>,
+    /// The base64 PNG of the node named by `crop`.
+    pub crop: Option<String>,
+}
+
+#[utoipa::path(get, path = "/v1/specs/{id}/export", params(("id" = String, Path), CellRef, ExportQuery), responses(
+    (status = OK, body = ExportBody),
+    (status = BAD_REQUEST, body = Errors),
+    (status = NOT_FOUND, body = Errors),
+    (status = UNPROCESSABLE_ENTITY, body = Errors, description = "The spec is invalid"),
+    (status = SERVICE_UNAVAILABLE, body = Errors, description = "No browser is configured"),
+))]
+async fn export(
+    state: Shared,
+    UrlPath(id): UrlPath<String>,
+    Query(cell): Query<CellRef>,
+    Query(query): Query<ExportQuery>,
+) -> Result<Json<ExportBody>> {
+    let spec = valid(&state, &id)?;
+    let cell = cell.cell()?;
+    let (spec, cell, crop) = (&spec, &cell, query.crop.as_deref());
+    let export = with_browser(&state, |b| async move { b.export(spec, cell, crop).await }).await?;
+    let scope = Scope {
+        node: query.node,
+        component: query.matching,
+        variant: query.match_variant,
+        state: query.match_state,
+        depth: query.depth,
+        issues_only: query.issues_only,
+    };
+    let missing = || BrowserError::NoNode(scope.node.clone().unwrap_or_default());
+    let text = export
+        .tree
+        .outline(query.level, &scope)
+        .ok_or_else(missing)?;
+    let issues = renderwright_render::issues(export.tree.roots(&scope).ok_or_else(missing)?);
+    Ok(Json(ExportBody {
+        text,
+        issues: issues
+            .into_iter()
+            .map(|(node, issue)| format!("{}: {issue}", node.label()))
+            .collect(),
+        crop: export.crop.map(|png| STANDARD.encode(png)),
+    }))
+}
+
+#[derive(Serialize, Deserialize, ToSchema)]
+pub struct Saved {
+    /// The directory written, relative to the root.
+    pub path: String,
+}
+
+#[utoipa::path(post, path = "/v1/specs/{id}/save", params(("id" = String, Path)), request_body = Location, responses(
+    (status = OK, body = Saved),
+    (status = BAD_REQUEST, body = Errors, description = "The path is not under the root"),
+    (status = NOT_FOUND, body = Errors),
+    (status = UNPROCESSABLE_ENTITY, body = Errors, description = "The spec is invalid"),
+))]
+async fn save(
+    state: Shared,
+    UrlPath(id): UrlPath<String>,
+    Json(at): Json<Location>,
+) -> Result<Json<Saved>> {
+    let spec = valid(&state, &id)?;
+    let dir = inside(&state.root, &at.path)?;
+    confine(&state.root, &dir, &Manifest::from(&spec))?;
+    spec::save(&spec, &dir)?;
+    Ok(Json(Saved { path: at.path }))
+}
+
+#[derive(Deserialize, IntoParams)]
+#[into_params(parameter_in = Query)]
+pub struct DiffQuery {
+    /// The id of the spec before.
+    pub old: String,
+    /// The id of the spec after.
+    pub new: String,
+}
+
+#[derive(Serialize, Deserialize, ToSchema)]
+pub struct DiffBody {
+    /// One `where.what: old -> new` per change.
+    pub changes: Vec<String>,
+}
+
+#[utoipa::path(get, path = "/v1/diff", params(DiffQuery), responses(
+    (status = OK, body = DiffBody),
+    (status = NOT_FOUND, body = Errors),
+))]
+async fn diff(state: Shared, Query(q): Query<DiffQuery>) -> Result<Json<DiffBody>> {
+    let (old, new) = (find(&state, &q.old)?, find(&state, &q.new)?);
+    Ok(Json(DiffBody {
+        changes: spec::diff(&old, &new),
+    }))
+}
+
+fn find(state: &AppState, id: &str) -> Result<Spec> {
+    let tick = state.tick();
+    let mut specs = state.specs.write().unwrap();
+    let (spec, used) = specs
+        .get_mut(id)
+        .ok_or_else(|| fail(StatusCode::NOT_FOUND, format!("no spec `{id}`")))?;
+    *used = tick;
+    Ok(spec.clone())
+}
+
+impl AppState {
+    fn tick(&self) -> u64 {
+        self.clock.fetch_add(1, Ordering::Relaxed)
+    }
+}
+
+fn valid(state: &AppState, id: &str) -> Result<Spec> {
+    let spec = find(state, id)?;
+    let diagnostics = spec::validate(&spec);
+    if diagnostics.is_empty() {
+        Ok(spec)
+    } else {
+        Err(spec::Error::Invalid(diagnostics).into())
+    }
+}
+
+async fn browser(state: &AppState) -> Result<Arc<Browser>> {
+    let chrome = state.chrome.as_ref().ok_or_else(|| {
+        fail(
+            StatusCode::SERVICE_UNAVAILABLE,
+            "no browser: set RENDERWRIGHT_CHROME",
+        )
+    })?;
+    let mut slot = state.browser.lock().await;
+    if let Some(browser) = slot.as_ref().filter(|b| b.is_alive()) {
+        return Ok(browser.clone());
+    }
+    let browser = Arc::new(Browser::launch(chrome).await?);
+    *slot = Some(browser.clone());
+    Ok(browser)
+}
+
+/// Runs `job` on the browser, relaunching it and running `job` again once when the browser was lost.
+async fn with_browser<T, F, Fut>(state: &AppState, job: F) -> Result<T>
+where
+    F: Fn(Arc<Browser>) -> Fut,
+    Fut: Future<Output = std::result::Result<T, BrowserError>>,
+{
+    let first = browser(state).await?;
+    match job(first.clone()).await {
+        Err(e) if e.lost_browser() || !first.is_alive() => {
+            let mut slot = state.browser.lock().await;
+            if slot.as_ref().is_some_and(|b| Arc::ptr_eq(b, &first)) {
+                *slot = None;
+            }
+            drop(slot);
+            Ok(job(browser(state).await?).await?)
+        }
+        done => Ok(done?),
+    }
+}
+
+/// `path` under `root`, refusing anything that is absolute, climbs out, or resolves outside it.
+fn inside(root: &Path, path: &str) -> Result<PathBuf> {
+    let relative = Path::new(path);
+    if !relative
+        .components()
+        .all(|c| matches!(c, Component::Normal(_) | Component::CurDir))
+    {
+        return Err(outside(path));
+    }
+    let dir = root.join(relative);
+    resolves_inside(root, &dir)?;
+    Ok(dir)
+}
+
+/// Refuses a spec whose files in `dir` resolve outside `root` through a link.
+fn confine(root: &Path, dir: &Path, manifest: &Manifest) -> Result<()> {
+    let files = ["tokens", "components", "screens", spec::MANIFEST]
+        .into_iter()
+        .map(PathBuf::from)
+        .chain(manifest.themes.iter().map(|n| spec::theme_path(n)))
+        .chain(manifest.components.iter().map(|n| spec::component_path(n)))
+        .chain(manifest.screens.iter().map(|n| spec::screen_path(n)));
+    for file in files {
+        resolves_inside(root, &dir.join(file))?;
+    }
+    Ok(())
+}
+
+fn resolves_inside(root: &Path, path: &Path) -> Result<()> {
+    let shown = || {
+        path.strip_prefix(root)
+            .unwrap_or(path)
+            .display()
+            .to_string()
+    };
+    let existing = path
+        .ancestors()
+        .find(|p| p.symlink_metadata().is_ok())
+        .expect("the root exists");
+    match existing.canonicalize() {
+        Ok(real) if real.starts_with(root) => Ok(()),
+        _ => Err(outside(&shown())),
+    }
+}
+
+fn outside(path: &str) -> ApiError {
+    fail(
+        StatusCode::BAD_REQUEST,
+        format!("`{path}` is not a directory under the root"),
+    )
+}

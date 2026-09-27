@@ -1,0 +1,283 @@
+use std::collections::HashSet;
+use std::fs;
+use std::path::{Path, PathBuf};
+
+use indexmap::IndexMap;
+use serde::Serialize;
+use serde::de::DeserializeOwned;
+
+use serde_path_to_error::Segment;
+
+use crate::diagnostic::{Diagnostic, expected, from_serde, join};
+use crate::model::{Manifest, Spec};
+use crate::tokens::{TokenGroup, group_from_value};
+use crate::validate::validate;
+
+pub const MANIFEST: &str = "spec.yaml";
+
+#[derive(Debug, thiserror::Error)]
+pub enum Error {
+    #[error("{path}: {source}")]
+    Io {
+        path: PathBuf,
+        source: std::io::Error,
+    },
+    #[error("{path}: {message}")]
+    Encode { path: PathBuf, message: String },
+    #[error("{}", lines(.0))]
+    Invalid(Vec<Diagnostic>),
+}
+
+fn lines(diagnostics: &[Diagnostic]) -> String {
+    diagnostics
+        .iter()
+        .map(ToString::to_string)
+        .collect::<Vec<_>>()
+        .join("\n")
+}
+
+pub fn theme_path(name: &str) -> PathBuf {
+    Path::new("tokens").join(format!("{name}.tokens.json"))
+}
+
+pub fn component_path(name: &str) -> PathBuf {
+    Path::new("components").join(format!("{name}.yaml"))
+}
+
+pub fn screen_path(name: &str) -> PathBuf {
+    Path::new("screens").join(format!("{name}.yaml"))
+}
+
+/// Reads and validates a spec; any structural or semantic problem is an [`Error::Invalid`].
+pub fn load(dir: &Path) -> Result<Spec, Error> {
+    let spec = read(dir)?;
+    let diagnostics = validate(&spec);
+    if diagnostics.is_empty() {
+        Ok(spec)
+    } else {
+        Err(Error::Invalid(diagnostics))
+    }
+}
+
+/// Reads a spec checking only its structure, for specs that are not yet valid.
+pub fn read(dir: &Path) -> Result<Spec, Error> {
+    let manifest = read_manifest(dir)?;
+    Ok(Spec {
+        name: manifest.name,
+        breakpoints: manifest.breakpoints,
+        themes: read_all(&manifest.themes, |n| read_tokens(dir, &theme_path(n)))?,
+        page: manifest.page,
+        components: read_all(&manifest.components, |n| read_yaml(dir, &component_path(n)))?,
+        screens: read_all(&manifest.screens, |n| read_yaml(dir, &screen_path(n)))?,
+    })
+}
+
+/// Reads only `spec.yaml`, which names every other file of the spec.
+pub fn read_manifest(dir: &Path) -> Result<Manifest, Error> {
+    let manifest: Manifest = read_yaml(dir, Path::new(MANIFEST))?;
+    check_manifest(&manifest)?;
+    Ok(manifest)
+}
+
+/// Builds a spec from its JSON form checking only its structure, as [`read`] does for a directory.
+pub fn from_value(value: serde_json::Value) -> Result<Spec, Error> {
+    let spec: Spec = serde_path_to_error::deserialize(value).map_err(|e| {
+        let mut segments = e.path().iter().map(|s| match s {
+            Segment::Map { key } => key.clone(),
+            other => other.to_string(),
+        });
+        let first = segments.next();
+        let (file, skip) = match (first.as_deref(), segments.next()) {
+            (Some("themes"), Some(name)) => (theme_path(&name), 2),
+            (Some("components"), Some(name)) => (component_path(&name), 2),
+            (Some("screens"), Some(name)) => (screen_path(&name), 2),
+            _ => (PathBuf::from(MANIFEST), 0),
+        };
+        let mut path = String::new();
+        for segment in e.path().iter().skip(skip) {
+            match segment {
+                Segment::Seq { index } => path.push_str(&format!("[{index}]")),
+                Segment::Map { key } => path = join(&path, key),
+                _ => {}
+            }
+        }
+        let message = e.inner().to_string();
+        let message = match message.split_once(": ") {
+            Some((inner, rest)) if !inner.contains(char::is_whitespace) && skip == 2 => {
+                if !inner.is_empty() {
+                    path = join(&path, inner);
+                }
+                rest.to_owned()
+            }
+            _ => from_serde(&message),
+        };
+        invalid(&file, path, message)
+    })?;
+    check_manifest(&Manifest::from(&spec))?;
+    Ok(spec)
+}
+
+pub fn save(spec: &Spec, dir: &Path) -> Result<(), Error> {
+    let manifest = Manifest::from(spec);
+    check_manifest(&manifest)?;
+    let manifest_path = dir.join(MANIFEST);
+    write(&manifest_path, to_yaml(&manifest_path, &manifest)?)?;
+    let mut written = HashSet::new();
+    for (name, tokens) in &spec.themes {
+        let path = dir.join(theme_path(name));
+        write(&path, to_json(&path, tokens)?)?;
+        written.insert(path);
+    }
+    for (name, component) in &spec.components {
+        let path = dir.join(component_path(name));
+        write(&path, to_yaml(&path, component)?)?;
+        written.insert(path);
+    }
+    for (name, screen) in &spec.screens {
+        let path = dir.join(screen_path(name));
+        write(&path, to_yaml(&path, screen)?)?;
+        written.insert(path);
+    }
+    remove_stale(dir, &written)
+}
+
+fn remove_stale(dir: &Path, written: &HashSet<PathBuf>) -> Result<(), Error> {
+    for (sub, suffix) in [
+        ("tokens", ".tokens.json"),
+        ("components", ".yaml"),
+        ("screens", ".yaml"),
+    ] {
+        let sub = dir.join(sub);
+        let io = |source| Error::Io {
+            path: sub.clone(),
+            source,
+        };
+        let entries = match fs::read_dir(&sub) {
+            Ok(entries) => entries,
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => continue,
+            Err(e) => return Err(io(e)),
+        };
+        for entry in entries {
+            let path = entry.map_err(io)?.path();
+            let ours = path.is_file()
+                && path
+                    .file_name()
+                    .and_then(|n| n.to_str())
+                    .is_some_and(|n| n.ends_with(suffix));
+            if ours && !written.contains(&path) {
+                fs::remove_file(&path).map_err(|source| Error::Io {
+                    path: path.clone(),
+                    source,
+                })?;
+            }
+        }
+    }
+    Ok(())
+}
+
+fn check_manifest(manifest: &Manifest) -> Result<(), Error> {
+    let mut diagnostics = vec![];
+    for (list, names) in [
+        ("themes", &manifest.themes),
+        ("components", &manifest.components),
+        ("screens", &manifest.screens),
+    ] {
+        let mut seen = HashSet::new();
+        for (i, name) in names.iter().enumerate() {
+            let valid = name.starts_with(|c: char| c.is_ascii_lowercase() || c.is_ascii_digit())
+                && name
+                    .chars()
+                    .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '_' || c == '-');
+            if !valid || !seen.insert(name) {
+                diagnostics.push(Diagnostic {
+                    file: PathBuf::from(MANIFEST),
+                    path: format!("{list}[{i}]"),
+                    message: expected(
+                        "a unique name of [a-z0-9_-] starting with a letter or digit",
+                        format!("`{name}`"),
+                    ),
+                });
+            }
+        }
+    }
+    if diagnostics.is_empty() {
+        Ok(())
+    } else {
+        Err(Error::Invalid(diagnostics))
+    }
+}
+
+fn read_all<T>(
+    names: &[String],
+    read: impl Fn(&str) -> Result<T, Error>,
+) -> Result<IndexMap<String, T>, Error> {
+    names.iter().map(|n| Ok((n.clone(), read(n)?))).collect()
+}
+
+fn read_file(path: &Path) -> Result<String, Error> {
+    fs::read_to_string(path).map_err(|source| Error::Io {
+        path: path.to_owned(),
+        source,
+    })
+}
+
+fn read_yaml<T: DeserializeOwned>(dir: &Path, file: &Path) -> Result<T, Error> {
+    let text = read_file(&dir.join(file))?;
+    serde_path_to_error::deserialize(serde_yaml_ng::Deserializer::from_str(&text)).map_err(|e| {
+        let path = e.path().to_string();
+        let location = e.inner().location();
+        let path = match (path.as_str(), location) {
+            (".", Some(l)) => format!("{}:{}", l.line(), l.column()),
+            (".", None) => String::new(),
+            _ => path,
+        };
+        invalid(file, path, from_serde(&e.inner().to_string()))
+    })
+}
+
+fn read_tokens(dir: &Path, file: &Path) -> Result<TokenGroup, Error> {
+    let text = read_file(&dir.join(file))?;
+    let value = serde_json::from_str(&text).map_err(|e| {
+        invalid(
+            file,
+            format!("{}:{}", e.line(), e.column()),
+            from_serde(&e.to_string()),
+        )
+    })?;
+    group_from_value(value).map_err(|(path, message)| invalid(file, path, message))
+}
+
+fn invalid(file: &Path, path: String, message: String) -> Error {
+    Error::Invalid(vec![Diagnostic {
+        file: file.to_owned(),
+        path,
+        message,
+    }])
+}
+
+fn to_yaml<T: Serialize>(path: &Path, value: &T) -> Result<String, Error> {
+    serde_yaml_ng::to_string(value).map_err(|e| Error::Encode {
+        path: path.to_owned(),
+        message: e.to_string(),
+    })
+}
+
+fn to_json<T: Serialize>(path: &Path, value: &T) -> Result<String, Error> {
+    let mut json = serde_json::to_string_pretty(value).map_err(|e| Error::Encode {
+        path: path.to_owned(),
+        message: e.to_string(),
+    })?;
+    json.push('\n');
+    Ok(json)
+}
+
+fn write(path: &Path, contents: String) -> Result<(), Error> {
+    let io = |source| Error::Io {
+        path: path.to_owned(),
+        source,
+    };
+    if let Some(parent) = path.parent() {
+        fs::create_dir_all(parent).map_err(io)?;
+    }
+    fs::write(path, contents).map_err(io)
+}

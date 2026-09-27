@@ -1,0 +1,63 @@
+{
+  "color": {
+    "$type": "color",
+    "bg": {
+      "$value": "#ffffff",
+      "$deprecated": "Use color.surface"
+    },
+    "surface": {
+      "$value": "#ffffff"
+    },
+    "ink": {
+      "$value": "#111113"
+    },
+    "accent": {
+      "$value": "#0b7a5e",
+      "$description": "Interactive elements"
+    }
+  },
+  "space": {
+    "$type": "dimension",
+    "2": {
+      "$value": {
+        "value": 8,
+        "unit": "px"
+      }
+    },
+    "4": {
+      "$value": {
+        "value": 16,
+        "unit": "px"
+      }
+    }
+  },
+  "radius": {
+    "md": {
+      "$type": "dimension",
+      "$value": {
+        "value": 6,
+        "unit": "px"
+      }
+    }
+  },
+  "type": {
+    "body": {
+      "$type": "typography",
+      "$value": {
+        "fontFamily": "Inter",
+        "fontSize": {
+          "value": 16,
+          "unit": "px"
+        },
+        "fontWeight": 400,
+        "lineHeight": 1.5
+      }
+    }
+  },
+  "opacity": {
+    "disabled": {
+      "$type": "number",
+      "$value": 0.5
+    }
+  }
+}

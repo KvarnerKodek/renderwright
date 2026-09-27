@@ -1,0 +1,6 @@
+primitive: stack
+props:
+  direction: row
+  wrap: wrap
+  align: center
+  gap: '{space.3}'

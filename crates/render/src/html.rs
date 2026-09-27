@@ -1,0 +1,282 @@
+use std::borrow::Cow;
+use std::fmt::Write;
+
+use renderwright_spec::{Component, Node, Props, Scalar, Spec, VOID_PRIMITIVES, token_ref};
+
+use crate::css::{self, block, count, declarations};
+use crate::matrix::{Cell, Target};
+
+#[derive(Debug, thiserror::Error, PartialEq, Eq)]
+#[error("no {kind} `{name}` in the spec")]
+pub struct Error {
+    pub kind: &'static str,
+    pub name: String,
+}
+
+fn unknown(kind: &'static str, name: &str) -> Error {
+    Error {
+        kind,
+        name: name.to_owned(),
+    }
+}
+
+/// The standalone HTML document for one cell of a valid spec.
+pub fn html(spec: &Spec, cell: &Cell) -> Result<String, Error> {
+    let theme = spec
+        .themes
+        .get(&cell.theme)
+        .ok_or_else(|| unknown("theme", &cell.theme))?;
+    let breakpoint = spec
+        .breakpoints
+        .get(&cell.breakpoint)
+        .ok_or_else(|| unknown("breakpoint", &cell.breakpoint))?;
+    let (title, body_attrs, nodes) = match &cell.target {
+        Target::Screen(name) => {
+            let screen = spec
+                .screens
+                .get(name)
+                .ok_or_else(|| unknown("screen", name))?;
+            let attrs = format!(" data-rw-screen=\"{}\"", esc(name));
+            (
+                screen.title.as_str(),
+                attrs,
+                Cow::Borrowed(&screen.body[..]),
+            )
+        }
+        Target::Component {
+            name,
+            variant,
+            state,
+        } => {
+            let component = spec
+                .components
+                .get(name)
+                .ok_or_else(|| unknown("component", name))?;
+            for (kind, choice, options) in [
+                ("variant", variant, &component.variants),
+                ("state", state, &component.states),
+            ] {
+                if let Some(choice) = choice.as_ref().filter(|c| !options.contains_key(*c)) {
+                    return Err(unknown(kind, choice));
+                }
+            }
+            let node = Node {
+                id: None,
+                component: name.clone(),
+                variant: variant.clone(),
+                state: state.clone(),
+                text: component.children.is_empty().then(|| name.clone()),
+                props: Props::new(),
+                children: Vec::new(),
+            };
+            (name.as_str(), String::new(), Cow::Owned(vec![node]))
+        }
+    };
+
+    let body_attrs = match &spec.page {
+        Some(page) => format!("{body_attrs} data-rw-component=\"{}\"", esc(page)),
+        None => body_attrs,
+    };
+    let mut out = format!(
+        "<!doctype html>\n<html lang=\"en\" data-rw-theme=\"{}\" data-rw-breakpoint=\"{}\">\n\
+         <head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width={}\">\n\
+         <title>{}</title>\n<style>\n{}\n{}",
+        esc(&cell.theme),
+        esc(&cell.breakpoint),
+        breakpoint.width,
+        esc(title),
+        css::theme_rule(theme),
+        css::BASE,
+    );
+    for (name, component) in &spec.components {
+        component_rules(&mut out, name, component);
+    }
+    write!(out, "</style>\n</head>\n<body{body_attrs}>\n").unwrap();
+    for node in nodes.iter() {
+        node_html(&mut out, spec, node);
+        out.push('\n');
+    }
+    out.push_str("</body>\n</html>\n");
+    Ok(out)
+}
+
+fn component_rules(out: &mut String, name: &str, component: &Component) {
+    let base = format!("[data-rw-component={}]", css::string(name));
+    let layers = std::iter::once((base.clone(), &component.props))
+        .chain(
+            component
+                .variants
+                .iter()
+                .map(|(v, props)| (format!("{base}[data-rw-variant={}]", css::string(v)), props)),
+        )
+        .chain(
+            component
+                .states
+                .iter()
+                .map(|(s, props)| (format!("{base}[data-rw-state={}]", css::string(s)), props)),
+        )
+        .chain(component.variant_states.iter().flat_map(|(v, states)| {
+            let base = &base;
+            states.iter().map(move |(s, props)| {
+                let (v, s) = (css::string(v), css::string(s));
+                (
+                    format!("{base}[data-rw-variant={v}][data-rw-state={s}]"),
+                    props,
+                )
+            })
+        }));
+    for (selector, props) in layers {
+        let decls: Vec<_> = props.iter().flat_map(|(k, v)| declarations(k, v)).collect();
+        if !decls.is_empty() {
+            writeln!(out, "{selector}{{{}}}", block(&decls)).unwrap();
+        }
+    }
+}
+
+fn node_html(out: &mut String, spec: &Spec, node: &Node) {
+    let props = spec.props(node);
+    let primitive = spec
+        .components
+        .get(&node.component)
+        .map_or(node.component.as_str(), |c| c.primitive.as_str());
+
+    let attr = |key: &str| props.get(key).map(scalar);
+    let tag = match primitive {
+        "text" => "p",
+        "heading" => {
+            match props
+                .get("level")
+                .and_then(|l| count("level", l))
+                .unwrap_or(2)
+            {
+                1 => "h1",
+                3 => "h3",
+                4 => "h4",
+                5 => "h5",
+                6 => "h6",
+                _ => "h2",
+            }
+        }
+        "button" if props.contains_key("href") => "a",
+        "button" => "button",
+        "link" => "a",
+        "input" => "input",
+        "card" => "article",
+        "media" if spec.children(node).is_empty() => "img",
+        "media" => "div",
+        "nav" => "nav",
+        "badge" => "span",
+        _ => "div",
+    };
+    write!(out, "<{tag}").unwrap();
+    let mut attrs: Vec<(&str, String)> = vec![
+        ("data-rw-component", node.component.clone()),
+        ("data-rw-primitive", primitive.to_owned()),
+    ];
+    let optional = [
+        ("data-rw-id", node.id.clone()),
+        ("data-rw-variant", node.variant.clone()),
+        ("data-rw-state", node.state.clone()),
+    ];
+    attrs.extend(optional.into_iter().filter_map(|(k, v)| Some((k, v?))));
+    let tokens: serde_json::Map<_, _> = props
+        .iter()
+        .filter_map(|(k, v)| match v {
+            Scalar::Str(s) => Some((k.clone(), token_ref(s)?.into())),
+            _ => None,
+        })
+        .collect();
+    if !tokens.is_empty() {
+        attrs.push((
+            "data-rw-tokens",
+            serde_json::Value::Object(tokens).to_string(),
+        ));
+    }
+    let named = |names: &[(&'static str, &'static str)]| {
+        names
+            .iter()
+            .filter_map(|(attr_name, prop)| Some((*attr_name, attr(prop)?)))
+            .collect::<Vec<_>>()
+    };
+    match primitive {
+        "button" if tag == "button" => attrs.push(("type", "button".to_owned())),
+        "button" | "link" => attrs.extend(named(&[("href", "href")])),
+        "input" => {
+            attrs.extend(named(&[
+                ("type", "type"),
+                ("name", "name"),
+                ("placeholder", "placeholder"),
+                ("aria-label", "label"),
+            ]));
+            attrs.extend(node.text.clone().map(|t| ("value", t)));
+        }
+        _ => {}
+    }
+    let mut image = Vec::new();
+    if primitive == "media" {
+        image.extend(named(&[("src", "src")]));
+        let alt = attr("alt")
+            .or_else(|| node.text.clone())
+            .unwrap_or_default();
+        image.push(("alt", alt));
+    }
+    let overlay = tag == "div" && primitive == "media";
+    if !overlay {
+        attrs.append(&mut image);
+    }
+    let style: Vec<_> = node
+        .props
+        .iter()
+        .flat_map(|(k, v)| declarations(k, v))
+        .collect();
+    if !style.is_empty() {
+        attrs.push(("style", block(&style)));
+    }
+    for (name, value) in attrs {
+        write!(out, " {name}=\"{}\"", esc(&value)).unwrap();
+    }
+    out.push('>');
+    if VOID_PRIMITIVES.contains(&primitive) || tag == "img" {
+        return;
+    }
+    if overlay {
+        out.push_str("<img");
+        for (name, value) in image {
+            write!(out, " {name}=\"{}\"", esc(&value)).unwrap();
+        }
+        out.push_str("><div data-rw-overlay>");
+    } else if let Some(text) = &node.text {
+        out.push_str(&esc(text));
+    }
+    for child in spec.children(node) {
+        node_html(out, spec, child);
+    }
+    if overlay {
+        out.push_str("</div>");
+    }
+    write!(out, "</{tag}>").unwrap();
+}
+
+fn scalar(value: &Scalar) -> String {
+    match value {
+        Scalar::Bool(b) => b.to_string(),
+        Scalar::Int(i) => i.to_string(),
+        Scalar::Float(f) => f.to_string(),
+        Scalar::Str(s) => s.clone(),
+    }
+}
+
+fn esc(s: &str) -> String {
+    let mut out = String::with_capacity(s.len());
+    for c in s.chars() {
+        match c {
+            '&' => out.push_str("&amp;"),
+            '<' => out.push_str("&lt;"),
+            '>' => out.push_str("&gt;"),
+            '"' => out.push_str("&quot;"),
+            '\'' => out.push_str("&#39;"),
+            c => out.push(c),
+        }
+    }
+    out
+}
