@@ -133,3 +133,37 @@ fn font_names_are_quoted_only_when_they_are_not_identifiers() {
     assert!(theme.contains("  fontFamilyMonospace: '\"Geist Mono\", ui-monospace, monospace',\n"));
     assert!(theme.contains("  fontFamily: 'Geist, system-ui, sans-serif',\n"));
 }
+
+#[test]
+fn a_mantine_value_that_differs_by_theme_is_refused() {
+    let dir = edited("tokens/dark.tokens.json", |text| {
+        text.replacen(
+            "\"color\": {",
+            "\"shadow\": {\"sm\": {\"$value\": {\"color\": \"#000000\", \"offsetX\": {\"value\": 0, \"unit\": \"px\"}, \"offsetY\": {\"value\": 1, \"unit\": \"px\"}, \"blur\": {\"value\": 2, \"unit\": \"px\"}, \"spread\": {\"value\": 0, \"unit\": \"px\"}}}},\n  \"color\": {",
+            1,
+        )
+    });
+    assert_eq!(
+        invalid(dir.path()),
+        "the Mantine theme differs between light and dark at `shadows: { sm: '0px 1px 2px 0px #16151f14' },`"
+    );
+}
+
+#[test]
+fn every_variable_a_component_rule_uses_is_declared() {
+    let tokens = generated().tokens;
+    let root = block(&tokens, ":root");
+    let rules = &tokens[tokens.find("\n.jinni-").unwrap()..];
+    let used: Vec<_> = rules
+        .split("var(")
+        .skip(1)
+        .map(|rest| &rest[..rest.find(')').unwrap()])
+        .collect();
+    assert!(!used.is_empty());
+    for var in used {
+        assert!(
+            root.contains(&format!("  {var}: ")),
+            "{var} is used but never declared"
+        );
+    }
+}

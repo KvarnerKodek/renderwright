@@ -46,9 +46,21 @@ pub fn mantine(dir: &Path) -> Result<Generated, Error> {
     }
     let light = spec.theme("light").expect("a listed theme");
     let dark = spec.theme("dark").expect("a listed theme");
+    let generated = theme(&spec, &light, &dark)?;
+    let from_dark = theme(&spec, &dark, &light)?;
+    if generated != from_dark {
+        let at = generated
+            .lines()
+            .zip(from_dark.lines())
+            .find(|(l, d)| l != d)
+            .map_or("", |(l, _)| l.trim());
+        return invalid(format!(
+            "the Mantine theme differs between light and dark at `{at}`"
+        ));
+    }
     let stamp = stamp(dir)?;
     Ok(Generated {
-        theme: format!("// sha256:{stamp}\n{}", theme(&spec, &light, &dark)?),
+        theme: format!("// sha256:{stamp}\n{generated}"),
         tokens: format!("/* sha256:{stamp} */\n{}", tokens(&spec, &light, &dark)?),
     })
 }
@@ -369,7 +381,7 @@ fn vars(prefix: &str, theme: &TokenGroup) -> Result<IndexMap<String, String>, Er
     let mut out = IndexMap::new();
     for token in theme.resolved() {
         let Some(value) = css::value(token.kind, &token.value, family) else {
-            continue;
+            return invalid(format!("{} has no CSS value", token.path));
         };
         let name = var_name(prefix, &token.path)?;
         let mut entries = vec![(name.clone(), value)];
@@ -378,9 +390,10 @@ fn vars(prefix: &str, theme: &TokenGroup) -> Result<IndexMap<String, String>, Er
                 .value
                 .get("letterSpacing")
                 .map_or(Some("normal".to_owned()), measure);
-            if let Some(spacing) = spacing {
-                entries.push((name + LETTER_SPACING, spacing));
-            }
+            let Some(spacing) = spacing else {
+                return invalid(format!("{} has no CSS letter spacing", token.path));
+            };
+            entries.push((name + LETTER_SPACING, spacing));
         }
         for (name, value) in entries {
             if out.insert(name.clone(), value).is_some() {
