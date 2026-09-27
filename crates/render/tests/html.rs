@@ -686,3 +686,94 @@ fn a_variant_state_gets_its_own_rule() {
     ));
     assert!(!doc.contains("[data-rw-component=\"button\"][data-rw-state=\"hover\"]{"));
 }
+
+fn responsive(at: &[(&str, &str, i64)]) -> Spec {
+    let mut spec = minimal();
+    spec.breakpoints = [("phone", 390, 844), ("tablet", 834, 1194), ("desktop", 1280, 800)]
+        .into_iter()
+        .map(|(name, width, height)| (name.to_owned(), Breakpoint { width, height }))
+        .collect();
+    let mut base = props(&[("direction", "row")]);
+    base.insert("columns".into(), Scalar::Int(3));
+    let mut overrides = indexmap::IndexMap::<String, Props>::new();
+    for (breakpoint, direction, columns) in at {
+        let layer = overrides.entry(breakpoint.to_string()).or_default();
+        if !direction.is_empty() {
+            layer.insert("direction".into(), Scalar::Str(direction.to_string()));
+        }
+        layer.insert("columns".into(), Scalar::Int(*columns));
+    }
+    let node = Node {
+        id: None,
+        component: "grid".into(),
+        variant: None,
+        state: None,
+        text: None,
+        props: base,
+        at: overrides,
+        children: Vec::new(),
+    };
+    spec.screens.insert(
+        "home".into(),
+        Screen {
+            title: "Home".into(),
+            body: vec![node],
+        },
+    );
+    assert_eq!(validate(&spec), vec![]);
+    spec
+}
+
+fn stylesheet(doc: &str) -> &str {
+    let style = doc.split_once("<style>\n").unwrap().1;
+    style.split_once("</style>").unwrap().0
+}
+
+#[test]
+fn breakpoint_override_applies_to_its_band_only() {
+    let spec = responsive(&[("phone", "column", 1)]);
+    let phone = html(&spec, &cell(screen("home"), "phone", "light")).unwrap();
+    let desktop = html(&spec, &cell(screen("home"), "desktop", "light")).unwrap();
+    for doc in [&phone, &desktop] {
+        let body = doc.split_once("<body").unwrap().1;
+        assert!(body.contains("data-rw-at=\"n0\""), "{body}");
+        assert!(!body.contains("style=\""), "{body}");
+        assert!(
+            stylesheet(doc).ends_with(
+                "\n[data-rw-at=\"n0\"]{flex-direction:row;grid-template-columns:repeat(3,minmax(0,1fr))}\n\
+                 @media (max-width:833.98px){[data-rw-at=\"n0\"]{flex-direction:column;grid-template-columns:repeat(1,minmax(0,1fr))}}\n"
+            ),
+            "{}",
+            stylesheet(doc)
+        );
+        assert!(!stylesheet(doc).contains("min-width:1280px"));
+    }
+    assert_eq!(stylesheet(&phone), stylesheet(&desktop));
+    assert!(phone.contains("content=\"width=390\""));
+    assert!(desktop.contains("content=\"width=1280\""));
+    assert_eq!(
+        phone.split_once("<body").unwrap().1,
+        desktop.split_once("<body").unwrap().1
+    );
+    assert_token_only(&phone, &spec.themes["light"]);
+}
+
+#[test]
+fn breakpoint_bands_between_and_above() {
+    let tablet = html(
+        &responsive(&[("tablet", "", 2)]),
+        &cell(screen("home"), "tablet", "light"),
+    )
+    .unwrap();
+    assert!(stylesheet(&tablet).ends_with(
+        "\n@media (min-width:834px) and (max-width:1279.98px){[data-rw-at=\"n0\"]{grid-template-columns:repeat(2,minmax(0,1fr))}}\n"
+    ));
+    let desktop = html(
+        &responsive(&[("desktop", "", 2)]),
+        &cell(screen("home"), "desktop", "light"),
+    )
+    .unwrap();
+    assert!(stylesheet(&desktop).ends_with(
+        "\n@media (min-width:1280px){[data-rw-at=\"n0\"]{grid-template-columns:repeat(2,minmax(0,1fr))}}\n"
+    ));
+}

@@ -460,3 +460,49 @@ fn a_component_that_holds_itself() {
         "components/card.yaml:children: expected no component that holds itself, found card -> card",
     );
 }
+
+#[test]
+fn breakpoint_override_names_an_unknown_breakpoint() {
+    rejects(
+        "screens/home.yaml",
+        "- id: hero\n",
+        "- id: hero\n  at:\n    watch:\n      columns: 1\n",
+        "screens/home.yaml:body[0].at.watch: expected a breakpoint of spec.yaml: `desktop`, `mobile`, found `watch`",
+    );
+}
+
+#[test]
+fn breakpoint_override_props_are_validated_like_props() {
+    rejects(
+        "components/card.yaml",
+        "gap: '{space.4}'",
+        "gap: '{space.4}'\nat:\n  mobile:\n    gap: 16",
+        "components/card.yaml:at.mobile.gap: expected a {token} reference to a dimension token, found literal `16`",
+    );
+}
+
+#[test]
+fn breakpoints_have_distinct_widths() {
+    rejects(
+        "spec.yaml",
+        "width: 390",
+        "width: 1280",
+        "spec.yaml:breakpoints.mobile.width: expected a width no other breakpoint has, found `1280`, also at breakpoints.desktop.width",
+    );
+}
+
+#[test]
+fn width_and_hidden_props() {
+    rejects(
+        "components/card.yaml",
+        "gap: '{space.4}'",
+        "gap: '{space.4}'\n  width: 50%",
+        "components/card.yaml:props.width: expected `auto`, `full` or a {token} reference to a dimension token, found literal `50%`",
+    );
+    rejects(
+        "components/card.yaml",
+        "gap: '{space.4}'",
+        "gap: '{space.4}'\n  hidden: yes",
+        "components/card.yaml:props.hidden: expected a boolean, found literal `yes`",
+    );
+}
