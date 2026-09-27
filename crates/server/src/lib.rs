@@ -723,12 +723,10 @@ fn inside(root: &Path, path: &str) -> Result<PathBuf> {
 
 /// Refuses a spec whose files in `dir` resolve outside `root` through a link.
 fn confine(root: &Path, dir: &Path, manifest: &Manifest) -> Result<()> {
-    let files = ["tokens", "components", "screens", spec::MANIFEST]
+    let files = ["tokens", "components", "screens"]
         .into_iter()
         .map(PathBuf::from)
-        .chain(manifest.themes.iter().map(|n| spec::theme_path(n)))
-        .chain(manifest.components.iter().map(|n| spec::component_path(n)))
-        .chain(manifest.screens.iter().map(|n| spec::screen_path(n)));
+        .chain(spec::inputs(manifest));
     for file in files {
         resolves_inside(root, &dir.join(file))?;
     }

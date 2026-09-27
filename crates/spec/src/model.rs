@@ -1,15 +1,19 @@
 use indexmap::IndexMap;
+use std::borrow::Cow;
 use std::fmt;
 
 use serde::{Deserialize, Deserializer, Serialize, de};
 
-use crate::tokens::TokenGroup;
+use crate::tokens::{TokenGroup, layer};
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Spec {
     pub name: String,
     pub breakpoints: IndexMap<String, Breakpoint>,
+    /// Tokens every theme inherits; each theme's own file holds only what it overrides.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub base: Option<Base>,
     pub themes: IndexMap<String, TokenGroup>,
     /// The component whose props style the page surface of every render.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -19,6 +23,15 @@ pub struct Spec {
 }
 
 impl Spec {
+    /// A theme's tokens as validated and rendered: the base's, overlaid by the theme's own.
+    pub fn theme(&self, name: &str) -> Option<Cow<'_, TokenGroup>> {
+        let own = self.themes.get(name)?;
+        Some(match &self.base {
+            Some(base) => Cow::Owned(layer(&base.tokens, own, "", &mut vec![])),
+            None => Cow::Borrowed(own),
+        })
+    }
+
     /// A node's props as rendered: component props, then its variant's, its state's and its own.
     pub fn props(&self, node: &Node) -> Props {
         let mut props = Props::new();
@@ -54,9 +67,18 @@ impl Spec {
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
+pub struct Base {
+    pub name: String,
+    pub tokens: TokenGroup,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct Manifest {
     pub name: String,
     pub breakpoints: IndexMap<String, Breakpoint>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub base: Option<String>,
     pub themes: Vec<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub page: Option<String>,
@@ -69,6 +91,7 @@ impl From<&Spec> for Manifest {
         Manifest {
             name: spec.name.clone(),
             breakpoints: spec.breakpoints.clone(),
+            base: spec.base.as_ref().map(|b| b.name.clone()),
             themes: spec.themes.keys().cloned().collect(),
             page: spec.page.clone(),
             components: spec.components.keys().cloned().collect(),
@@ -148,6 +171,17 @@ pub struct Component {
     /// What a node of this component holds when it lists no children of its own.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub children: Vec<Node>,
+    /// The Mantine component this one styles, for generated themes.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub mantine: Option<Mantine>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields, rename_all = "camelCase")]
+pub struct Mantine {
+    pub component: String,
+    #[serde(default, skip_serializing_if = "IndexMap::is_empty")]
+    pub default_props: IndexMap<String, serde_json::Value>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]

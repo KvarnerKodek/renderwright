@@ -379,6 +379,7 @@ fn every_type() -> Spec {
             states: Default::default(),
             variant_states: Default::default(),
             children: Default::default(),
+            mantine: None,
         },
     );
     assert_eq!(validate(&spec), vec![]);

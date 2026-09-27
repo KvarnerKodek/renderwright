@@ -23,8 +23,7 @@ fn unknown(kind: &'static str, name: &str) -> Error {
 /// The standalone HTML document for one cell of a valid spec.
 pub fn html(spec: &Spec, cell: &Cell) -> Result<String, Error> {
     let theme = spec
-        .themes
-        .get(&cell.theme)
+        .theme(&cell.theme)
         .ok_or_else(|| unknown("theme", &cell.theme))?;
     let breakpoint = spec
         .breakpoints
@@ -85,7 +84,7 @@ pub fn html(spec: &Spec, cell: &Cell) -> Result<String, Error> {
         esc(&cell.breakpoint),
         breakpoint.width,
         esc(title),
-        css::theme_rule(theme),
+        css::theme_rule(&theme),
         css::BASE,
     );
     for (name, component) in &spec.components {

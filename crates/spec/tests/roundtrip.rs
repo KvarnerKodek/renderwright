@@ -402,6 +402,7 @@ fn spec() -> impl Strategy<Value = Spec> {
                 states: IndexMap::from_iter(states),
                 variant_states,
                 children,
+                mantine: None,
             }
         });
     let screen = (text(), prop::collection::vec(node(), 0..3))
@@ -417,6 +418,7 @@ fn spec() -> impl Strategy<Value = Spec> {
         .prop_map(
             |(name, breakpoints, themes, components, screens, page)| Spec {
                 name,
+                base: None,
                 breakpoints: breakpoints
                     .into_iter()
                     .map(|(n, width, height)| (n, Breakpoint { width, height }))

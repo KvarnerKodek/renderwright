@@ -1,3 +1,4 @@
+use std::borrow::Cow;
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 
@@ -122,11 +123,17 @@ pub fn validate_calls() -> u64 {
 pub fn validate(spec: &Spec) -> Vec<Diagnostic> {
     #[cfg(feature = "test-util")]
     CALLS.with(|c| c.set(c.get() + 1));
+    let themes: Vec<_> = spec
+        .themes
+        .keys()
+        .map(|name| (name.as_str(), spec.theme(name).expect("a listed theme")))
+        .collect();
     let mut v = Validator {
         spec,
+        themes: &themes,
         out: Vec::new(),
     };
-    for (name, root) in &spec.themes {
+    for (name, root) in &themes {
         let theme = Theme {
             file: theme_path(name),
             name,
@@ -158,6 +165,7 @@ pub fn validate(spec: &Spec) -> Vec<Diagnostic> {
 
 struct Validator<'a> {
     spec: &'a Spec,
+    themes: &'a [(&'a str, Cow<'a, TokenGroup>)],
     out: Vec<Diagnostic>,
 }
 
@@ -390,6 +398,21 @@ impl Validator<'_> {
                 ),
             );
         }
+        if let Some(mantine) = &component.mantine {
+            let name = &mantine.component;
+            if !(name.starts_with(|c: char| c.is_ascii_uppercase())
+                && name.chars().all(|c| c.is_ascii_alphanumeric()))
+            {
+                self.push(
+                    file,
+                    "mantine.component".to_owned(),
+                    expected(
+                        "a Mantine component name such as `Button`",
+                        format!("`{name}`"),
+                    ),
+                );
+            }
+        }
         self.props(file, "props", &component.props);
         for (variant, props) in &component.variants {
             self.props(file, &format!("variants.{variant}"), props);
@@ -470,7 +493,7 @@ impl Validator<'_> {
     }
 
     fn reference(&mut self, file: &Path, path: String, target: &str, want: Option<TokenType>) {
-        if self.spec.themes.is_empty() {
+        if self.themes.is_empty() {
             return self.push(
                 file,
                 path,
@@ -480,7 +503,7 @@ impl Validator<'_> {
                 ),
             );
         }
-        for (name, root) in &self.spec.themes {
+        for (name, root) in self.themes {
             let problem = match (resolve(root, target), want) {
                 (Ok(found), Some(kind)) if found != kind => expected(
                     format!("a {kind} token"),

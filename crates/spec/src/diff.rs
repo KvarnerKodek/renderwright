@@ -113,13 +113,18 @@ fn spec_entity(spec: &Spec) -> Entity {
         e.fields.insert("height".into(), bp.height.to_string());
         root.children.insert(format!("breakpoint/{name}"), e);
     }
-    for (name, theme) in &spec.themes {
+    for name in spec.themes.keys() {
+        let theme = spec.theme(name).expect("a listed theme");
         root.children
-            .insert(format!("theme/{name}"), group(theme, theme, "", "/"));
+            .insert(format!("theme/{name}"), group(&theme, &theme, "", "/"));
     }
     for (name, c) in &spec.components {
         let mut e = Entity::default();
         e.fields.insert("primitive".into(), c.primitive.clone());
+        if let Some(mantine) = &c.mantine {
+            let json = serde_json::to_string(mantine).expect("serialisable");
+            e.fields.insert("mantine".into(), json);
+        }
         e.fields.extend(props(&c.props));
         for (kind, layers) in [("variants", &c.variants), ("states", &c.states)] {
             for (layer, p) in layers {
