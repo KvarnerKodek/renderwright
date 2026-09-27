@@ -180,7 +180,7 @@ fn unknown_field() {
         "screens/home.yaml",
         "variant: primary",
         "variant: primary\n    colour: red",
-        "screens/home.yaml:body[0].children[1].colour: expected one of `id`, `component`, `variant`, `state`, `text`, `props`, `children`, found field `colour`",
+        "screens/home.yaml:body[0].children[1].colour: expected one of `id`, `component`, `variant`, `state`, `text`, `props`, `at`, `children`, found field `colour`",
     );
 }
 
@@ -475,8 +475,8 @@ fn breakpoint_override_names_an_unknown_breakpoint() {
 fn breakpoint_override_props_are_validated_like_props() {
     rejects(
         "components/card.yaml",
-        "gap: '{space.4}'",
-        "gap: '{space.4}'\nat:\n  mobile:\n    gap: 16",
+        "radius: '{radius.md}'",
+        "radius: '{radius.md}'\nat:\n  mobile:\n    gap: 16",
         "components/card.yaml:at.mobile.gap: expected a {token} reference to a dimension token, found literal `16`",
     );
 }

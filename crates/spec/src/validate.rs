@@ -26,7 +26,11 @@ pub const DESIGN_PROPS: &[(&str, TokenType)] = &[
     ("opacity", TokenType::Number),
     ("track", TokenType::Dimension),
     ("scrim", TokenType::Color),
+    ("width", TokenType::Dimension),
 ];
+
+/// Keywords `width` accepts besides a dimension token.
+pub const WIDTH_KEYWORDS: &[&str] = &["auto", "full"];
 
 /// Keyword properties and the words each accepts.
 pub const LAYOUT_PROPS: &[(&str, &[&str])] = &[
@@ -140,6 +144,23 @@ pub fn validate(spec: &Spec) -> Vec<Diagnostic> {
             root,
         };
         v.group(&theme, root, "");
+    }
+    let mut widths = HashMap::new();
+    for (name, breakpoint) in &spec.breakpoints {
+        let at = format!("breakpoints.{name}.width");
+        match widths.get(&breakpoint.width) {
+            Some(first) => {
+                let found = format!("`{}`, also at {first}", breakpoint.width);
+                v.push(
+                    Path::new(MANIFEST),
+                    at,
+                    expected("a width no other breakpoint has", found),
+                );
+            }
+            None => {
+                widths.insert(breakpoint.width, at);
+            }
+        }
     }
     if let Some(page) = spec
         .page
@@ -436,6 +457,7 @@ impl Validator<'_> {
                 self.props(file, &at, props);
             }
         }
+        self.at(file, "at", &component.at);
         if let Some(cycle) = holds_itself(self.spec, name) {
             let found = cycle.join(" -> ");
             self.push(
@@ -451,6 +473,27 @@ impl Validator<'_> {
         }
     }
 
+    fn at(&mut self, file: &Path, path: &str, at: &IndexMap<String, Props>) {
+        for (breakpoint, props) in at {
+            let path = join(path, breakpoint);
+            if !self.spec.breakpoints.contains_key(breakpoint) {
+                let names: Vec<_> = self
+                    .spec
+                    .breakpoints
+                    .keys()
+                    .map(|k| format!("`{k}`"))
+                    .collect();
+                let want = format!("a breakpoint of spec.yaml: {}", names.join(", "));
+                self.push(
+                    file,
+                    path.clone(),
+                    expected(want, format!("`{breakpoint}`")),
+                );
+            }
+            self.props(file, &path, props);
+        }
+    }
+
     fn props(&mut self, file: &Path, path: &str, props: &Props) {
         for (key, value) in props {
             let at = join(path, key);
@@ -463,6 +506,19 @@ impl Validator<'_> {
                 if !matches!(value, Scalar::Str(s) if words.contains(&s.as_str())) {
                     let names: Vec<_> = words.iter().map(|w| format!("`{w}`")).collect();
                     let want = format!("one of {}", names.join(", "));
+                    self.push(file, at, expected(want, literal(value)));
+                }
+                continue;
+            }
+            if key == "hidden" {
+                if !matches!(value, Scalar::Bool(_)) {
+                    self.push(file, at, expected("a boolean", literal(value)));
+                }
+                continue;
+            }
+            if key == "width" && reference.is_none() {
+                if !matches!(value, Scalar::Str(s) if WIDTH_KEYWORDS.contains(&s.as_str())) {
+                    let want = "`auto`, `full` or a {token} reference to a dimension token";
                     self.push(file, at, expected(want, literal(value)));
                 }
                 continue;
@@ -578,6 +634,7 @@ impl Validator<'_> {
             ),
         }
         self.props(file, &join(path, "props"), &node.props);
+        self.at(file, &join(path, "at"), &node.at);
         for (i, child) in node.children.iter().enumerate() {
             self.node(file, &format!("{path}.children[{i}]"), child, ids);
         }

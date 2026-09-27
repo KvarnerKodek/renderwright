@@ -126,7 +126,11 @@ fn spec_entity(spec: &Spec) -> Entity {
             e.fields.insert("mantine".into(), json);
         }
         e.fields.extend(props(&c.props));
-        for (kind, layers) in [("variants", &c.variants), ("states", &c.states)] {
+        for (kind, layers) in [
+            ("variants", &c.variants),
+            ("states", &c.states),
+            ("at", &c.at),
+        ] {
             for (layer, p) in layers {
                 let fields = props(p).collect();
                 let child = Entity {
@@ -402,6 +406,9 @@ fn node_fields(spec: &Spec, node: &Node) -> IndexMap<String, String> {
     f.extend(node.state.clone().map(|s| ("state".into(), s)));
     f.extend(node.text.as_deref().map(|t| ("text".into(), quote(t))));
     f.extend(props(&spec.props(node)));
+    for (breakpoint, p) in &node.at {
+        f.extend(props(p).map(|(k, v)| (format!("at.{breakpoint}.{k}"), v)));
+    }
     f
 }
 

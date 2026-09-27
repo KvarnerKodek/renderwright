@@ -64,6 +64,10 @@ fn css(doc: &str) -> Css {
         selectors: Vec::new(),
     };
     for rule in style.lines() {
+        let rule = match rule.strip_prefix("@media ") {
+            Some(media) => media.split_once('{').unwrap().1.strip_suffix('}').unwrap(),
+            None => rule,
+        };
         let (selector, body) = rule.split_once('{').unwrap();
         let body = body.strip_suffix('}').unwrap();
         let pairs = body.split(';').filter(|d| !d.is_empty()).map(|d| {
@@ -107,6 +111,7 @@ const BASE: &[&str] = &[
     "cover",
     "flex-end",
     "var(--rw_scrim)",
+    "auto",
 ];
 
 /// Values that are not design values: the base stylesheet's, layout keywords and column counts.
@@ -378,6 +383,7 @@ fn every_type() -> Spec {
             variants: Default::default(),
             states: Default::default(),
             variant_states: Default::default(),
+            at: Default::default(),
             children: Default::default(),
             mantine: None,
         },
@@ -446,7 +452,7 @@ fn every_design_prop_becomes_css() {
          letter-spacing:var(--rw-font\\.body\\.\\$letterSpacing);box-shadow:var(--rw-lift);\
          border:var(--rw-line);opacity:var(--rw-half);\
          grid-template-columns:repeat(auto-fit,minmax(min(var(--rw-size\\.s),100%),1fr));\
-         --rw_scrim:var(--rw-base\\.link)}"
+         --rw_scrim:var(--rw-base\\.link);width:var(--rw-size\\.s)}"
     );
 }
 
@@ -519,6 +525,7 @@ fn node_props_style_the_node_and_primitives_map_to_elements() {
         state: None,
         text: text.map(str::to_owned),
         props,
+        at: Default::default(),
         children: Vec::new(),
     };
     let mut layout = props(&[
@@ -586,6 +593,7 @@ fn media_with_children_lays_them_over_the_image() {
         state: None,
         text: Some("Over".into()),
         props: Props::new(),
+        at: Default::default(),
         children: Vec::new(),
     };
     let media = Node {
@@ -689,10 +697,14 @@ fn a_variant_state_gets_its_own_rule() {
 
 fn responsive(at: &[(&str, &str, i64)]) -> Spec {
     let mut spec = minimal();
-    spec.breakpoints = [("phone", 390, 844), ("tablet", 834, 1194), ("desktop", 1280, 800)]
-        .into_iter()
-        .map(|(name, width, height)| (name.to_owned(), Breakpoint { width, height }))
-        .collect();
+    spec.breakpoints = [
+        ("phone", 390, 844),
+        ("tablet", 834, 1194),
+        ("desktop", 1280, 800),
+    ]
+    .into_iter()
+    .map(|(name, width, height)| (name.to_owned(), Breakpoint { width, height }))
+    .collect();
     let mut base = props(&[("direction", "row")]);
     base.insert("columns".into(), Scalar::Int(3));
     let mut overrides = indexmap::IndexMap::<String, Props>::new();
@@ -776,4 +788,29 @@ fn breakpoint_bands_between_and_above() {
     assert!(stylesheet(&desktop).ends_with(
         "\n@media (min-width:1280px){[data-rw-at=\"n0\"]{grid-template-columns:repeat(2,minmax(0,1fr))}}\n"
     ));
+}
+
+#[test]
+fn component_override_follows_its_variant_and_state_rules() {
+    let mut spec = minimal();
+    let card = spec.components.get_mut("card").unwrap();
+    card.at.insert("mobile".into(), props(&[("width", "full")]));
+    card.at["mobile"].insert("hidden".into(), Scalar::Bool(true));
+    card.at
+        .insert("desktop".into(), props(&[("width", "{space.4}")]));
+    assert_eq!(validate(&spec), vec![]);
+    let doc = html(&spec, &cell(screen("home"), "desktop", "light")).unwrap();
+    assert_token_only(&doc, &spec.themes["light"]);
+    let rules: Vec<_> = stylesheet(&doc).lines().collect();
+    let card = rules
+        .iter()
+        .position(|r| r.starts_with("[data-rw-component=\"card\"]{"))
+        .unwrap();
+    assert_eq!(
+        rules[card + 1..card + 3],
+        [
+            "@media (max-width:1279.98px){[data-rw-component=\"card\"]{width:100%;display:none}}",
+            "@media (min-width:1280px){[data-rw-component=\"card\"]{width:var(--rw-space\\.4)}}",
+        ]
+    );
 }

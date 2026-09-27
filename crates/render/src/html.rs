@@ -1,6 +1,7 @@
 use std::borrow::Cow;
 use std::fmt::Write;
 
+use indexmap::IndexMap;
 use renderwright_spec::{Component, Node, Props, Scalar, Spec, VOID_PRIMITIVES, token_ref};
 
 use crate::css::{self, block, count, declarations};
@@ -66,6 +67,7 @@ pub fn html(spec: &Spec, cell: &Cell) -> Result<String, Error> {
                 state: state.clone(),
                 text: component.children.is_empty().then(|| name.clone()),
                 props: Props::new(),
+                at: Default::default(),
                 children: Vec::new(),
             };
             (name.as_str(), String::new(), Cow::Owned(vec![node]))
@@ -87,19 +89,87 @@ pub fn html(spec: &Spec, cell: &Cell) -> Result<String, Error> {
         css::theme_rule(&theme),
         css::BASE,
     );
+    let bands = bands(spec);
     for (name, component) in &spec.components {
-        component_rules(&mut out, name, component);
+        component_rules(&mut out, &bands, name, component);
     }
-    write!(out, "</style>\n</head>\n<body{body_attrs}>\n").unwrap();
+    let mut body = Body {
+        bands: &bands,
+        rules: String::new(),
+        html: String::new(),
+        next: 0,
+    };
     for node in nodes.iter() {
-        node_html(&mut out, spec, node);
-        out.push('\n');
+        node_html(&mut body, spec, node);
+        body.html.push('\n');
     }
-    out.push_str("</body>\n</html>\n");
+    write!(
+        out,
+        "{}</style>\n</head>\n<body{body_attrs}>\n{}</body>\n</html>\n",
+        body.rules, body.html
+    )
+    .unwrap();
     Ok(out)
 }
 
-fn component_rules(out: &mut String, name: &str, component: &Component) {
+/// Each breakpoint in width order with the media query of its band, `None` when unbounded.
+fn bands(spec: &Spec) -> Vec<(&str, Option<String>)> {
+    let mut sorted: Vec<_> = spec.breakpoints.iter().collect();
+    sorted.sort_by_key(|(_, b)| b.width);
+    (0..sorted.len())
+        .map(|i| {
+            let min = (i > 0).then(|| format!("(min-width:{}px)", sorted[i].1.width));
+            let max = sorted
+                .get(i + 1)
+                .map(|(_, b)| format!("(max-width:{}.98px)", b.width.saturating_sub(1)));
+            let query: Vec<_> = min.into_iter().chain(max).collect();
+            let media = (!query.is_empty()).then(|| format!("@media {}", query.join(" and ")));
+            (sorted[i].0.as_str(), media)
+        })
+        .collect()
+}
+
+fn rule(out: &mut String, selector: &str, props: &Props) {
+    let decls: Vec<_> = props.iter().flat_map(|(k, v)| declarations(k, v)).collect();
+    if !decls.is_empty() {
+        writeln!(out, "{selector}{{{}}}", block(&decls)).unwrap();
+    }
+}
+
+fn at_rules(
+    out: &mut String,
+    bands: &[(&str, Option<String>)],
+    selector: &str,
+    at: &IndexMap<String, Props>,
+) {
+    for (name, media) in bands {
+        let Some(props) = at.get(*name) else { continue };
+        match media {
+            Some(media) => {
+                let mut inner = String::new();
+                rule(&mut inner, selector, props);
+                if !inner.is_empty() {
+                    writeln!(out, "{media}{{{}}}", inner.trim_end()).unwrap();
+                }
+            }
+            None => rule(out, selector, props),
+        }
+    }
+}
+
+struct Body<'a> {
+    bands: &'a [(&'a str, Option<String>)],
+    rules: String,
+    html: String,
+    next: usize,
+}
+
+fn component_rules(
+    out: &mut String,
+    bands: &[(&str, Option<String>)],
+    name: &str,
+    component: &Component,
+) {
     let base = format!("[data-rw-component={}]", css::string(name));
     let layers = std::iter::once((base.clone(), &component.props))
         .chain(
@@ -125,14 +195,14 @@ fn component_rules(out: &mut String, name: &str, component: &Component) {
             })
         }));
     for (selector, props) in layers {
-        let decls: Vec<_> = props.iter().flat_map(|(k, v)| declarations(k, v)).collect();
-        if !decls.is_empty() {
-            writeln!(out, "{selector}{{{}}}", block(&decls)).unwrap();
-        }
+        rule(out, &selector, props);
     }
+    at_rules(out, bands, &base, &component.at);
 }
 
-fn node_html(out: &mut String, spec: &Spec, node: &Node) {
+fn node_html(body: &mut Body, spec: &Spec, node: &Node) {
+    let index = body.next;
+    body.next += 1;
     let props = spec.props(node);
     let primitive = spec
         .components
@@ -167,7 +237,7 @@ fn node_html(out: &mut String, spec: &Spec, node: &Node) {
         "badge" => "span",
         _ => "div",
     };
-    write!(out, "<{tag}").unwrap();
+    write!(body.html, "<{tag}").unwrap();
     let mut attrs: Vec<(&str, String)> = vec![
         ("data-rw-component", node.component.clone()),
         ("data-rw-primitive", primitive.to_owned()),
@@ -178,6 +248,13 @@ fn node_html(out: &mut String, spec: &Spec, node: &Node) {
         ("data-rw-state", node.state.clone()),
     ];
     attrs.extend(optional.into_iter().filter_map(|(k, v)| Some((k, v?))));
+    if !node.at.is_empty() {
+        let at = format!("n{index}");
+        let selector = format!("[data-rw-at={}]", css::string(&at));
+        rule(&mut body.rules, &selector, &node.props);
+        at_rules(&mut body.rules, body.bands, &selector, &node.at);
+        attrs.push(("data-rw-at", at));
+    }
     let tokens: serde_json::Map<_, _> = props
         .iter()
         .filter_map(|(k, v)| match v {
@@ -228,32 +305,32 @@ fn node_html(out: &mut String, spec: &Spec, node: &Node) {
         .iter()
         .flat_map(|(k, v)| declarations(k, v))
         .collect();
-    if !style.is_empty() {
+    if !style.is_empty() && node.at.is_empty() {
         attrs.push(("style", block(&style)));
     }
     for (name, value) in attrs {
-        write!(out, " {name}=\"{}\"", esc(&value)).unwrap();
+        write!(body.html, " {name}=\"{}\"", esc(&value)).unwrap();
     }
-    out.push('>');
+    body.html.push('>');
     if VOID_PRIMITIVES.contains(&primitive) || tag == "img" {
         return;
     }
     if overlay {
-        out.push_str("<img");
+        body.html.push_str("<img");
         for (name, value) in image {
-            write!(out, " {name}=\"{}\"", esc(&value)).unwrap();
+            write!(body.html, " {name}=\"{}\"", esc(&value)).unwrap();
         }
-        out.push_str("><div data-rw-overlay>");
+        body.html.push_str("><div data-rw-overlay>");
     } else if let Some(text) = &node.text {
-        out.push_str(&esc(text));
+        body.html.push_str(&esc(text));
     }
     for child in spec.children(node) {
-        node_html(out, spec, child);
+        node_html(body, spec, child);
     }
     if overlay {
-        out.push_str("</div>");
+        body.html.push_str("</div>");
     }
-    write!(out, "</{tag}>").unwrap();
+    write!(body.html, "</{tag}>").unwrap();
 }
 
 fn scalar(value: &Scalar) -> String {

@@ -378,6 +378,7 @@ fn to_node((id, component, variant, state, text, props): NodeFields, children: V
         state,
         text,
         props,
+        at: IndexMap::new(),
         children,
     }
 }
@@ -404,6 +405,7 @@ fn spec() -> impl Strategy<Value = Spec> {
                 variants: IndexMap::from_iter(variants),
                 states: IndexMap::from_iter(states),
                 variant_states,
+                at: IndexMap::new(),
                 children,
                 mantine: None,
             }

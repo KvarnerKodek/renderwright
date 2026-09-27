@@ -176,6 +176,7 @@ pub fn declarations(
             "border" => "border",
             "opacity" => "opacity",
             "scrim" => "--rw_scrim",
+            "width" => "width",
             "track" => {
                 let columns = format!("repeat(auto-fit,minmax(min({used},100%),1fr))");
                 return vec![("grid-template-columns", columns)];
@@ -207,6 +208,12 @@ pub fn declarations(
         }),
         "wrap" => keyword(prop).map(|w| ("flex-wrap", w.to_string())),
         "case" => keyword(prop).map(|w| ("text-transform", w.to_string())),
+        "width" => match value {
+            Scalar::Str(s) if s == "auto" => Some(("width", "auto".to_owned())),
+            Scalar::Str(s) if s == "full" => Some(("width", "100%".to_owned())),
+            _ => None,
+        },
+        "hidden" => matches!(value, Scalar::Bool(true)).then(|| ("display", "none".to_owned())),
         "columns" => count(prop, value).map(|n| {
             (
                 "grid-template-columns",

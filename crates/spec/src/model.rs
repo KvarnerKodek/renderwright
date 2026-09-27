@@ -168,6 +168,9 @@ pub struct Component {
     pub states: IndexMap<String, Props>,
     #[serde(default, skip_serializing_if = "IndexMap::is_empty")]
     pub variant_states: IndexMap<String, IndexMap<String, Props>>,
+    /// Props that replace these within one breakpoint's width band.
+    #[serde(default, skip_serializing_if = "IndexMap::is_empty")]
+    pub at: IndexMap<String, Props>,
     /// What a node of this component holds when it lists no children of its own.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub children: Vec<Node>,
@@ -205,6 +208,9 @@ pub struct Node {
     pub text: Option<String>,
     #[serde(default, skip_serializing_if = "IndexMap::is_empty")]
     pub props: Props,
+    /// Props that replace these within one breakpoint's width band.
+    #[serde(default, skip_serializing_if = "IndexMap::is_empty")]
+    pub at: IndexMap<String, Props>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub children: Vec<Node>,
 }
