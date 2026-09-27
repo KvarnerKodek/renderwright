@@ -5,8 +5,8 @@ use std::path::{Path, PathBuf};
 use base64::Engine;
 use base64::engine::general_purpose::STANDARD;
 use renderwright_spec::{
-    CONTENT_PROPS, COUNT_PROPS, DESIGN_PROPS, LAYOUT_PROPS, Scalar, Spec, TokenType, load, read,
-    save, token_ref, validate,
+    CONTENT_PROPS, COUNT_PROPS, DESIGN_PROPS, LAYOUT_PROPS, Scalar, Spec, TokenType, inputs, load,
+    read, read_manifest, save, stamp, token_ref, validate,
 };
 
 const POSTER_PREFIX: &str = "data:image/webp;base64,";
@@ -323,4 +323,45 @@ fn every_home_section_is_a_named_component_the_screen_composes() {
             .any(|n| n.component == inner)
     };
     assert!(nested("pricing", "tiers") && nested("footer", "cta"));
+}
+
+fn mantine_contract() -> PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/mantine-contract")
+}
+
+#[test]
+fn mantine_contract_is_valid() {
+    let spec = load(&mantine_contract()).unwrap_or_else(|e| panic!("{e}"));
+    assert_eq!(spec.themes.keys().collect::<Vec<_>>(), ["light", "dark"]);
+    assert!(spec.components.values().all(|c| c.mantine.is_some()));
+}
+
+#[test]
+fn mantine_contract_round_trips_byte_for_byte() {
+    let dir = mantine_contract();
+    let out = tempfile::tempdir().unwrap();
+    save(&load(&dir).unwrap(), out.path()).unwrap();
+    for file in inputs(&read_manifest(&dir).unwrap()) {
+        assert!(
+            fs::read(dir.join(&file)).unwrap() == fs::read(out.path().join(&file)).unwrap(),
+            "{} changed on save",
+            file.display()
+        );
+    }
+}
+
+#[test]
+fn mantine_contract_goldens_carry_its_stamp() {
+    let dir = mantine_contract();
+    let stamp = stamp(&dir).unwrap();
+    for (file, header) in [
+        ("theme.generated.ts", format!("// sha256:{stamp}\n")),
+        ("tokens.generated.css", format!("/* sha256:{stamp} */\n")),
+    ] {
+        let text = fs::read_to_string(dir.join("expected").join(file)).unwrap();
+        assert!(
+            text.starts_with(&header),
+            "{file} does not start with {header}"
+        );
+    }
 }

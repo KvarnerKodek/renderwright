@@ -101,7 +101,11 @@ pub fn inputs(manifest: &Manifest) -> Vec<PathBuf> {
         .chain(manifest.components.iter().map(|n| component_path(n)))
         .chain(manifest.screens.iter().map(|n| screen_path(n)))
         .collect();
-    files.sort();
+    files.sort_by(|a, b| {
+        a.as_os_str()
+            .as_encoded_bytes()
+            .cmp(b.as_os_str().as_encoded_bytes())
+    });
     files
 }
 
@@ -278,17 +282,17 @@ fn check_manifest(manifest: &Manifest) -> Result<(), Error> {
             }
         }
     }
-    if let Some(base) = &manifest.base {
-        if !valid_name(base) || manifest.themes.contains(base) {
-            diagnostics.push(Diagnostic {
-                file: PathBuf::from(MANIFEST),
-                path: "base".into(),
-                message: expected(
-                    "a name of [a-z0-9_-] starting with a letter or digit, not listed in themes",
-                    format!("`{base}`"),
-                ),
-            });
-        }
+    if let Some(base) = &manifest.base
+        && (!valid_name(base) || manifest.themes.contains(base))
+    {
+        diagnostics.push(Diagnostic {
+            file: PathBuf::from(MANIFEST),
+            path: "base".into(),
+            message: expected(
+                "a name of [a-z0-9_-] starting with a letter or digit, not listed in themes",
+                format!("`{base}`"),
+            ),
+        });
     }
     if diagnostics.is_empty() {
         Ok(())

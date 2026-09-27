@@ -1,0 +1,16 @@
+{
+  "color": {
+    "surface": {
+      "$value": "#16161f"
+    },
+    "ink": {
+      "$value": "#f1f1f6"
+    },
+    "line": {
+      "$value": "#32323f"
+    },
+    "primary": {
+      "$value": "{color.accent.5}"
+    }
+  }
+}

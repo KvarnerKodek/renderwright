@@ -1,0 +1,68 @@
+/* sha256:7569789df15b76bb1be4f4c230949048a243d6505270317ba041a189d2755ece */
+:root {
+  --jinni-color-accent-0: #f2f0ff;
+  --jinni-color-accent-1: #e4dfff;
+  --jinni-color-accent-2: #c6bcff;
+  --jinni-color-accent-3: #a797ff;
+  --jinni-color-accent-4: #8c78ff;
+  --jinni-color-accent-5: #7b65fb;
+  --jinni-color-accent-6: #6246d9;
+  --jinni-color-accent-7: #5237c2;
+  --jinni-color-accent-8: #4735a8;
+  --jinni-color-accent-9: #33267a;
+  --jinni-color-surface: #ffffff;
+  --jinni-color-ink: #16151f;
+  --jinni-color-line: #e1e1e8;
+  --jinni-color-primary: #6246d9;
+  --jinni-font-family-sans: Geist, system-ui, sans-serif;
+  --jinni-font-family-mono: "Geist Mono", ui-monospace, monospace;
+  --jinni-font-heading-h1: 600 1.85rem/1.25 Geist, system-ui, sans-serif;
+  --jinni-font-heading-h1-letter-spacing: normal;
+  --jinni-font-heading-h2: 600 1.15rem/1.35 Geist, system-ui, sans-serif;
+  --jinni-font-heading-h2-letter-spacing: normal;
+  --jinni-font-heading-h3: 600 1rem/1.4 Geist, system-ui, sans-serif;
+  --jinni-font-heading-h3-letter-spacing: normal;
+  --jinni-radius-sm: 6px;
+  --jinni-radius-md: 10px;
+  --jinni-radius-lg: 16px;
+  --jinni-spacing-sm: 8px;
+  --jinni-spacing-md: 16px;
+  --jinni-spacing-lg: 24px;
+  --jinni-shadow-sm: 0px 1px 2px 0px #16151f14;
+  --jinni-opacity-disabled: 0.5;
+}
+
+[data-mantine-color-scheme=dark] {
+  --jinni-color-surface: #16161f;
+  --jinni-color-ink: #f1f1f6;
+  --jinni-color-line: #32323f;
+  --jinni-color-primary: #7b65fb;
+}
+
+.jinni-button {
+  padding: var(--jinni-spacing-sm);
+  border-radius: var(--jinni-radius-md);
+}
+
+.jinni-button[data-variant=filled] {
+  background: var(--jinni-color-primary);
+  color: var(--jinni-color-surface);
+}
+
+.jinni-button[data-variant=subtle] {
+  background: var(--jinni-color-surface);
+  color: var(--jinni-color-primary);
+}
+
+.jinni-button[data-state=disabled] {
+  opacity: var(--jinni-opacity-disabled);
+}
+
+.jinni-card {
+  gap: var(--jinni-spacing-md);
+  padding: var(--jinni-spacing-lg);
+  background: var(--jinni-color-surface);
+  color: var(--jinni-color-ink);
+  border-radius: var(--jinni-radius-lg);
+  box-shadow: var(--jinni-shadow-sm);
+}
