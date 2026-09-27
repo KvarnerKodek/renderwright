@@ -201,3 +201,16 @@ fn every_variable_a_component_rule_uses_is_declared() {
     }
     assert_eq!(kinds, [true; 4], "props, variant, state and combined rules");
 }
+
+#[test]
+fn variant_and_state_names_that_are_not_identifiers_are_quoted() {
+    let dir = edited("components/button.yaml", |text| {
+        text.replace("  subtle:", "  2xl:")
+            .replace("  disabled:", "  with space:")
+            + "variant_states:\n  2xl:\n    with space:\n      background: '{color.line}'\n"
+    });
+    let tokens = mantine(dir.path()).unwrap().tokens;
+    assert!(tokens.contains(".jinni-button[data-variant=\"2xl\"] {\n"));
+    assert!(tokens.contains(".jinni-button[data-variant=\"2xl\"][data-state=\"with space\"] {\n"));
+    assert!(tokens.contains(".jinni-button[data-variant=filled] {\n"));
+}

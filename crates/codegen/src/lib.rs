@@ -83,6 +83,20 @@ fn group<'a>(root: &'a TokenGroup, path: &str) -> Option<&'a TokenGroup> {
         })
 }
 
+/// `n` as it stands, when it is a CSS identifier, or else as a quoted string.
+fn ident_or_string(n: &str) -> String {
+    let bare = n.strip_prefix('-').unwrap_or(n);
+    if bare.starts_with(|c: char| c.is_ascii_alphabetic() || c == '_')
+        && bare
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || matches!(c, '_' | '-'))
+    {
+        n.to_owned()
+    } else {
+        css::string(n)
+    }
+}
+
 /// A font family as CSS, quoting only names that are not CSS identifiers.
 fn family(v: &Value) -> Option<String> {
     let names = match v {
@@ -90,22 +104,10 @@ fn family(v: &Value) -> Option<String> {
         Value::Array(names) => names.iter().map(Value::as_str).collect::<Option<_>>()?,
         _ => return None,
     };
-    let identifier = |n: &str| {
-        let n = n.strip_prefix('-').unwrap_or(n);
-        n.starts_with(|c: char| c.is_ascii_alphabetic() || c == '_')
-            && n.chars()
-                .all(|c| c.is_ascii_alphanumeric() || matches!(c, '_' | '-'))
-    };
     Some(
         names
             .into_iter()
-            .map(|n| {
-                if identifier(n) {
-                    n.to_owned()
-                } else {
-                    css::string(n)
-                }
-            })
+            .map(ident_or_string)
             .collect::<Vec<_>>()
             .join(", "),
     )
@@ -439,18 +441,19 @@ fn tokens(spec: &Spec, light: &TokenGroup, dark: &TokenGroup) -> Result<String, 
             .chain(
                 c.variants
                     .iter()
-                    .map(|(v, p)| (format!("{base}[data-variant={v}]"), p)),
+                    .map(|(v, p)| (format!("{base}[data-variant={}]", ident_or_string(v)), p)),
             )
             .chain(
                 c.states
                     .iter()
-                    .map(|(s, p)| (format!("{base}[data-state={s}]"), p)),
+                    .map(|(s, p)| (format!("{base}[data-state={}]", ident_or_string(s)), p)),
             )
             .chain(c.variant_states.iter().flat_map(|(v, states)| {
                 let base = &base;
-                states
-                    .iter()
-                    .map(move |(s, p)| (format!("{base}[data-variant={v}][data-state={s}]"), p))
+                states.iter().map(move |(s, p)| {
+                    let (v, s) = (ident_or_string(v), ident_or_string(s));
+                    (format!("{base}[data-variant={v}][data-state={s}]"), p)
+                })
             }));
         for (selector, props) in layers {
             let decls = decls(props);
