@@ -5,10 +5,8 @@ use std::fmt::Write;
 use std::path::Path;
 
 use indexmap::IndexMap;
-use renderwright_spec::css::{self, declarations, font_weight, measure, number};
-use renderwright_spec::{
-    Props, ResolvedToken, Spec, TokenGroup, TokenNode, TokenType, load, stamp,
-};
+use renderwright_spec::css::{self, font_weight, measure, number};
+use renderwright_spec::{ResolvedToken, Spec, TokenGroup, TokenNode, TokenType, load, stamp};
 use serde_json::Value;
 
 pub const THEME_FILE: &str = "theme.generated.ts";
@@ -317,32 +315,8 @@ fn theme(spec: &Spec, light: &TokenGroup, dark: &TokenGroup) -> Result<String, E
         });
         line("breakpoints", ts_object(entries));
     }
-    let mut imports = vec!["createTheme".to_owned()];
-    let mut components = String::new();
-    for c in spec.components.values().filter_map(|c| c.mantine.as_ref()) {
-        let name = &c.component;
-        if imports.contains(name) {
-            return invalid(format!("more than one component names Mantine's {name}"));
-        }
-        imports.push(name.clone());
-        let props = ts_object(
-            c.default_props
-                .iter()
-                .map(|(k, v)| (k.as_str(), literal(v))),
-        );
-        writeln!(
-            components,
-            "    {name}: {name}.extend({{ defaultProps: {props} }}),"
-        )
-        .unwrap();
-    }
-    if !components.is_empty() {
-        line("components", format!("{{\n{components}  }}"));
-    }
-    imports.sort();
     Ok(format!(
-        "import {{ {} }} from '@mantine/core'\n\nexport const generatedTheme = createTheme({{\n{}\n}})\n",
-        imports.join(", "),
+        "import {{ createTheme }} from '@mantine/core'\n\nexport const generatedTheme = createTheme({{\n{}\n}})\n",
         lines.join("\n")
     ))
 }
@@ -409,42 +383,6 @@ fn tokens(spec: &Spec, light: &TokenGroup, dark: &TokenGroup) -> Result<String, 
     let mut rules = vec![rule(":root", &root.into_iter().collect::<Vec<_>>())];
     if !dark.is_empty() {
         rules.push(rule("[data-mantine-color-scheme=dark]", &dark));
-    }
-    let decls = |props: &Props| -> Vec<(String, String)> {
-        props
-            .iter()
-            .flat_map(|(prop, value)| {
-                let var = |p: &str| format!("--{prefix}-{}", p.replace('.', "-"));
-                declarations(prop, value, var, |p| var(p) + LETTER_SPACING)
-            })
-            .map(|(p, v)| (p.to_owned(), v))
-            .collect()
-    };
-    for (name, c) in &spec.components {
-        let base = format!(".{prefix}-{name}");
-        let layers = std::iter::once((base.clone(), &c.props))
-            .chain(
-                c.variants
-                    .iter()
-                    .map(|(v, p)| (format!("{base}[data-variant={v}]"), p)),
-            )
-            .chain(
-                c.states
-                    .iter()
-                    .map(|(s, p)| (format!("{base}[data-state={s}]"), p)),
-            )
-            .chain(c.variant_states.iter().flat_map(|(v, states)| {
-                let base = &base;
-                states
-                    .iter()
-                    .map(move |(s, p)| (format!("{base}[data-variant={v}][data-state={s}]"), p))
-            }));
-        for (selector, props) in layers {
-            let decls = decls(props);
-            if !decls.is_empty() {
-                rules.push(rule(&selector, &decls));
-            }
-        }
     }
     Ok(rules.join("\n"))
 }

@@ -1,12 +1,10 @@
-//! CSS text for token values and component props, shared by the renderer and the generator.
+//! CSS text for token values, shared by the renderer and the generator.
 
 use std::fmt::Write;
 
 use serde_json::Value;
 
-use crate::model::Scalar;
-use crate::tokens::{TokenType, token_ref};
-use crate::validate::{COUNT_PROPS, LAYOUT_PROPS};
+use crate::tokens::TokenType;
 
 /// Formats a font family value: a name or a list of names.
 pub type Family = fn(&Value) -> Option<String>;
@@ -149,81 +147,4 @@ pub fn string(s: &str) -> String {
     }
     out.push('"');
     out
-}
-
-/// The CSS declarations a property produces; props that are not styling produce none.
-/// `var` names the custom property of a token path, and `spacing` its letter-spacing companion.
-pub fn declarations(
-    prop: &str,
-    value: &Scalar,
-    var: impl Fn(&str) -> String,
-    spacing: impl Fn(&str) -> String,
-) -> Vec<(&'static str, String)> {
-    let reference = match value {
-        Scalar::Str(s) => token_ref(s),
-        _ => None,
-    };
-    if let Some(path) = reference {
-        let used = format!("var({})", var(path));
-        let property = match prop {
-            "color" => "color",
-            "background" => "background",
-            "padding" => "padding",
-            "margin" => "margin",
-            "gap" => "gap",
-            "radius" => "border-radius",
-            "shadow" => "box-shadow",
-            "border" => "border",
-            "opacity" => "opacity",
-            "scrim" => "--rw_scrim",
-            "track" => {
-                let columns = format!("repeat(auto-fit,minmax(min({used},100%),1fr))");
-                return vec![("grid-template-columns", columns)];
-            }
-            "typography" => {
-                let letter = format!("var({})", spacing(path));
-                return vec![("font", used), ("letter-spacing", letter)];
-            }
-            _ => return Vec::new(),
-        };
-        return vec![(property, used)];
-    }
-    let keyword = |key: &str| match value {
-        Scalar::Str(s) => LAYOUT_PROPS
-            .iter()
-            .find(|(k, _)| *k == key)
-            .and_then(|(_, words)| words.iter().find(|w| **w == s)),
-        _ => None,
-    };
-    match prop {
-        "direction" => keyword(prop).map(|w| ("flex-direction", w.to_string())),
-        "align" => keyword(prop).map(|w| ("align-items", w.to_string())),
-        "justify" => keyword(prop).map(|w| {
-            let w = match *w {
-                "between" | "around" | "evenly" => format!("space-{w}"),
-                w => w.to_owned(),
-            };
-            ("justify-content", w)
-        }),
-        "wrap" => keyword(prop).map(|w| ("flex-wrap", w.to_string())),
-        "case" => keyword(prop).map(|w| ("text-transform", w.to_string())),
-        "columns" => count(prop, value).map(|n| {
-            (
-                "grid-template-columns",
-                format!("repeat({n},minmax(0,1fr))"),
-            )
-        }),
-        _ => None,
-    }
-    .into_iter()
-    .collect()
-}
-
-/// A whole-number prop within its range in COUNT_PROPS.
-pub fn count(prop: &str, value: &Scalar) -> Option<i64> {
-    let (_, min, max) = COUNT_PROPS.iter().find(|(k, ..)| *k == prop)?;
-    match value {
-        Scalar::Int(n) if (min..=max).contains(&n) => Some(*n),
-        _ => None,
-    }
 }

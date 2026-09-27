@@ -1,7 +1,9 @@
 use std::fmt::Write;
 
-pub(crate) use renderwright_spec::css::{count, string};
-use renderwright_spec::{ResolvedToken, Scalar, TokenGroup, TokenType, css};
+pub(crate) use renderwright_spec::css::string;
+use renderwright_spec::{
+    COUNT_PROPS, LAYOUT_PROPS, ResolvedToken, Scalar, TokenGroup, TokenType, css, token_ref,
+};
 
 pub(crate) const BASE: &str = "\
 *,::before,::after{box-sizing:border-box;margin:0;padding:0}
@@ -77,11 +79,75 @@ fn token_vars(token: &ResolvedToken) -> Vec<(String, String)> {
     vars
 }
 
-/// The CSS declarations a property produces, over the renderer's custom properties.
+/// The CSS declarations a property produces; props that are not styling produce none.
 pub(crate) fn declarations(prop: &str, value: &Scalar) -> Vec<(&'static str, String)> {
-    css::declarations(prop, value, var_name, |path| {
-        var_name(path) + LETTER_SPACING
-    })
+    let reference = match value {
+        Scalar::Str(s) => token_ref(s),
+        _ => None,
+    };
+    if let Some(path) = reference {
+        let var = format!("var({})", var_name(path));
+        let property = match prop {
+            "color" => "color",
+            "background" => "background",
+            "padding" => "padding",
+            "margin" => "margin",
+            "gap" => "gap",
+            "radius" => "border-radius",
+            "shadow" => "box-shadow",
+            "border" => "border",
+            "opacity" => "opacity",
+            "scrim" => "--rw_scrim",
+            "track" => {
+                let columns = format!("repeat(auto-fit,minmax(min({var},100%),1fr))");
+                return vec![("grid-template-columns", columns)];
+            }
+            "typography" => {
+                let spacing = format!("var({}{LETTER_SPACING})", var_name(path));
+                return vec![("font", var), ("letter-spacing", spacing)];
+            }
+            _ => return Vec::new(),
+        };
+        return vec![(property, var)];
+    }
+    let keyword = |key: &str| match value {
+        Scalar::Str(s) => LAYOUT_PROPS
+            .iter()
+            .find(|(k, _)| *k == key)
+            .and_then(|(_, words)| words.iter().find(|w| **w == s)),
+        _ => None,
+    };
+    match prop {
+        "direction" => keyword(prop).map(|w| ("flex-direction", w.to_string())),
+        "align" => keyword(prop).map(|w| ("align-items", w.to_string())),
+        "justify" => keyword(prop).map(|w| {
+            let w = match *w {
+                "between" | "around" | "evenly" => format!("space-{w}"),
+                w => w.to_owned(),
+            };
+            ("justify-content", w)
+        }),
+        "wrap" => keyword(prop).map(|w| ("flex-wrap", w.to_string())),
+        "case" => keyword(prop).map(|w| ("text-transform", w.to_string())),
+        "columns" => count(prop, value).map(|n| {
+            (
+                "grid-template-columns",
+                format!("repeat({n},minmax(0,1fr))"),
+            )
+        }),
+        _ => None,
+    }
+    .into_iter()
+    .collect()
+}
+
+/// A whole-number prop within its range in COUNT_PROPS.
+pub(crate) fn count(prop: &str, value: &Scalar) -> Option<i64> {
+    let (_, min, max) = COUNT_PROPS.iter().find(|(k, ..)| *k == prop)?;
+    match value {
+        Scalar::Int(n) if (min..=max).contains(&n) => Some(*n),
+        _ => None,
+    }
 }
 
 pub(crate) fn block<'a>(decls: impl IntoIterator<Item = &'a (&'static str, String)>) -> String {
