@@ -33,7 +33,7 @@ pub const DESIGN_PROPS: &[(&str, TokenType)] = &[
 ];
 
 /// Keywords `width` accepts besides a dimension token.
-pub const WIDTH_KEYWORDS: &[&str] = &["auto", "full"];
+const WIDTH_KEYWORDS: &[&str] = &["auto", "full"];
 
 /// Keyword properties and the words each accepts.
 pub const LAYOUT_PROPS: &[(&str, &[&str])] = &[
