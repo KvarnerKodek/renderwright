@@ -2,7 +2,7 @@ use std::borrow::Cow;
 use std::fmt::Write;
 
 use indexmap::IndexMap;
-use renderwright_spec::{Component, Node, Props, Scalar, Spec, VOID_PRIMITIVES, token_ref};
+use renderwright_spec::{Component, ICONS, Node, Props, Scalar, Spec, token_ref};
 
 use crate::css::{self, block, count, declarations};
 use crate::matrix::{Cell, Target};
@@ -98,6 +98,7 @@ pub fn html(spec: &Spec, cell: &Cell) -> Result<String, Error> {
         rules: String::new(),
         html: String::new(),
         next: 0,
+        header: false,
     };
     for node in nodes.iter() {
         node_html(&mut body, spec, node);
@@ -162,6 +163,12 @@ struct Body<'a> {
     rules: String,
     html: String,
     next: usize,
+    /// Whether the row being rendered is a header row.
+    header: bool,
+}
+
+fn flag(props: &Props, key: &str) -> bool {
+    props.get(key) == Some(&Scalar::Bool(true))
 }
 
 fn component_rules(
@@ -234,7 +241,13 @@ fn node_html(body: &mut Body, spec: &Spec, node: &Node) {
         "media" if spec.children(node).is_empty() => "img",
         "media" => "div",
         "nav" => "nav",
-        "badge" => "span",
+        "badge" | "icon" => "span",
+        "table" => "table",
+        "row" => "tr",
+        "cell" if body.header || flag(&props, "header") => "th",
+        "cell" => "td",
+        "tab" => "button",
+        "code" => "pre",
         _ => "div",
     };
     write!(body.html, "<{tag}").unwrap();
@@ -281,6 +294,23 @@ fn node_html(body: &mut Body, spec: &Spec, node: &Node) {
     };
     match primitive {
         "button" if tag == "button" => attrs.push(("type", "button".to_owned())),
+        "cell" if tag == "th" => {
+            let scope = if body.header { "col" } else { "row" };
+            attrs.push(("scope", scope.to_owned()));
+        }
+        "tabs" => attrs.push(("role", "tablist".to_owned())),
+        "tab" => attrs.extend([
+            ("type", "button".to_owned()),
+            ("role", "tab".to_owned()),
+            ("aria-selected", flag(&props, "active").to_string()),
+        ]),
+        "icon" => {
+            attrs.extend(attr("icon").map(|name| ("data-rw-icon", name)));
+            match attr("label") {
+                Some(label) => attrs.extend([("role", "img".to_owned()), ("aria-label", label)]),
+                None => attrs.push(("aria-hidden", "true".to_owned())),
+            }
+        }
         "button" | "link" => attrs.extend(named(&[("href", "href")])),
         "input" => {
             attrs.extend(named(&[
@@ -317,7 +347,7 @@ fn node_html(body: &mut Body, spec: &Spec, node: &Node) {
         write!(body.html, " {name}=\"{}\"", esc(&value)).unwrap();
     }
     body.html.push('>');
-    if VOID_PRIMITIVES.contains(&primitive) || tag == "img" {
+    if matches!(tag, "input" | "img") {
         return;
     }
     if overlay {
@@ -326,16 +356,58 @@ fn node_html(body: &mut Body, spec: &Spec, node: &Node) {
             write!(body.html, " {name}=\"{}\"", esc(&value)).unwrap();
         }
         body.html.push_str("><div data-rw-overlay>");
+    } else if primitive == "code" {
+        let text = node.text.as_deref().unwrap_or_default();
+        write!(body.html, "<code>{}</code>", esc(text)).unwrap();
+    } else if primitive == "icon" {
+        body.html.push_str(&icon(&attr("icon").unwrap_or_default()));
     } else if let Some(text) = &node.text {
         body.html.push_str(&esc(text));
     }
-    for child in spec.children(node) {
-        node_html(body, spec, child);
+    let children = spec.children(node);
+    let header = body.header;
+    body.header = primitive == "row" && flag(&props, "header");
+    if primitive == "table" {
+        let head = children
+            .iter()
+            .position(|row| !flag(&spec.props(row), "header"))
+            .unwrap_or(children.len());
+        for (group, rows) in [("thead", &children[..head]), ("tbody", &children[head..])] {
+            if !rows.is_empty() {
+                write!(body.html, "<{group}>").unwrap();
+                for row in rows {
+                    node_html(body, spec, row);
+                }
+                write!(body.html, "</{group}>").unwrap();
+            }
+        }
+    } else {
+        for child in children {
+            node_html(body, spec, child);
+        }
     }
+    body.header = header;
     if overlay {
         body.html.push_str("</div>");
     }
     write!(body.html, "</{tag}>").unwrap();
+}
+
+/// The inline `<svg>` of a vendored Tabler icon, drawn in the current colour.
+fn icon(name: &str) -> String {
+    let markup = ICONS
+        .iter()
+        .find(|(n, _)| *n == name)
+        .map_or("", |(_, m)| m);
+    let paint = if name.ends_with("-filled") {
+        "fill=\"currentColor\""
+    } else {
+        "fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" \
+         stroke-linecap=\"round\" stroke-linejoin=\"round\""
+    };
+    format!(
+        "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" {paint}>{markup}</svg>"
+    )
 }
 
 fn scalar(value: &Scalar) -> String {

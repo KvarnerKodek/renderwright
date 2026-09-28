@@ -1,7 +1,7 @@
 use std::path::{Path, PathBuf};
 
 use renderwright_render::{Browser, BrowserError, Cell, Level, Target, TreeNode, matrix};
-use renderwright_spec::load;
+use renderwright_spec::{Screen, load, validate};
 
 const LEVELS: [Level; 3] = [Level::L0, Level::L1, Level::L2];
 
@@ -202,4 +202,39 @@ async fn a_crop_is_the_render_under_the_node_box() {
         assert_eq!(at(inside.0, inside.1), accent, "{inside:?} is the button");
         assert_ne!(at(outside.0, outside.1), accent, "{outside:?} is not");
     }
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn tables_tabs_code_and_icons_export_their_text_and_marks() {
+    let mut spec = load(&manifest("../../examples/minimal")).unwrap();
+    let body = serde_json::from_value(serde_json::json!([
+        {"component": "table", "children": [
+            {"component": "row", "props": {"header": true}, "children": [{"component": "cell", "text": "Name"}]},
+            {"component": "row", "children": [{"component": "cell", "text": "jinni"}]},
+        ]},
+        {"component": "tabs", "children": [
+            {"component": "tab", "text": "Open", "props": {"active": true}},
+            {"component": "tab", "text": "Closed"},
+        ]},
+        {"component": "code", "text": "cargo  test"},
+        {"component": "icon", "props": {"icon": "check"}},
+        {"component": "icon", "props": {"icon": "trash", "label": "Delete"}},
+    ]))
+    .unwrap();
+    let title = "Kit".to_owned();
+    spec.screens.insert("kit".into(), Screen { title, body });
+    assert_eq!(validate(&spec), vec![]);
+    let cell = Cell {
+        target: Target::Screen("kit".to_owned()),
+        ..home("desktop", "light")
+    };
+    let browser = browser().await;
+    let tree = browser.export(&spec, &cell, None).await.unwrap().tree;
+    browser.close().await;
+    assert_eq!(
+        tree.text(Level::L1),
+        "screens/kit/desktop/light\ntable\n  row\n    cell header \"Name\"\n  row\n    cell \"jinni\"\n\
+         tabs flex=row\n  tab active \"Open\"\n  tab \"Closed\"\ncode \"cargo test\"\n\
+         icon icon=check\nicon icon=trash \"Delete\"\nstyles:\nicon: flex=row\n"
+    );
 }

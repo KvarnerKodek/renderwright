@@ -112,6 +112,13 @@ const BASE: &[&str] = &[
     "flex-end",
     "var(--rw_scrim)",
     "auto",
+    "collapse",
+    "start",
+    "top",
+    "inset 0 -2px currentColor",
+    "ui-monospace,monospace",
+    "pre",
+    "1em",
 ];
 
 /// Values that are not design values: the base stylesheet's, layout keywords and column counts.
@@ -836,4 +843,65 @@ fn node_overrides_are_as_specific_as_the_variant_and_state_they_follow() {
         "\n{selector}{{background:var(--rw-color\\.ink)}}\n\
          @media (max-width:1279.98px){{{selector}{{background:var(--rw-color\\.bg)}}}}\n"
     )));
+}
+
+#[test]
+fn tables_tabs_code_and_icons_render_with_their_semantics() {
+    let mut spec = minimal();
+    let cells =
+        |texts: [&str; 2]| texts.map(|t| serde_json::json!({"component": "cell", "text": t}));
+    let mut row_header = cells(["jinni", "ok"]);
+    row_header[0]["props"] = serde_json::json!({"header": true});
+    let body = serde_json::from_value(serde_json::json!([
+        {"component": "table", "children": [
+            {"component": "row", "props": {"header": true}, "children": cells(["Name", "State"])},
+            {"component": "row", "children": row_header},
+        ]},
+        {"component": "tabs", "children": [
+            {"component": "tab", "text": "Open", "props": {"active": true}},
+            {"component": "tab", "text": "Closed"},
+        ]},
+        {"component": "code", "text": "a < b", "props": {"typography": "{type.body}"}},
+        {"component": "icon", "props": {"icon": "check", "label": "Done"}},
+        {"component": "icon", "props": {"icon": "player-play-filled"}},
+    ]))
+    .unwrap();
+    spec.screens.insert(
+        "kit".into(),
+        Screen {
+            title: "Kit".into(),
+            body,
+        },
+    );
+    assert_eq!(validate(&spec), vec![]);
+    let doc = html(&spec, &cell(screen("kit"), "mobile", "light")).unwrap();
+    assert_token_only(&doc, &spec.themes["light"]);
+    let el = |tag: &str, primitive: &str| {
+        format!("<{tag} data-rw-component=\"{primitive}\" data-rw-primitive=\"{primitive}\"")
+    };
+    let (td, th, tr) = (el("td", "cell"), el("th", "cell"), el("tr", "row"));
+    let table = format!(
+        "{}><thead>{tr}>{th} scope=\"col\">Name</th>{th} scope=\"col\">State</th></tr></thead>\
+         <tbody>{tr}>{th} scope=\"row\">jinni</th>{td}>ok</td></tr></tbody></table>",
+        el("table", "table")
+    );
+    let tab = el("button", "tab");
+    let tabs = format!(
+        "{} role=\"tablist\">{tab} type=\"button\" role=\"tab\" aria-selected=\"true\">Open</button>\
+         {tab} type=\"button\" role=\"tab\" aria-selected=\"false\">Closed</button></div>",
+        el("div", "tabs")
+    );
+    let code = "<code>a &lt; b</code></pre>";
+    let icon = format!(
+        "{} data-rw-icon=\"check\" role=\"img\" aria-label=\"Done\"><svg xmlns=\"http://www.w3.org/2000/svg\" \
+         viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" \
+         stroke-linejoin=\"round\"><path d=\"M5 12l5 5l10 -10\"/></svg></span>",
+        el("span", "icon")
+    );
+    let filled = "data-rw-icon=\"player-play-filled\" aria-hidden=\"true\"><svg xmlns=\"http://www.w3.org/2000/svg\" \
+                  viewBox=\"0 0 24 24\" fill=\"currentColor\"><path d=";
+    for part in [&table, &tabs, code, &icon, filled] {
+        assert!(doc.contains(part), "{part} not in {doc}");
+    }
+    assert!(doc.contains(&format!("{} data-rw-tokens=", el("pre", "code"))));
 }

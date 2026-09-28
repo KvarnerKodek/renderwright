@@ -109,10 +109,15 @@ pub struct Breakpoint {
 
 pub const PRIMITIVES: &[&str] = &[
     "stack", "grid", "text", "heading", "button", "link", "input", "card", "media", "nav", "badge",
+    "table", "row", "cell", "tabs", "tab", "code", "icon",
 ];
 
 /// Primitives that hold no children.
-pub const VOID_PRIMITIVES: &[&str] = &["input"];
+pub const VOID_PRIMITIVES: &[&str] = &["input", "code", "icon"];
+
+/// Primitives that hold only one primitive, which lives only inside them: `(parent, child)`.
+pub const NESTED_PRIMITIVES: &[(&str, &str)] =
+    &[("table", "row"), ("row", "cell"), ("tabs", "tab")];
 
 #[derive(Debug, Clone, PartialEq, Serialize)]
 #[serde(untagged)]

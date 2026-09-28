@@ -120,7 +120,7 @@ fn unknown_primitive() {
         "components/card.yaml",
         "primitive: stack",
         "primitive: carousel",
-        "components/card.yaml:primitive: expected a primitive (stack, grid, text, heading, button, link, input, card, media, nav, badge), found `carousel`",
+        "components/card.yaml:primitive: expected a primitive (stack, grid, text, heading, button, link, input, card, media, nav, badge, table, row, cell, tabs, tab, code, icon), found `carousel`",
     );
 }
 
@@ -510,5 +510,89 @@ fn width_and_hidden_props() {
         "gap: '{space.4}'",
         "gap: '{space.4}'\n  hidden: false",
         "components/card.yaml:props.hidden: expected `true`, found literal `false`",
+    );
+}
+
+const CTA: &str = "      href: /start\n";
+
+/// examples/minimal with `table` appended to the hero card.
+fn with_table(table: &str) -> String {
+    format!("{CTA}  - component: table\n    children:\n{table}")
+}
+
+#[test]
+fn tables_nest_rows_in_tables_and_cells_in_rows() {
+    rejects(
+        "screens/home.yaml",
+        CTA,
+        &format!("{CTA}  - component: row\n"),
+        "screens/home.yaml:body[0].children[2].component: expected a `row` only inside a `table`, found one inside a `stack`",
+    );
+    rejects(
+        "screens/home.yaml",
+        CTA,
+        &with_table("    - component: cell\n      props:\n        header: true\n"),
+        "screens/home.yaml:body[0].children[2].children[0].component: expected a `row` inside a `table`, found `cell`",
+    );
+    rejects(
+        "screens/home.yaml",
+        CTA,
+        &format!("{CTA}  - component: tabs\n    children:\n    - component: text\n"),
+        "screens/home.yaml:body[0].children[2].children[0].component: expected a `tab` inside a `tabs`, found `text`",
+    );
+}
+
+#[test]
+fn a_table_has_header_rows_first() {
+    let row = |header: bool| {
+        let props = if header {
+            "      props:\n        header: true\n"
+        } else {
+            ""
+        };
+        format!(
+            "    - component: row\n{props}      children:\n      - component: cell\n        text: A\n"
+        )
+    };
+    rejects(
+        "screens/home.yaml",
+        CTA,
+        &with_table(&row(false)),
+        "screens/home.yaml:body[0].children[2].children: expected a header row or header cell, found none",
+    );
+    rejects(
+        "screens/home.yaml",
+        CTA,
+        &with_table(&(row(false) + &row(true))),
+        "screens/home.yaml:body[0].children[2].children[1].props.header: expected header rows before every other row, found a header row after a body row",
+    );
+    rejects(
+        "screens/home.yaml",
+        CTA,
+        &with_table(&row(true).replace("true", "yes")),
+        "screens/home.yaml:body[0].children[2].children: expected a header row or header cell, found none\n\
+         screens/home.yaml:body[0].children[2].children[0].props.header: expected `true` or `false`, found literal `yes`",
+    );
+}
+
+#[test]
+fn an_icon_names_a_vendored_tabler_icon() {
+    rejects(
+        "screens/home.yaml",
+        CTA,
+        &format!("{CTA}  - component: icon\n    props:\n      icon: unicorn\n"),
+        "screens/home.yaml:body[0].children[2].props.icon: expected a vendored Tabler icon such as `arrow-right`, found literal `unicorn`",
+    );
+    rejects(
+        "screens/home.yaml",
+        CTA,
+        &format!("{CTA}  - component: icon\n"),
+        "screens/home.yaml:body[0].children[2].props.icon: expected an `icon` prop naming a Tabler icon, found none",
+    );
+    rejects(
+        "screens/home.yaml",
+        CTA,
+        &format!("{CTA}  - component: code\n    children:\n    - component: text\n"),
+        "screens/home.yaml:body[0].children[2].children: expected no children on primitive `code`, found 1 child",
     );
 }

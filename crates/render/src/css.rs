@@ -19,6 +19,15 @@ div[data-rw-primitive=\"media\"]>img{width:100%;height:100%;object-fit:cover}
 [data-rw-overlay]{display:flex;flex-direction:column;justify-content:flex-end;background:var(--rw_scrim)}
 [data-rw-primitive=\"button\"],[data-rw-primitive=\"badge\"]{display:inline-flex;align-items:center;justify-content:center}
 [data-rw-primitive=\"button\"]{cursor:pointer;text-decoration:none}
+table{border-collapse:collapse;width:100%}
+th,td{text-align:start;vertical-align:top}
+[data-rw-primitive=\"tabs\"]{display:flex;flex-direction:row}
+[data-rw-primitive=\"tab\"]{cursor:pointer}
+[data-rw-primitive=\"tab\"][aria-selected=\"true\"]{box-shadow:inset 0 -2px currentColor}
+pre{font-family:ui-monospace,monospace;white-space:pre;overflow-x:auto}
+code{font:inherit}
+[data-rw-primitive=\"icon\"]{display:inline-flex;flex:none}
+[data-rw-primitive=\"icon\"]>svg{width:1em;height:1em}
 ";
 
 const LETTER_SPACING: &str = "\\.\\$letterSpacing";

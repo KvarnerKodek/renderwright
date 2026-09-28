@@ -6,8 +6,11 @@ use indexmap::IndexMap;
 use serde_json::Value;
 
 use crate::diagnostic::{Diagnostic, describe, expected, join};
+use crate::icons::ICONS;
 use crate::io::{MANIFEST, component_path, screen_path, theme_path};
-use crate::model::{Component, Node, PRIMITIVES, Props, Scalar, Screen, Spec, VOID_PRIMITIVES};
+use crate::model::{
+    Component, NESTED_PRIMITIVES, Node, PRIMITIVES, Props, Scalar, Screen, Spec, VOID_PRIMITIVES,
+};
 use crate::tokens::{
     Token, TokenGroup, TokenNode, TokenType, Unresolved, alias, resolve, token_ref,
 };
@@ -49,6 +52,9 @@ pub const COUNT_PROPS: &[(&str, i64, i64)] = &[("level", 1, 6), ("columns", 1, 1
 
 /// Properties that carry content rather than design, so they may hold literals.
 pub const CONTENT_PROPS: &[&str] = &["src", "alt", "href", "type", "name", "placeholder", "label"];
+
+/// Properties that mark meaning rather than style: a header row or cell, the active tab.
+const FLAG_PROPS: &[&str] = &["header", "active"];
 
 const FONT_WEIGHTS: &[&str] = &[
     "thin",
@@ -468,8 +474,12 @@ impl Validator<'_> {
             return;
         }
         let mut ids = HashMap::new();
+        let primitive = Some(component.primitive.as_str());
         for (i, child) in component.children.iter().enumerate() {
-            self.node(file, &format!("children[{i}]"), child, &mut ids);
+            self.node(file, &format!("children[{i}]"), child, primitive, &mut ids);
+        }
+        if !component.children.is_empty() {
+            self.rows(file, "", &component.primitive, &component.children);
         }
     }
 
@@ -506,6 +516,19 @@ impl Validator<'_> {
                 if !matches!(value, Scalar::Str(s) if words.contains(&s.as_str())) {
                     let names: Vec<_> = words.iter().map(|w| format!("`{w}`")).collect();
                     let want = format!("one of {}", names.join(", "));
+                    self.push(file, at, expected(want, literal(value)));
+                }
+                continue;
+            }
+            if FLAG_PROPS.contains(&key.as_str()) {
+                if !matches!(value, Scalar::Bool(_)) {
+                    self.push(file, at, expected("`true` or `false`", literal(value)));
+                }
+                continue;
+            }
+            if key == "icon" {
+                if !matches!(value, Scalar::Str(s) if ICONS.iter().any(|(name, _)| name == s)) {
+                    let want = "a vendored Tabler icon such as `arrow-right`";
                     self.push(file, at, expected(want, literal(value)));
                 }
                 continue;
@@ -575,17 +598,50 @@ impl Validator<'_> {
     fn screen(&mut self, file: &Path, screen: &Screen) {
         let mut ids = HashMap::<String, String>::new();
         for (i, node) in screen.body.iter().enumerate() {
-            self.node(file, &format!("body[{i}]"), node, &mut ids);
+            self.node(file, &format!("body[{i}]"), node, None, &mut ids);
         }
     }
 
-    fn node(&mut self, file: &Path, path: &str, node: &Node, ids: &mut HashMap<String, String>) {
+    fn node(
+        &mut self,
+        file: &Path,
+        path: &str,
+        node: &Node,
+        parent: Option<&str>,
+        ids: &mut HashMap<String, String>,
+    ) {
         self.id(file, path, node, ids);
         let primitive = match self.spec.components.get(&node.component) {
             Some(component) => component.primitive.as_str(),
             None => node.component.as_str(),
         };
+        let holds = NESTED_PRIMITIVES.iter().find(|(p, _)| Some(*p) == parent);
+        let home = NESTED_PRIMITIVES.iter().find(|(_, c)| *c == primitive);
+        if let Some((parent, child)) = holds.filter(|(_, c)| *c != primitive) {
+            let want = format!("a `{child}` inside a `{parent}`");
+            self.push(
+                file,
+                join(path, "component"),
+                expected(want, format!("`{primitive}`")),
+            );
+        } else if let Some((home, _)) = home.filter(|(p, _)| Some(*p) != parent) {
+            let found = parent.map_or("a node at the top level".to_owned(), |p| {
+                format!("one inside a `{p}`")
+            });
+            let want = format!("a `{primitive}` only inside a `{home}`");
+            self.push(file, join(path, "component"), expected(want, found));
+        }
+        if primitive == "icon" {
+            let props = self.spec.props(node);
+            if !props.contains_key("icon") {
+                let want = "an `icon` prop naming a Tabler icon";
+                self.push(file, join(path, "props.icon"), expected(want, "none"));
+            }
+        }
         let children = self.spec.children(node);
+        if !node.children.is_empty() || children.is_empty() {
+            self.rows(file, path, primitive, &node.children);
+        }
         if VOID_PRIMITIVES.contains(&primitive) && !children.is_empty() {
             let found = match children.len() {
                 1 => "1 child".to_owned(),
@@ -636,7 +692,13 @@ impl Validator<'_> {
         self.props(file, &join(path, "props"), &node.props);
         self.at(file, &join(path, "at"), &node.at);
         for (i, child) in node.children.iter().enumerate() {
-            self.node(file, &format!("{path}.children[{i}]"), child, ids);
+            self.node(
+                file,
+                &format!("{path}.children[{i}]"),
+                child,
+                Some(primitive),
+                ids,
+            );
         }
         if node.children.is_empty()
             && holds_itself(self.spec, &node.component).is_none()
@@ -644,6 +706,31 @@ impl Validator<'_> {
         {
             let at = format!("{path}({})", node.component);
             self.body_ids(file, &at, &component.children, ids);
+        }
+    }
+
+    /// A table's header rows: at least one row or cell is a header, and header rows come first.
+    fn rows(&mut self, file: &Path, path: &str, primitive: &str, rows: &[Node]) {
+        if primitive != "table" {
+            return;
+        }
+        let spec = self.spec;
+        let header = |node: &Node| spec.props(node).get("header") == Some(&Scalar::Bool(true));
+        let mut body = false;
+        let mut headed = false;
+        for (i, row) in rows.iter().enumerate() {
+            headed |= header(row) || spec.children(row).iter().any(header);
+            if !header(row) {
+                body = true;
+            } else if body {
+                let at = join(path, &format!("children[{i}].props.header"));
+                let want = "header rows before every other row";
+                self.push(file, at, expected(want, "a header row after a body row"));
+            }
+        }
+        if !headed {
+            let want = "a header row or header cell";
+            self.push(file, join(path, "children"), expected(want, "none"));
         }
     }
 

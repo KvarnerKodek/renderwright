@@ -1,6 +1,7 @@
 pub mod css;
 mod diagnostic;
 mod diff;
+mod icons;
 mod io;
 mod model;
 mod tokens;
@@ -8,6 +9,7 @@ mod validate;
 
 pub use diagnostic::Diagnostic;
 pub use diff::diff;
+pub use icons::ICONS;
 pub use io::{
     Error, MANIFEST, component_path, from_value, inputs, load, read, read_manifest, save,
     screen_path, stamp, theme_path,
