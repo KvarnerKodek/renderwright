@@ -119,6 +119,20 @@ const BASE: &[&str] = &[
     "ui-monospace,monospace",
     "pre",
     "1em",
+    "vertical",
+    ".5em",
+    "2em",
+    "inset 0 0 0 1px currentColor",
+    "radial-gradient(circle at .5em,currentColor .3em,transparent .32em)",
+    "radial-gradient(circle at 1.5em,Canvas .3em,currentColor .32em)",
+    "currentColor",
+    "not-allowed",
+    "rgb(0 0 0/.5)",
+    "fixed",
+    "1",
+    "fit-content",
+    "calc(100% - 2em)",
+    "100vmax solid var(--rw_scrim)",
 ];
 
 /// Values that are not design values: the base stylesheet's, layout keywords and column counts.
@@ -912,4 +926,68 @@ fn tables_tabs_code_and_icons_render_with_their_semantics() {
     body[0].children[1].children[0].props.clear();
     let problems: Vec<_> = validate(&spec).iter().map(|d| d.path.clone()).collect();
     assert_eq!(problems, ["body[0].children", "body[4].props.icon"]);
+}
+
+#[test]
+fn form_controls_and_modals_render_their_state() {
+    let mut spec = minimal();
+    let body = serde_json::from_value(serde_json::json!([
+        {"component": "checkbox", "text": "Ship it", "props": {"checked": true, "name": "ship"}},
+        {"component": "checkbox", "text": "Ship it", "props": {"checked": false}},
+        {"component": "switch", "text": "Dark", "props": {"checked": true, "disabled": true}},
+        {"component": "select", "text": "Open", "props": {"label": "State", "error": true}},
+        {"component": "select", "props": {"placeholder": "Pick one"}},
+        {"component": "textarea", "text": "a < b", "props": {"placeholder": "Notes"}},
+        {"component": "modal", "props": {"label": "Confirm"}, "children": [
+            {"component": "text", "text": "Sure?"},
+        ]},
+    ]))
+    .unwrap();
+    spec.screens.insert(
+        "form".into(),
+        Screen {
+            title: "Form".into(),
+            body,
+        },
+    );
+    assert_eq!(validate(&spec), vec![]);
+    let doc = html(&spec, &cell(screen("form"), "mobile", "light")).unwrap();
+    assert_token_only(&doc, &spec.themes["light"]);
+    let el = |tag: &str, primitive: &str| {
+        format!("<{tag} data-rw-component=\"{primitive}\" data-rw-primitive=\"{primitive}\"")
+    };
+    let label = el("label", "checkbox");
+    let checked =
+        format!("{label}><input type=\"checkbox\" name=\"ship\" checked=\"\">Ship it</label>");
+    let unchecked = format!("{label}><input type=\"checkbox\">Ship it</label>");
+    let switch = format!(
+        "{}><input type=\"checkbox\" role=\"switch\" checked=\"\" disabled=\"\">Dark</label>",
+        el("label", "switch")
+    );
+    let select = el("select", "select");
+    let chosen = format!(
+        "{select} aria-label=\"State\" aria-invalid=\"true\"><option>Open</option></select>"
+    );
+    let placeholder =
+        format!("{select} placeholder=\"Pick one\"><option>Pick one</option></select>");
+    let textarea = format!(
+        "{} placeholder=\"Notes\">a &lt; b</textarea>",
+        el("textarea", "textarea")
+    );
+    let modal = format!(
+        "{} role=\"dialog\" aria-modal=\"true\" aria-label=\"Confirm\">{}>Sure?</p></div>",
+        el("div", "modal"),
+        el("p", "text")
+    );
+    for part in [
+        &checked,
+        &unchecked,
+        &switch,
+        &chosen,
+        &placeholder,
+        &textarea,
+        &modal,
+    ] {
+        assert!(doc.contains(part.as_str()), "{part} not in {doc}");
+    }
 }

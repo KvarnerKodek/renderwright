@@ -238,3 +238,74 @@ async fn tables_tabs_code_and_icons_export_their_text_and_marks() {
          icon icon=check\nicon icon=trash \"Delete\"\nstyles:\nicon: flex=row\n"
     );
 }
+
+#[tokio::test(flavor = "multi_thread")]
+async fn checked_controls_look_checked_and_a_modal_sits_over_its_scrim() {
+    let mut spec = load(&manifest("../../examples/minimal")).unwrap();
+    let body = serde_json::from_value(serde_json::json!([
+        {"component": "checkbox", "id": "on", "text": "Ship", "props": {"checked": true}},
+        {"component": "checkbox", "id": "off", "text": "Ship"},
+        {"component": "switch", "id": "lit", "text": "Dark", "props": {"checked": true}},
+        {"component": "switch", "id": "unlit", "text": "Dark", "props": {"disabled": true}},
+        {"component": "select", "text": "Open", "props": {"label": "State", "error": true}},
+        {"component": "textarea", "text": "Notes"},
+        {"component": "modal", "id": "dialog", "props": {"background": "{color.bg}", "padding": "{space.4}"},
+         "children": [{"component": "text", "text": "Sure?"}]},
+    ]))
+    .unwrap();
+    let title = "Form".to_owned();
+    spec.screens.insert("form".into(), Screen { title, body });
+    assert_eq!(validate(&spec), vec![]);
+    let cell = Cell {
+        target: Target::Screen("form".to_owned()),
+        ..home("desktop", "light")
+    };
+    let browser = browser().await;
+    let tree = browser.export(&spec, &cell, None).await.unwrap().tree;
+    let shot = browser.render(&spec, &cell).await.unwrap();
+    let mut crops = Vec::new();
+    for id in ["on", "off", "lit", "unlit"] {
+        crops.push(
+            browser
+                .export(&spec, &cell, Some(id))
+                .await
+                .unwrap()
+                .crop
+                .unwrap(),
+        );
+    }
+    browser.close().await;
+
+    assert_eq!(
+        tree.text(Level::L1),
+        "screens/form/desktop/light\ncheckbox#on checked \"Ship\"\ncheckbox#off \"Ship\"\n\
+         switch#lit checked \"Dark\"\nswitch#unlit disabled \"Dark\"\nselect error \"Open\"\n\
+         textarea \"Notes\"\nmodal#dialog flex=column background={color.bg} padding={space.4}\n\
+         \x20 text \"Sure?\"\nstyles:\ncheckbox: flex=row align=center\nswitch: flex=row align=center\n"
+    );
+    assert_ne!(
+        decode(&crops[0]),
+        decode(&crops[1]),
+        "checked and unchecked checkboxes differ"
+    );
+    assert_ne!(
+        decode(&crops[2]),
+        decode(&crops[3]),
+        "on and off switches differ"
+    );
+
+    let b = tree.find("dialog").unwrap().bounds;
+    let (width, _, page) = decode(&shot.png);
+    let at = |x: i64, y: i64| page[(y * i64::from(width) + x) as usize];
+    assert_eq!(
+        at(b.x + 2, b.y + 2),
+        [0xff, 0xff, 0xff, 0xff],
+        "the panel is not dimmed"
+    );
+    assert!(at(0, 0)[0] < 0xc0, "the page is under the scrim");
+    let sure = tree.find("dialog").unwrap().children[0].bounds;
+    let ink = (sure.x..sure.x + sure.width)
+        .flat_map(|x| (sure.y..sure.y + sure.height).map(move |y| (x, y)))
+        .any(|(x, y)| at(x, y)[0] < 0x40);
+    assert!(ink, "the modal's text is drawn over the scrim");
+}

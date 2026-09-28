@@ -6,7 +6,7 @@ use renderwright_spec::{ResolvedToken, Scalar, TokenGroup, TokenType, css};
 pub(crate) const BASE: &str = "\
 *,::before,::after{box-sizing:border-box;margin:0;padding:0}
 h1,h2,h3,h4,h5,h6,p{font:inherit}
-button,input{font:inherit;color:inherit;background:none;border:0}
+button,input,select,textarea{font:inherit;color:inherit;background:none;border:0}
 a{color:inherit}
 img{display:block;max-width:100%}
 [data-rw-primitive=\"stack\"],[data-rw-primitive=\"card\"]{display:flex;flex-direction:column}
@@ -28,6 +28,13 @@ pre{font-family:ui-monospace,monospace;white-space:pre;overflow-x:auto}
 code{font:inherit}
 [data-rw-primitive=\"icon\"]{display:inline-flex;flex:none}
 [data-rw-primitive=\"icon\"]>svg{width:1em;height:1em}
+textarea{resize:vertical}
+label{display:inline-flex;align-items:center;gap:.5em}
+label>input{flex:none;width:1em;height:1em;accent-color:currentColor}
+input[role=\"switch\"]{appearance:none;width:2em;border-radius:1em;box-shadow:inset 0 0 0 1px currentColor;background:radial-gradient(circle at .5em,currentColor .3em,transparent .32em)}
+input[role=\"switch\"][checked]{background:radial-gradient(circle at 1.5em,Canvas .3em,currentColor .32em)}
+[disabled],label:has(>[disabled]){cursor:not-allowed}
+[data-rw-primitive=\"modal\"]{--rw_scrim:rgb(0 0 0/.5);position:fixed;z-index:1;inset:0;margin:auto;width:fit-content;height:fit-content;max-width:calc(100% - 2em);display:flex;flex-direction:column;outline:100vmax solid var(--rw_scrim)}
 ";
 
 const LETTER_SPACING: &str = "\\.\\$letterSpacing";

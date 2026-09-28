@@ -18,7 +18,8 @@ pub(crate) const SCRIPT: &str = r#"(() => {
     return out;
   };
   const text = el => {
-    if (el.tagName === "INPUT") return el.value;
+    if (["INPUT", "TEXTAREA"].includes(el.tagName)) return el.value;
+    if (el.tagName === "SELECT") return el.selectedOptions[0]?.text ?? "";
     if (el.tagName === "IMG") return el.alt;
     if (el.dataset.rwPrimitive === "media") return el.querySelector(":scope > img").alt;
     if (el.dataset.rwPrimitive === "icon") return el.getAttribute("aria-label") ?? "";
@@ -38,9 +39,9 @@ pub(crate) const SCRIPT: &str = r#"(() => {
     return (hi + 0.05) / (lo + 0.05);
   };
   const contrast = (el, s) => {
-    const placeholder = el.tagName === "INPUT" && !el.value;
+    const placeholder = ["INPUT", "TEXTAREA"].includes(el.tagName) && !el.value;
     const shown = placeholder ? el.placeholder : ["media", "icon"].includes(el.dataset.rwPrimitive) ? "" : text(el);
-    if (!shown.trim() || el.closest('[data-rw-state="disabled"]')) return [];
+    if (!shown.trim() || el.closest('[data-rw-state="disabled"]') || el.matches("[disabled], :has(> [disabled])")) return [];
     const chain = [];
     for (let e = el; e; e = e.parentElement) {
       const es = getComputedStyle(e);
@@ -73,6 +74,9 @@ pub(crate) const SCRIPT: &str = r#"(() => {
     ...(el.dataset.rwIcon ? ["icon=" + el.dataset.rwIcon] : []),
     ...(el.tagName === "TH" ? ["header"] : []),
     ...(el.ariaSelected === "true" ? ["active"] : []),
+    ...(el.querySelector(":scope > input")?.checked ? ["checked"] : []),
+    ...(el.matches("[disabled], :has(> [disabled])") ? ["disabled"] : []),
+    ...(el.ariaInvalid === "true" ? ["error"] : []),
   ];
   const walk = parent => [...parent.children].flatMap(el => {
     const d = el.dataset;
@@ -212,7 +216,8 @@ pub struct TreeNode {
     /// Prop to token path.
     pub tokens: IndexMap<String, String>,
     /// Computed layout as words: `flex=row`, `wrap`, `align=center`, `grid=3`…, then an icon's
-    /// `icon=<name>`, `header` on a header cell and `active` on the active tab.
+    /// `icon=<name>`, `header` on a header cell, `active` on the active tab, and `checked`,
+    /// `disabled` and `error` on a form control.
     pub layout: Vec<String>,
     pub bounds: Bounds,
     pub issues: Vec<Issue>,

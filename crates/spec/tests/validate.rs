@@ -120,7 +120,7 @@ fn unknown_primitive() {
         "components/card.yaml",
         "primitive: stack",
         "primitive: carousel",
-        "components/card.yaml:primitive: expected a primitive (stack, grid, text, heading, button, link, input, card, media, nav, badge, table, row, cell, tabs, tab, code, icon), found `carousel`",
+        "components/card.yaml:primitive: expected a primitive (stack, grid, text, heading, button, link, input, card, media, nav, badge, table, row, cell, tabs, tab, code, icon, select, checkbox, switch, textarea, modal), found `carousel`",
     );
 }
 
@@ -594,5 +594,27 @@ fn an_icon_names_a_vendored_tabler_icon() {
         CTA,
         &format!("{CTA}  - component: code\n    children:\n    - component: text\n"),
         "screens/home.yaml:body[0].children[2].children: expected no children on primitive `code`, found 1 child",
+    );
+}
+
+#[test]
+fn form_controls_take_flags_and_no_children() {
+    rejects(
+        "screens/home.yaml",
+        CTA,
+        &format!("{CTA}  - component: text\n    props:\n      checked: true\n"),
+        "screens/home.yaml:body[0].children[2].props.checked: expected `checked` only on a `checkbox` or `switch`, found one on `text`",
+    );
+    rejects(
+        "screens/home.yaml",
+        CTA,
+        &format!("{CTA}  - component: switch\n    props:\n      disabled: yes\n"),
+        "screens/home.yaml:body[0].children[2].props.disabled: expected `true` or `false`, found literal `yes`",
+    );
+    rejects(
+        "screens/home.yaml",
+        CTA,
+        &format!("{CTA}  - component: select\n    children:\n    - component: text\n"),
+        "screens/home.yaml:body[0].children[2].children: expected no children on primitive `select`, found 1 child",
     );
 }

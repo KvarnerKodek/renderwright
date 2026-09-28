@@ -248,6 +248,9 @@ fn node_html(body: &mut Body, spec: &Spec, node: &Node) {
         "cell" => "td",
         "tab" => "button",
         "code" => "pre",
+        "select" => "select",
+        "textarea" => "textarea",
+        "checkbox" | "switch" => "label",
         _ => "div",
     };
     write!(body.html, "<{tag}").unwrap();
@@ -321,6 +324,21 @@ fn node_html(body: &mut Body, spec: &Spec, node: &Node) {
             ]));
             attrs.extend(node.text.clone().map(|t| ("value", t)));
         }
+        "select" | "textarea" => {
+            attrs.extend(named(&[
+                ("name", "name"),
+                ("placeholder", "placeholder"),
+                ("aria-label", "label"),
+            ]));
+            attrs.extend(control_flags(&props));
+        }
+        "modal" => {
+            attrs.extend([
+                ("role", "dialog".to_owned()),
+                ("aria-modal", "true".to_owned()),
+            ]);
+            attrs.extend(named(&[("aria-label", "label")]));
+        }
         _ => {}
     }
     let mut image = Vec::new();
@@ -350,6 +368,22 @@ fn node_html(body: &mut Body, spec: &Spec, node: &Node) {
     if matches!(tag, "input" | "img") {
         return;
     }
+    if tag == "label" {
+        let mut input = vec![("type", "checkbox".to_owned())];
+        if primitive == "switch" {
+            input.push(("role", "switch".to_owned()));
+        }
+        input.extend(named(&[("name", "name")]));
+        if flag(&props, "checked") {
+            input.push(("checked", String::new()));
+        }
+        input.extend(control_flags(&props));
+        body.html.push_str("<input");
+        for (name, value) in input {
+            write!(body.html, " {name}=\"{}\"", esc(&value)).unwrap();
+        }
+        body.html.push('>');
+    }
     if overlay {
         body.html.push_str("<img");
         for (name, value) in image {
@@ -361,6 +395,14 @@ fn node_html(body: &mut Body, spec: &Spec, node: &Node) {
         write!(body.html, "<code>{}</code>", esc(text)).unwrap();
     } else if primitive == "icon" {
         body.html.push_str(&icon(&attr("icon").unwrap_or_default()));
+    } else if primitive == "select" {
+        let shown = node.text.clone().or_else(|| attr("placeholder"));
+        write!(
+            body.html,
+            "<option>{}</option>",
+            esc(&shown.unwrap_or_default())
+        )
+        .unwrap();
     } else if let Some(text) = &node.text {
         body.html.push_str(&esc(text));
     }
@@ -391,6 +433,18 @@ fn node_html(body: &mut Body, spec: &Spec, node: &Node) {
         body.html.push_str("</div>");
     }
     write!(body.html, "</{tag}>").unwrap();
+}
+
+/// A form control's `disabled` and `aria-invalid` attributes, from its flags.
+fn control_flags(props: &Props) -> Vec<(&'static str, String)> {
+    let mut out = Vec::new();
+    if flag(props, "disabled") {
+        out.push(("disabled", String::new()));
+    }
+    if flag(props, "error") {
+        out.push(("aria-invalid", "true".to_owned()));
+    }
+    out
 }
 
 /// The inline `<svg>` of a vendored Tabler icon, drawn in the current colour.

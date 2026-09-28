@@ -53,8 +53,9 @@ pub const COUNT_PROPS: &[(&str, i64, i64)] = &[("level", 1, 6), ("columns", 1, 1
 /// Properties that carry content rather than design, so they may hold literals.
 pub const CONTENT_PROPS: &[&str] = &["src", "alt", "href", "type", "name", "placeholder", "label"];
 
-/// Properties that mark meaning rather than style: a header row or cell, the active tab.
-const FLAG_PROPS: &[&str] = &["header", "active"];
+/// Properties that mark meaning rather than style: a header row or cell, the active tab, and a
+/// form control's checked, disabled or error state.
+const FLAG_PROPS: &[&str] = &["header", "active", "checked", "disabled", "error"];
 
 const FONT_WEIGHTS: &[&str] = &[
     "thin",
@@ -637,6 +638,13 @@ impl Validator<'_> {
                 let want = "an `icon` prop naming a Tabler icon";
                 self.push(file, join(path, "props.icon"), expected(want, "none"));
             }
+        }
+        if self.spec.props(node).contains_key("checked")
+            && !matches!(primitive, "checkbox" | "switch")
+        {
+            let want = "`checked` only on a `checkbox` or `switch`";
+            let found = format!("one on `{primitive}`");
+            self.push(file, join(path, "props.checked"), expected(want, found));
         }
         let children = self.spec.children(node);
         if !node.children.is_empty() || children.is_empty() {
