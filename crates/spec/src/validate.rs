@@ -57,6 +57,21 @@ pub const CONTENT_PROPS: &[&str] = &["src", "alt", "href", "type", "name", "plac
 /// form control's checked, disabled or error state.
 const FLAG_PROPS: &[&str] = &["header", "active", "checked", "disabled", "error"];
 
+/// Form-control flags and the primitives that render each.
+const CONTROL_FLAGS: &[(&str, &[&str])] = &[
+    ("checked", &["checkbox", "switch"]),
+    (
+        "disabled",
+        &[
+            "button", "input", "select", "textarea", "checkbox", "switch",
+        ],
+    ),
+    (
+        "error",
+        &["input", "select", "textarea", "checkbox", "switch"],
+    ),
+];
+
 const FONT_WEIGHTS: &[&str] = &[
     "thin",
     "hairline",
@@ -639,12 +654,23 @@ impl Validator<'_> {
                 self.push(file, join(path, "props.icon"), expected(want, "none"));
             }
         }
-        if self.spec.props(node).contains_key("checked")
-            && !matches!(primitive, "checkbox" | "switch")
-        {
-            let want = "`checked` only on a `checkbox` or `switch`";
-            let found = format!("one on `{primitive}`");
-            self.push(file, join(path, "props.checked"), expected(want, found));
+        let props = self.spec.props(node);
+        for (flag, on) in CONTROL_FLAGS {
+            if props.contains_key(*flag) && !on.contains(&primitive) {
+                let names: Vec<_> = on.iter().map(|p| format!("`{p}`")).collect();
+                let (last, rest) = names.split_last().unwrap();
+                let want = format!("`{flag}` only on {} or {last}", rest.join(", "));
+                let found = format!("one on `{primitive}`");
+                self.push(
+                    file,
+                    join(path, &format!("props.{flag}")),
+                    expected(want, found),
+                );
+            }
+        }
+        if primitive == "modal" && !props.contains_key("background") {
+            let want = "a `background` prop, so the modal is opaque over its scrim";
+            self.push(file, join(path, "props.background"), expected(want, "none"));
         }
         let children = self.spec.children(node);
         if !node.children.is_empty() || children.is_empty() {

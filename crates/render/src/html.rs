@@ -296,7 +296,10 @@ fn node_html(body: &mut Body, spec: &Spec, node: &Node) {
             .collect::<Vec<_>>()
     };
     match primitive {
-        "button" if tag == "button" => attrs.push(("type", "button".to_owned())),
+        "button" if tag == "button" => {
+            attrs.push(("type", "button".to_owned()));
+            attrs.extend(control_flags(&props));
+        }
         "cell" if tag == "th" => {
             let scope = if body.header { "col" } else { "row" };
             attrs.push(("scope", scope.to_owned()));
@@ -314,7 +317,12 @@ fn node_html(body: &mut Body, spec: &Spec, node: &Node) {
                 None => attrs.push(("aria-hidden", "true".to_owned())),
             }
         }
-        "button" | "link" => attrs.extend(named(&[("href", "href")])),
+        "button" | "link" => {
+            attrs.extend(named(&[("href", "href")]));
+            if flag(&props, "disabled") {
+                attrs.push(("aria-disabled", "true".to_owned()));
+            }
+        }
         "input" => {
             attrs.extend(named(&[
                 ("type", "type"),
@@ -323,6 +331,7 @@ fn node_html(body: &mut Body, spec: &Spec, node: &Node) {
                 ("aria-label", "label"),
             ]));
             attrs.extend(node.text.clone().map(|t| ("value", t)));
+            attrs.extend(control_flags(&props));
         }
         "select" | "textarea" => {
             attrs.extend(named(&[

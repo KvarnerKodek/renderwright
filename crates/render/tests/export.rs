@@ -246,7 +246,8 @@ async fn checked_controls_look_checked_and_a_modal_sits_over_its_scrim() {
         {"component": "checkbox", "id": "on", "text": "Ship", "props": {"checked": true}},
         {"component": "checkbox", "id": "off", "text": "Ship"},
         {"component": "switch", "id": "lit", "text": "Dark", "props": {"checked": true}},
-        {"component": "switch", "id": "unlit", "text": "Dark", "props": {"disabled": true}},
+        {"component": "switch", "id": "unlit", "text": "Dark"},
+        {"component": "switch", "text": "Dark", "props": {"disabled": true}},
         {"component": "select", "text": "Open", "props": {"label": "State", "error": true}},
         {"component": "textarea", "text": "Notes"},
         {"component": "modal", "id": "dialog", "props": {"background": "{color.bg}", "padding": "{space.4}"},
@@ -279,7 +280,7 @@ async fn checked_controls_look_checked_and_a_modal_sits_over_its_scrim() {
     assert_eq!(
         tree.text(Level::L1),
         "screens/form/desktop/light\ncheckbox#on checked \"Ship\"\ncheckbox#off \"Ship\"\n\
-         switch#lit checked \"Dark\"\nswitch#unlit disabled \"Dark\"\nselect error \"Open\"\n\
+         switch#lit checked \"Dark\"\nswitch#unlit \"Dark\"\nswitch disabled \"Dark\"\nselect error \"Open\"\n\
          textarea \"Notes\"\nmodal#dialog flex=column background={color.bg} padding={space.4}\n\
          \x20 text \"Sure?\"\nstyles:\ncheckbox: flex=row align=center\nswitch: flex=row align=center\n"
     );

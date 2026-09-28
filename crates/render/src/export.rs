@@ -41,7 +41,7 @@ pub(crate) const SCRIPT: &str = r#"(() => {
   const contrast = (el, s) => {
     const placeholder = ["INPUT", "TEXTAREA"].includes(el.tagName) && !el.value;
     const shown = placeholder ? el.placeholder : ["media", "icon"].includes(el.dataset.rwPrimitive) ? "" : text(el);
-    if (!shown.trim() || el.closest('[data-rw-state="disabled"]') || el.matches("[disabled], :has(> [disabled])")) return [];
+    if (!shown.trim() || el.closest('[data-rw-state="disabled"]') || el.matches("[disabled], [aria-disabled=true], :has(> [disabled])")) return [];
     const chain = [];
     for (let e = el; e; e = e.parentElement) {
       const es = getComputedStyle(e);
@@ -75,7 +75,7 @@ pub(crate) const SCRIPT: &str = r#"(() => {
     ...(el.tagName === "TH" ? ["header"] : []),
     ...(el.ariaSelected === "true" ? ["active"] : []),
     ...(el.querySelector(":scope > input")?.checked ? ["checked"] : []),
-    ...(el.matches("[disabled], :has(> [disabled])") ? ["disabled"] : []),
+    ...(el.matches("[disabled], [aria-disabled=true], :has(> [disabled])") ? ["disabled"] : []),
     ...(el.ariaInvalid === "true" ? ["error"] : []),
   ];
   const walk = parent => [...parent.children].flatMap(el => {

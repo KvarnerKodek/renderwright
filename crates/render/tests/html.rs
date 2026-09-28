@@ -938,7 +938,10 @@ fn form_controls_and_modals_render_their_state() {
         {"component": "select", "text": "Open", "props": {"label": "State", "error": true}},
         {"component": "select", "props": {"placeholder": "Pick one"}},
         {"component": "textarea", "text": "a < b", "props": {"placeholder": "Notes"}},
-        {"component": "modal", "props": {"label": "Confirm"}, "children": [
+        {"component": "button", "text": "Go", "props": {"disabled": true}},
+        {"component": "button", "text": "Go", "props": {"disabled": true, "href": "/go"}},
+        {"component": "input", "props": {"error": true}},
+        {"component": "modal", "props": {"label": "Confirm", "background": "{color.bg}"}, "children": [
             {"component": "text", "text": "Sure?"},
         ]},
     ]))
@@ -975,10 +978,14 @@ fn form_controls_and_modals_render_their_state() {
         el("textarea", "textarea")
     );
     let modal = format!(
-        "{} role=\"dialog\" aria-modal=\"true\" aria-label=\"Confirm\">{}>Sure?</p></div>",
-        el("div", "modal"),
+        " role=\"dialog\" aria-modal=\"true\" aria-label=\"Confirm\" \
+         style=\"background:var(--rw-color\\.bg)\">{}>Sure?</p></div>",
         el("p", "text")
     );
+    let button = " type=\"button\" disabled=\"\">Go</button>";
+    let link = " href=\"/go\" aria-disabled=\"true\">Go</a>";
+    let input = format!("{} aria-invalid=\"true\">", el("input", "input"));
+    let lit = "input[role=\"switch\"][checked]{background:radial-gradient(circle at 1.5em,Canvas .3em,currentColor .32em)}";
     for part in [
         &checked,
         &unchecked,
@@ -987,7 +994,11 @@ fn form_controls_and_modals_render_their_state() {
         &placeholder,
         &textarea,
         &modal,
+        button,
+        link,
+        &input,
+        lit,
     ] {
-        assert!(doc.contains(part.as_str()), "{part} not in {doc}");
+        assert!(doc.contains(part), "{part} not in {doc}");
     }
 }

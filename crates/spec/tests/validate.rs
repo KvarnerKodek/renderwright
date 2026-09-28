@@ -603,13 +603,31 @@ fn form_controls_take_flags_and_no_children() {
         "screens/home.yaml",
         CTA,
         &format!("{CTA}  - component: text\n    props:\n      checked: true\n"),
-        "screens/home.yaml:body[0].children[2].props.checked: expected `checked` only on a `checkbox` or `switch`, found one on `text`",
+        "screens/home.yaml:body[0].children[2].props.checked: expected `checked` only on `checkbox` or `switch`, found one on `text`",
+    );
+    rejects(
+        "screens/home.yaml",
+        CTA,
+        &format!("{CTA}  - component: card\n    props:\n      disabled: true\n"),
+        "screens/home.yaml:body[0].children[2].props.disabled: expected `disabled` only on `button`, `input`, `select`, `textarea`, `checkbox` or `switch`, found one on `stack`",
     );
     rejects(
         "screens/home.yaml",
         CTA,
         &format!("{CTA}  - component: switch\n    props:\n      disabled: yes\n"),
         "screens/home.yaml:body[0].children[2].props.disabled: expected `true` or `false`, found literal `yes`",
+    );
+    rejects(
+        "screens/home.yaml",
+        CTA,
+        &format!("{CTA}  - component: button\n    props:\n      error: true\n"),
+        "screens/home.yaml:body[0].children[2].props.error: expected `error` only on `input`, `select`, `textarea`, `checkbox` or `switch`, found one on `button`",
+    );
+    rejects(
+        "screens/home.yaml",
+        CTA,
+        &format!("{CTA}  - component: modal\n    children:\n    - component: text\n"),
+        "screens/home.yaml:body[0].children[2].props.background: expected a `background` prop, so the modal is opaque over its scrim, found none",
     );
     rejects(
         "screens/home.yaml",
