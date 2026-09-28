@@ -503,6 +503,12 @@ fn width_and_hidden_props() {
         "components/card.yaml",
         "gap: '{space.4}'",
         "gap: '{space.4}'\n  hidden: yes",
-        "components/card.yaml:props.hidden: expected a boolean, found literal `yes`",
+        "components/card.yaml:props.hidden: expected `true`, found literal `yes`",
+    );
+    rejects(
+        "components/card.yaml",
+        "gap: '{space.4}'",
+        "gap: '{space.4}'\n  hidden: false",
+        "components/card.yaml:props.hidden: expected `true`, found literal `false`",
     );
 }

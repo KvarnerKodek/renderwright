@@ -511,8 +511,8 @@ impl Validator<'_> {
                 continue;
             }
             if key == "hidden" {
-                if !matches!(value, Scalar::Bool(_)) {
-                    self.push(file, at, expected("a boolean", literal(value)));
+                if !matches!(value, Scalar::Bool(true)) {
+                    self.push(file, at, expected("`true`", literal(value)));
                 }
                 continue;
             }

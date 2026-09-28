@@ -250,7 +250,12 @@ fn node_html(body: &mut Body, spec: &Spec, node: &Node) {
     attrs.extend(optional.into_iter().filter_map(|(k, v)| Some((k, v?))));
     if !node.at.is_empty() {
         let at = format!("n{index}");
-        let selector = format!("[data-rw-at={}]", css::string(&at));
+        let mut selector = format!("[data-rw-at={}]", css::string(&at));
+        for (name, value) in [("variant", &node.variant), ("state", &node.state)] {
+            if let Some(value) = value {
+                write!(selector, "[data-rw-{name}={}]", css::string(value)).unwrap();
+            }
+        }
         rule(&mut body.rules, &selector, &node.props);
         at_rules(&mut body.rules, body.bands, &selector, &node.at);
         attrs.push(("data-rw-at", at));

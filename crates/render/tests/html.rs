@@ -814,3 +814,26 @@ fn component_override_follows_its_variant_and_state_rules() {
         ]
     );
 }
+
+#[test]
+fn node_overrides_are_as_specific_as_the_variant_and_state_they_follow() {
+    let mut spec = minimal();
+    let node = Node {
+        id: None,
+        component: "button".into(),
+        variant: Some("primary".into()),
+        state: Some("disabled".into()),
+        text: Some("Go".into()),
+        props: props(&[("background", "{color.ink}")]),
+        at: [("mobile".to_owned(), props(&[("background", "{color.bg}")]))].into(),
+        children: Vec::new(),
+    };
+    spec.screens.get_mut("home").unwrap().body = vec![node];
+    assert_eq!(validate(&spec), vec![]);
+    let doc = html(&spec, &cell(screen("home"), "mobile", "light")).unwrap();
+    let selector = "[data-rw-at=\"n0\"][data-rw-variant=\"primary\"][data-rw-state=\"disabled\"]";
+    assert!(stylesheet(&doc).ends_with(&format!(
+        "\n{selector}{{background:var(--rw-color\\.ink)}}\n\
+         @media (max-width:1279.98px){{{selector}{{background:var(--rw-color\\.bg)}}}}\n"
+    )));
+}
