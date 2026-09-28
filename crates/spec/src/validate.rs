@@ -45,6 +45,7 @@ pub const LAYOUT_PROPS: &[(&str, &[&str])] = &[
     ),
     ("wrap", &["wrap", "nowrap"]),
     ("case", &["uppercase", "lowercase", "none"]),
+    ("decoration", &["none", "underline"]),
 ];
 
 /// Whole-number properties and their inclusive range.

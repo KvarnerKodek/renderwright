@@ -26,7 +26,7 @@ fn edited(file: &str, edit: impl Fn(String) -> String) -> tempfile::TempDir {
 }
 
 fn generated() -> Generated {
-    mantine(&fixture()).unwrap()
+    mantine(&fixture(), true).unwrap()
 }
 
 fn block<'a>(css: &'a str, selector: &str) -> &'a str {
@@ -36,7 +36,7 @@ fn block<'a>(css: &'a str, selector: &str) -> &'a str {
 }
 
 fn invalid(dir: &Path) -> String {
-    match mantine(dir) {
+    match mantine(dir, true) {
         Err(Error::Invalid(message)) => message,
         other => panic!("expected an invalid spec, got {other:?}"),
     }
@@ -124,7 +124,7 @@ fn both_files_carry_the_spec_stamp() {
     let dir = edited("tokens/dark.tokens.json", |text| {
         text.replace("#16161f", "#16161e")
     });
-    assert!(!mantine(dir.path()).unwrap().theme.contains(&stamp));
+    assert!(!mantine(dir.path(), true).unwrap().theme.contains(&stamp));
 }
 
 #[test]
@@ -187,7 +187,7 @@ fn every_variable_a_component_rule_uses_is_declared() {
     }
     let mut kinds = [false; 4];
     for dir in specs {
-        let tokens = mantine(&dir).unwrap().tokens;
+        let tokens = mantine(&dir, true).unwrap().tokens;
         let (selectors, undeclared) = component_rules(&tokens);
         assert!(
             undeclared.is_empty(),
@@ -209,7 +209,7 @@ fn variant_and_state_names_that_are_not_identifiers_are_quoted() {
             .replace("  disabled:", "  with space:")
             + "variant_states:\n  2xl:\n    with space:\n      background: '{color.line}'\n"
     });
-    let tokens = mantine(dir.path()).unwrap().tokens;
+    let tokens = mantine(dir.path(), true).unwrap().tokens;
     assert!(tokens.contains(".jinni-button[data-variant=\"2xl\"] {\n"));
     assert!(tokens.contains(".jinni-button[data-variant=\"2xl\"][data-state=\"with space\"] {\n"));
     assert!(tokens.contains(".jinni-button[data-variant=filled] {\n"));

@@ -33,8 +33,9 @@ pub struct Generated {
     pub tokens: String,
 }
 
-/// The Mantine theme and CSS variables for the spec in `dir`.
-pub fn mantine(dir: &Path) -> Result<Generated, Error> {
+/// The Mantine theme and CSS variables for the spec in `dir`, with each component's rules
+/// unless `components` is false.
+pub fn mantine(dir: &Path, components: bool) -> Result<Generated, Error> {
     let spec = load(dir)?;
     let mut names: Vec<_> = spec.themes.keys().map(String::as_str).collect();
     names.sort_unstable();
@@ -61,7 +62,10 @@ pub fn mantine(dir: &Path) -> Result<Generated, Error> {
     let stamp = stamp(dir)?;
     Ok(Generated {
         theme: format!("// sha256:{stamp}\n{generated}"),
-        tokens: format!("/* sha256:{stamp} */\n{}", tokens(&spec, &light, &dark)?),
+        tokens: format!(
+            "/* sha256:{stamp} */\n{}",
+            tokens(&spec, &light, &dark, components)?
+        ),
     })
 }
 
@@ -414,7 +418,12 @@ fn rule<'a>(selector: &str, decls: impl IntoIterator<Item = &'a (String, String)
     format!("{selector} {{\n{body}}}\n")
 }
 
-fn tokens(spec: &Spec, light: &TokenGroup, dark: &TokenGroup) -> Result<String, Error> {
+fn tokens(
+    spec: &Spec,
+    light: &TokenGroup,
+    dark: &TokenGroup,
+    components: bool,
+) -> Result<String, Error> {
     let prefix = &spec.name;
     let root = vars(prefix, light)?;
     let dark: Vec<_> = vars(prefix, dark)?
@@ -435,7 +444,7 @@ fn tokens(spec: &Spec, light: &TokenGroup, dark: &TokenGroup) -> Result<String, 
             .map(|(p, v)| (p.to_owned(), v))
             .collect()
     };
-    for (name, c) in &spec.components {
+    for (name, c) in spec.components.iter().filter(|_| components) {
         let base = format!(".{prefix}-{name}");
         let layers = std::iter::once((base.clone(), &c.props))
             .chain(

@@ -570,7 +570,7 @@ fn node_props_style_the_node_and_primitives_map_to_elements() {
             node(
                 "link",
                 Some("<About & more>"),
-                props(&[("href", "/about?a=1&b=\"2\"")]),
+                props(&[("href", "/about?a=1&b=\"2\""), ("decoration", "none")]),
             ),
             node("badge", Some("New"), props(&[("case", "uppercase")])),
             node("nav", None, Props::new()),
@@ -597,7 +597,7 @@ fn node_props_style_the_node_and_primitives_map_to_elements() {
          <input data-rw-component=\"input\" data-rw-primitive=\"input\" data-rw-tokens=\"{&quot;color&quot;:&quot;color.ink&quot;}\" \
          type=\"email\" placeholder=\"you@example.com\" aria-label=\"Email\" value=\"a@b.c\" style=\"color:var(--rw-color\\.ink)\">\
          <img data-rw-component=\"media\" data-rw-primitive=\"media\" src=\"poster.png\" alt=\"Poster\">\
-         <a data-rw-component=\"link\" data-rw-primitive=\"link\" href=\"/about?a=1&amp;b=&quot;2&quot;\">&lt;About &amp; more&gt;</a>\
+         <a data-rw-component=\"link\" data-rw-primitive=\"link\" href=\"/about?a=1&amp;b=&quot;2&quot;\" style=\"text-decoration:none\">&lt;About &amp; more&gt;</a>\
          <span data-rw-component=\"badge\" data-rw-primitive=\"badge\" style=\"text-transform:uppercase\">New</span>\
          <nav data-rw-component=\"nav\" data-rw-primitive=\"nav\"></nav>\
          <p data-rw-component=\"text\" data-rw-primitive=\"text\">Body</p></div>\n</body>\n</html>\n"

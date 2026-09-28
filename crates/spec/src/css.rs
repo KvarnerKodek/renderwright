@@ -208,6 +208,7 @@ pub fn declarations(
         }),
         "wrap" => keyword(prop).map(|w| ("flex-wrap", w.to_string())),
         "case" => keyword(prop).map(|w| ("text-transform", w.to_string())),
+        "decoration" => keyword(prop).map(|w| ("text-decoration", w.to_string())),
         "width" => match value {
             Scalar::Str(s) if s == "auto" => Some(("width", "auto".to_owned())),
             Scalar::Str(s) if s == "full" => Some(("width", "100%".to_owned())),

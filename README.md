@@ -51,14 +51,15 @@ component's rules, its variants and states included.
 ## Generating styling
 
 ```
-cargo run -p renderwright-codegen -- mantine <spec-dir> <out-dir>   # renderwright-gen
+cargo run -p renderwright-codegen -- mantine [--no-components] <spec-dir> <out-dir>   # renderwright-gen
 ```
 
 writes `theme.generated.ts`, exporting `generatedTheme`, a Mantine `createTheme` (colours,
 fonts, headings, radius, spacing, shadows, breakpoints and each component's `mantine`
 defaultProps), and `tokens.generated.css`, with every token as a `--<name>-*` variable in `:root`,
 the dark theme's differences under `[data-mantine-color-scheme=dark]`, and `.<name>-<component>`
-rules for each component's props, variants and states. The first line of each is
+rules for each component's props, variants and states, which `--no-components` leaves out for
+a consumer that styles its components through the Mantine theme alone. The first line of each is
 `sha256:` over `spec.yaml` and every file it names, so a consumer can tell when its copy is
 stale. The format is fixed by `examples/mantine-contract`, which `--test contract` regenerates
 and compares byte for byte.
