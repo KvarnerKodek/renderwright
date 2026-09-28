@@ -130,8 +130,14 @@ fn bands(spec: &Spec) -> Vec<(&str, Option<String>)> {
         .collect()
 }
 
-fn rule(out: &mut String, selector: &str, props: &Props) {
-    let decls: Vec<_> = props.iter().flat_map(|(k, v)| declarations(k, v)).collect();
+/// A `direction` on a table row lays it out as a flex box, so its cells can stack.
+fn rule(out: &mut String, primitive: &str, selector: &str, props: &Props) {
+    let flex = primitive == "row" && props.contains_key("direction");
+    let decls: Vec<_> = flex
+        .then(|| ("display", "flex".to_owned()))
+        .into_iter()
+        .chain(props.iter().flat_map(|(k, v)| declarations(k, v)))
+        .collect();
     if !decls.is_empty() {
         writeln!(out, "{selector}{{{}}}", block(&decls)).unwrap();
     }
@@ -140,6 +146,7 @@ fn rule(out: &mut String, selector: &str, props: &Props) {
 fn at_rules(
     out: &mut String,
     bands: &[(&str, Option<String>)],
+    primitive: &str,
     selector: &str,
     at: &IndexMap<String, Props>,
 ) {
@@ -148,12 +155,12 @@ fn at_rules(
         match media {
             Some(media) => {
                 let mut inner = String::new();
-                rule(&mut inner, selector, props);
+                rule(&mut inner, primitive, selector, props);
                 if !inner.is_empty() {
                     writeln!(out, "{media}{{{}}}", inner.trim_end()).unwrap();
                 }
             }
-            None => rule(out, selector, props),
+            None => rule(out, primitive, selector, props),
         }
     }
 }
@@ -202,9 +209,9 @@ fn component_rules(
             })
         }));
     for (selector, props) in layers {
-        rule(out, &selector, props);
+        rule(out, &component.primitive, &selector, props);
     }
-    at_rules(out, bands, &base, &component.at);
+    at_rules(out, bands, &component.primitive, &base, &component.at);
 }
 
 fn node_html(body: &mut Body, spec: &Spec, node: &Node) {
@@ -272,8 +279,8 @@ fn node_html(body: &mut Body, spec: &Spec, node: &Node) {
                 write!(selector, "[data-rw-{name}={}]", css::string(value)).unwrap();
             }
         }
-        rule(&mut body.rules, &selector, &node.props);
-        at_rules(&mut body.rules, body.bands, &selector, &node.at);
+        rule(&mut body.rules, primitive, &selector, &node.props);
+        at_rules(&mut body.rules, body.bands, primitive, &selector, &node.at);
         attrs.push(("data-rw-at", at));
     }
     let tokens: serde_json::Map<_, _> = props

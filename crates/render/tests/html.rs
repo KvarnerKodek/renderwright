@@ -792,6 +792,31 @@ fn breakpoint_override_applies_to_its_band_only() {
 }
 
 #[test]
+fn a_row_with_a_direction_stacks_its_cells() {
+    let mut spec = responsive(&[]);
+    let body = serde_json::from_value(serde_json::json!([
+        {"component": "table", "children": [
+            {"component": "row", "at": {"phone": {"direction": "column"}}, "children": [
+                {"component": "cell", "text": "jinni", "props": {"header": true}},
+                {"component": "cell", "text": "ok"},
+            ]},
+            {"component": "row", "children": [{"component": "cell", "text": "plain"}]},
+        ]},
+    ]))
+    .unwrap();
+    spec.screens.get_mut("home").unwrap().body = body;
+    assert_eq!(validate(&spec), vec![]);
+    let doc = html(&spec, &cell(screen("home"), "phone", "light")).unwrap();
+    assert!(
+        stylesheet(&doc).ends_with(
+            "\n@media (max-width:833.98px){[data-rw-at=\"n1\"]{display:flex;flex-direction:column}}\n"
+        ),
+        "{}",
+        stylesheet(&doc)
+    );
+}
+
+#[test]
 fn breakpoint_bands_between_and_above() {
     let tablet = html(
         &responsive(&[("tablet", "", 2)]),
