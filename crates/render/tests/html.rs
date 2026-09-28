@@ -909,6 +909,7 @@ fn tables_tabs_code_and_icons_render_with_their_semantics() {
         .props
         .insert("icon".into(), Scalar::Str("unicorn".into()));
     body[0].children[0].props.clear();
+    body[0].children[1].children[0].props.clear();
     let problems: Vec<_> = validate(&spec).iter().map(|d| d.path.clone()).collect();
     assert_eq!(problems, ["body[0].children", "body[4].props.icon"]);
 }
