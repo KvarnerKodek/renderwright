@@ -218,7 +218,7 @@ impl Browser {
         }
         .await;
         let requests = std::mem::take(&mut *pooled.requests.lock().unwrap());
-        self.checkin(pooled, result.is_ok());
+        self.checkin(pooled, result.as_ref().err()).await;
         let (png, times) = result?;
         Ok((Shot { png, requests }, times))
     }
@@ -304,7 +304,7 @@ impl Browser {
             Err(e) => Err(e),
         };
         let requests = std::mem::take(&mut *pooled.requests.lock().unwrap());
-        self.checkin(pooled, result.is_ok());
+        self.checkin(pooled, result.as_ref().err()).await;
         (result, requests)
     }
 
@@ -314,24 +314,34 @@ impl Browser {
             return Ok(pooled);
         }
         let page = self.browser.new_page("about:blank").await?;
-        page.execute(
-            fetch::EnableParams::builder()
-                .pattern(fetch::RequestPattern::builder().url_pattern("*").build())
-                .build(),
-        )
-        .await?;
-        page.execute(SetCacheDisabledParams::new(true)).await?;
-        page.execute(
-            SetEmulatedMediaParams::builder()
-                .features(vec![
-                    MediaFeature::new("prefers-reduced-motion", "reduce"),
-                    MediaFeature::new("prefers-color-scheme", "light"),
-                ])
-                .build(),
-        )
-        .await?;
+        let configured = async {
+            page.execute(
+                fetch::EnableParams::builder()
+                    .pattern(fetch::RequestPattern::builder().url_pattern("*").build())
+                    .build(),
+            )
+            .await?;
+            page.execute(SetCacheDisabledParams::new(true)).await?;
+            page.execute(
+                SetEmulatedMediaParams::builder()
+                    .features(vec![
+                        MediaFeature::new("prefers-reduced-motion", "reduce"),
+                        MediaFeature::new("prefers-color-scheme", "light"),
+                    ])
+                    .build(),
+            )
+            .await?;
+            page.event_listener::<EventRequestPaused>().await
+        }
+        .await;
+        let paused = match configured {
+            Ok(paused) => paused,
+            Err(e) => {
+                let _ = page.close().await;
+                return Err(e.into());
+            }
+        };
         let requests = Arc::new(Mutex::new(Vec::new()));
-        let paused = page.event_listener::<EventRequestPaused>().await?;
         let listener = tokio::spawn(block(page.clone(), paused, requests.clone()));
         Ok(Pooled {
             page,
@@ -340,10 +350,13 @@ impl Browser {
         })
     }
 
-    /// Returns a page to the pool for the next render, or closes it when it may be broken.
-    fn checkin(&self, pooled: Pooled, healthy: bool) {
-        if healthy {
-            self.pages.lock().unwrap().push(pooled);
+    /// Returns a page to the pool for the next render, or closes it after a browser error.
+    async fn checkin(&self, pooled: Pooled, error: Option<&BrowserError>) {
+        match error {
+            Some(BrowserError::Cdp(_)) => {
+                let _ = pooled.page.clone().close().await;
+            }
+            _ => self.pages.lock().unwrap().push(pooled),
         }
     }
 
@@ -423,6 +436,46 @@ async fn block(page: Page, mut paused: EventStream<EventRequestPaused>, requests
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn failed_exports_leave_no_tabs_open() {
+        use chromiumoxide::cdp::browser_protocol::target::GetTargetsParams;
+        let root = Path::new(env!("CARGO_MANIFEST_DIR"));
+        let chrome = std::process::Command::new(root.join("../../tools/chromium.sh"))
+            .output()
+            .unwrap();
+        let browser = Browser::launch(String::from_utf8(chrome.stdout).unwrap().trim())
+            .await
+            .unwrap();
+        let spec = renderwright_spec::load(&root.join("../../examples/minimal")).unwrap();
+        let cell = Cell {
+            target: crate::Target::Screen("home".to_owned()),
+            breakpoint: "desktop".to_owned(),
+            theme: "dark".to_owned(),
+        };
+        let pages = || async {
+            let targets = browser
+                .browser
+                .execute(GetTargetsParams::default())
+                .await
+                .unwrap();
+            targets
+                .result
+                .target_infos
+                .iter()
+                .filter(|t| t.r#type == "page")
+                .count()
+        };
+        browser.export(&spec, &cell, None).await.unwrap();
+        let before = pages().await;
+        for _ in 0..3 {
+            let error = browser.export(&spec, &cell, Some("no-such-id")).await;
+            assert!(matches!(error, Err(BrowserError::NoNode(_))));
+        }
+        let after = pages().await;
+        browser.close().await;
+        assert_eq!(after, before, "a failed export closes or reuses its page");
+    }
 
     #[test]
     fn only_a_failed_connection_counts_as_a_lost_browser() {
