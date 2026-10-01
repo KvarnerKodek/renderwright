@@ -130,7 +130,7 @@ fn router() -> OpenApiRouter<Arc<AppState>> {
         .routes(routes!(health))
         .routes(routes!(font))
         .routes(routes!(openapi_json))
-        .routes(routes!(load))
+        .routes(routes!(specs, load))
         .routes(routes!(get_spec, edit))
         .routes(routes!(validate))
         .routes(routes!(matrix))
@@ -227,6 +227,67 @@ async fn font(UrlPath(name): UrlPath<String>) -> Result<Response> {
 pub struct Loaded {
     pub id: String,
     pub name: String,
+}
+
+/// A directory under the root holding a spec the server can open.
+#[derive(Serialize, Deserialize, ToSchema)]
+pub struct SpecEntry {
+    pub path: String,
+    pub name: String,
+}
+
+const SKIP_DIRS: [&str; 3] = ["node_modules", "target", "dist"];
+
+/// Every directory under `root` holding a `spec.yaml`, however deep, skipping dot- and build
+/// directories, sorted by path.
+fn list_specs(root: &Path) -> Vec<SpecEntry> {
+    let mut found = Vec::new();
+    scan(root, root, 8, &mut found);
+    found.sort_by(|a, b| a.path.cmp(&b.path));
+    found
+}
+
+fn scan(root: &Path, dir: &Path, depth: usize, found: &mut Vec<SpecEntry>) {
+    if depth == 0 {
+        return;
+    }
+    if dir.join(spec::MANIFEST).is_file()
+        && let Ok(manifest) = spec::read_manifest(dir)
+    {
+        let path = dir
+            .strip_prefix(root)
+            .unwrap_or(dir)
+            .to_string_lossy()
+            .replace('\\', "/");
+        found.push(SpecEntry {
+            path,
+            name: manifest.name,
+        });
+    }
+    let Ok(entries) = std::fs::read_dir(dir) else {
+        return;
+    };
+    for entry in entries.flatten() {
+        let Ok(file_type) = entry.file_type() else {
+            continue;
+        };
+        if !file_type.is_dir() {
+            continue;
+        }
+        let name = entry.file_name();
+        let name = name.to_string_lossy();
+        if name.starts_with('.') || SKIP_DIRS.contains(&name.as_ref()) {
+            continue;
+        }
+        scan(root, &entry.path(), depth - 1, found);
+    }
+}
+
+#[utoipa::path(get, path = "/v1/specs", responses(
+    (status = OK, body = Vec<SpecEntry>, description = "Every spec the server can open, by its directory under the root"),
+))]
+async fn specs(state: Shared) -> Json<Vec<SpecEntry>> {
+    Json(list_specs(&state.root))
 }
 
 #[utoipa::path(post, path = "/v1/specs", request_body = Location, responses(

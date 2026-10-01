@@ -113,6 +113,24 @@
       }
     },
     "/v1/specs": {
+      "get": {
+        "operationId": "specs",
+        "responses": {
+          "200": {
+            "description": "Every spec the server can open, by its directory under the root",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/SpecEntry"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
       "post": {
         "operationId": "load",
         "requestBody": {
@@ -1077,6 +1095,22 @@
           "text": {
             "type": "string",
             "description": "The compact outline of the requested scope, ending with its measured issues."
+          }
+        }
+      },
+      "SpecEntry": {
+        "type": "object",
+        "description": "A directory under the root holding a spec the server can open.",
+        "required": [
+          "path",
+          "name"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "path": {
+            "type": "string"
           }
         }
       },

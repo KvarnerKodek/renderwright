@@ -161,6 +161,13 @@ async fn every_route_answers_and_every_answering_route_is_documented() {
             StatusCode::OK,
         ),
         (
+            Method::GET,
+            "/v1/specs",
+            "/v1/specs".into(),
+            None,
+            StatusCode::OK,
+        ),
+        (
             Method::POST,
             "/v1/specs",
             "/v1/specs".into(),
@@ -315,6 +322,29 @@ async fn load_returns_the_spec_the_directory_holds() {
     let want = serde_json::to_value(renderwright_spec::load(&minimal()).unwrap()).unwrap();
     assert_eq!(reply.json(), want);
     assert_eq!(get(&app, "/v1/specs/99").await.errors(), ["no spec `99`"]);
+}
+
+#[tokio::test]
+async fn specs_lists_every_directory_under_the_root_holding_a_manifest() {
+    let (root, app) = server(None);
+    let nested = renderwright_spec::load(&minimal()).unwrap();
+    renderwright_spec::save(&nested, &root.path().join("minimal/nested")).unwrap();
+    fs::create_dir_all(root.path().join("minimal/node_modules/ignored")).unwrap();
+    fs::write(
+        root.path().join("minimal/node_modules/ignored/spec.yaml"),
+        "name: ignored\n",
+    )
+    .unwrap();
+
+    let reply = get(&app, "/v1/specs").await;
+    assert_eq!(reply.status, StatusCode::OK);
+    let entries: Vec<Value> = serde_json::from_value(reply.json()).unwrap();
+    let paths: Vec<&str> = entries
+        .iter()
+        .map(|e| e["path"].as_str().unwrap())
+        .collect();
+    assert_eq!(paths, ["minimal", "minimal/nested"]);
+    assert_eq!(entries[0]["name"], json!("minimal"));
 }
 
 #[tokio::test]
