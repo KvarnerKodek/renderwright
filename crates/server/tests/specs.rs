@@ -19,11 +19,27 @@ fn minimal() -> PathBuf {
 }
 
 async fn get(app: &Router, uri: &str) -> (StatusCode, Bytes) {
-    let request = Request::builder()
-        .method(Method::GET)
-        .uri(uri)
-        .body(Body::empty())
-        .unwrap();
+    request(app, Method::GET, uri, None).await
+}
+
+async fn post(app: &Router, uri: &str, body: Value) -> (StatusCode, Bytes) {
+    request(app, Method::POST, uri, Some(body)).await
+}
+
+async fn request(
+    app: &Router,
+    method: Method,
+    uri: &str,
+    body: Option<Value>,
+) -> (StatusCode, Bytes) {
+    let request = Request::builder().method(method).uri(uri);
+    let request = match body {
+        Some(body) => request
+            .header(axum::http::header::CONTENT_TYPE, "application/json")
+            .body(Body::from(body.to_string())),
+        None => request.body(Body::empty()),
+    }
+    .unwrap();
     let response = app.clone().oneshot(request).await.unwrap();
     let status = response.status();
     let body = response.into_body().collect().await.unwrap().to_bytes();
@@ -46,9 +62,22 @@ fn server(dirs: &[&str]) -> (TempDir, Router) {
     (root, app)
 }
 
+/// Roots the server at the directory holding both checkouts, as the preview does, and checks
+/// that `jinni/design` and the bundled examples are listed and every listed spec loads.
 #[tokio::test]
-async fn specs_lists_a_spec_nested_under_a_directory_like_jinni_design() {
-    let (_root, app) = server(&["jinni/design"]);
+async fn specs_lists_and_loads_jinni_design_and_the_bundled_examples() {
+    let root = manifest("../../..");
+    if !root.join("jinni/design/spec.yaml").exists() {
+        eprintln!("skipping: {} has no jinni/design checkout", root.display());
+        return;
+    }
+    let app = app(Config {
+        root: root.clone(),
+        chrome: None,
+        viewer: None,
+    })
+    .unwrap();
+
     let (status, body) = get(&app, "/v1/specs").await;
     assert_eq!(status, StatusCode::OK);
     let entries: Vec<Value> = serde_json::from_slice(&body).unwrap();
@@ -56,8 +85,24 @@ async fn specs_lists_a_spec_nested_under_a_directory_like_jinni_design() {
         .iter()
         .map(|e| e["path"].as_str().unwrap())
         .collect();
-    assert_eq!(paths, ["jinni/design"]);
-    assert_eq!(entries[0]["name"], "minimal");
+    for want in [
+        "jinni/design",
+        "renderwright/examples/minimal",
+        "renderwright/examples/seatropy",
+        "renderwright/examples/mantine-contract",
+    ] {
+        assert!(paths.contains(&want), "{want} missing from {paths:?}");
+    }
+
+    for path in &paths {
+        let (status, body) = post(&app, "/v1/specs", serde_json::json!({"path": path})).await;
+        assert_eq!(
+            status,
+            StatusCode::CREATED,
+            "loading `{path}` failed: {}",
+            String::from_utf8_lossy(&body)
+        );
+    }
 }
 
 #[tokio::test]
