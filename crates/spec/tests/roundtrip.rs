@@ -1,6 +1,7 @@
 use std::collections::BTreeMap;
 use std::fs;
 use std::path::{Path, PathBuf};
+use std::time::{Duration, SystemTime};
 
 use indexmap::IndexMap;
 use proptest::prelude::*;
@@ -119,7 +120,16 @@ fn load_reflects_an_edit_made_since_the_last_load() {
     for (path, bytes) in files(example) {
         let dest = dir.path().join(&path);
         fs::create_dir_all(dest.parent().unwrap()).unwrap();
-        fs::write(dest, bytes).unwrap();
+        fs::write(&dest, bytes).unwrap();
+        // Back-date the fixture past the cache's racy window, so the unedited file's second
+        // load below goes through the metadata-only (mtime+len) fast path, not the text compare.
+        let aged = SystemTime::now() - Duration::from_secs(10);
+        fs::File::options()
+            .write(true)
+            .open(&dest)
+            .unwrap()
+            .set_modified(aged)
+            .unwrap();
     }
 
     let before = load(dir.path()).unwrap();
