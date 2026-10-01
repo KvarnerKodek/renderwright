@@ -228,11 +228,23 @@ struct CacheEntry {
     mtime: SystemTime,
     len: u64,
     value: Box<dyn Any + Send + Sync>,
+    parses: u64,
 }
 
 fn cache() -> &'static Mutex<HashMap<PathBuf, CacheEntry>> {
     static CACHE: OnceLock<Mutex<HashMap<PathBuf, CacheEntry>>> = OnceLock::new();
     CACHE.get_or_init(|| Mutex::new(HashMap::new()))
+}
+
+/// How many times this process has read and parsed `path` (as opposed to served it
+/// from cache) since startup; for tests that check the cache is actually used.
+pub fn parses_of(path: &Path) -> u64 {
+    let canonical = fs::canonicalize(path).unwrap_or_else(|_| path.to_owned());
+    cache()
+        .lock()
+        .unwrap()
+        .get(&canonical)
+        .map_or(0, |entry| entry.parses)
 }
 
 /// Reads and parses `path` through `parse`, reusing a cached, already-parsed value of type
@@ -262,12 +274,15 @@ where
     }
 
     let value = parse(path)?;
-    cache().lock().unwrap().insert(
+    let mut cache = cache().lock().unwrap();
+    let parses = cache.get(&canonical).map_or(0, |entry| entry.parses) + 1;
+    cache.insert(
         canonical,
         CacheEntry {
             mtime,
             len,
             value: Box::new(value.clone()),
+            parses,
         },
     );
     Ok(value)

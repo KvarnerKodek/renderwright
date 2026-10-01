@@ -123,8 +123,17 @@ fn load_reflects_an_edit_made_since_the_last_load() {
     }
 
     let before = load(dir.path()).unwrap();
+
     let (name, component) = before.components.iter().next().unwrap();
     let component_path = dir.path().join(renderwright_spec::component_path(name));
+    let other_name = before
+        .components
+        .keys()
+        .find(|n| *n != name)
+        .expect("fixture needs at least two components");
+    let other_path = dir.path().join(renderwright_spec::component_path(other_name));
+    let parses_of_other_before = renderwright_spec::parses_of(&other_path);
+
     let original = fs::read_to_string(&component_path).unwrap();
     let edited = original.replacen("padding", "margin", 1);
     assert_ne!(original, edited, "fixture has no `padding` to edit");
@@ -139,14 +148,15 @@ fn load_reflects_an_edit_made_since_the_last_load() {
         after.components[name].props.contains_key("margin"),
         "edited file should be re-read, not served from cache"
     );
-
-    let other_name = before.components.keys().find(|n| *n != name);
-    if let Some(other_name) = other_name {
-        assert_eq!(
-            after.components[other_name], before.components[other_name],
-            "unedited file should still be served unchanged"
-        );
-    }
+    assert_eq!(
+        after.components[other_name], before.components[other_name],
+        "unedited file should still be served unchanged"
+    );
+    assert_eq!(
+        renderwright_spec::parses_of(&other_path),
+        parses_of_other_before,
+        "unedited file must be served from cache, not re-parsed"
+    );
 }
 
 fn name() -> impl Strategy<Value = String> {
