@@ -159,6 +159,39 @@ fn load_reflects_an_edit_made_since_the_last_load() {
     );
 }
 
+#[test]
+fn load_reflects_a_same_length_edit_within_one_timestamp_tick() {
+    let example = &examples()[0];
+    let dir = tempfile::tempdir().unwrap();
+    for (path, bytes) in files(example) {
+        let dest = dir.path().join(&path);
+        fs::create_dir_all(dest.parent().unwrap()).unwrap();
+        fs::write(dest, bytes).unwrap();
+    }
+
+    let before = load(dir.path()).unwrap();
+    let name = before.components.keys().next().unwrap();
+    let path = dir.path().join(renderwright_spec::component_path(name));
+    let mtime = fs::metadata(&path).unwrap().modified().unwrap();
+
+    let original = fs::read_to_string(&path).unwrap();
+    let edited = original.replacen("padding", "Padding", 1);
+    assert_ne!(original, edited, "fixture has no `padding` to edit");
+    fs::write(&path, &edited).unwrap();
+    fs::File::options()
+        .write(true)
+        .open(&path)
+        .unwrap()
+        .set_modified(mtime)
+        .unwrap();
+
+    let after = load(dir.path()).unwrap();
+    assert!(
+        after.components[name].props.contains_key("Padding"),
+        "a same-length edit with an unchanged mtime was served from cache"
+    );
+}
+
 fn name() -> impl Strategy<Value = String> {
     "[a-z0-9][a-z0-9_-]{0,8}"
 }

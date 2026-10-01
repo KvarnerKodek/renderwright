@@ -3,7 +3,7 @@ use std::collections::{HashMap, HashSet};
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::{Mutex, OnceLock};
-use std::time::SystemTime;
+use std::time::{Duration, SystemTime};
 
 use indexmap::IndexMap;
 use serde::Serialize;
@@ -224,9 +224,15 @@ fn read_file(path: &Path) -> Result<String, Error> {
     })
 }
 
+/// How long after a file's mtime a matching mtime and length still might hide a same-length
+/// edit, on filesystems whose timestamps are this coarse.
+const RACY: Duration = Duration::from_secs(2);
+
 struct CacheEntry {
     mtime: SystemTime,
     len: u64,
+    checked: SystemTime,
+    text: String,
     value: Box<dyn Any + Send + Sync>,
     parses: u64,
 }
@@ -248,39 +254,50 @@ pub fn parses_of(path: &Path) -> u64 {
 }
 
 /// Reads and parses `path` through `parse`, reusing a cached, already-parsed value of type
-/// `T` when the file's mtime and length have not changed since the last call in this process.
+/// `T` when the file's mtime and length have not changed since the last call in this process,
+/// or, while the mtime is too recent to trust, when its text has not changed.
 fn cached<T, F>(path: &Path, parse: F) -> Result<T, Error>
 where
     T: Clone + Send + Sync + 'static,
-    F: FnOnce(&Path) -> Result<T, Error>,
+    F: FnOnce(&str) -> Result<T, Error>,
 {
     let canonical = fs::canonicalize(path).unwrap_or_else(|_| path.to_owned());
-    let metadata = fs::metadata(path).map_err(|source| Error::Io {
+    let io = |source| Error::Io {
         path: path.to_owned(),
         source,
-    })?;
-    let mtime = metadata.modified().map_err(|source| Error::Io {
-        path: path.to_owned(),
-        source,
-    })?;
+    };
+    let checked = SystemTime::now();
+    let metadata = fs::metadata(path).map_err(io)?;
+    let mtime = metadata.modified().map_err(io)?;
     let len = metadata.len();
 
-    if let Some(entry) = cache().lock().unwrap().get(&canonical) {
-        if entry.mtime == mtime && entry.len == len {
-            if let Some(value) = entry.value.downcast_ref::<T>() {
-                return Ok(value.clone());
-            }
-        }
+    if let Some(entry) = cache().lock().unwrap().get(&canonical)
+        && entry.mtime == mtime
+        && entry.len == len
+        && mtime + RACY <= entry.checked
+        && let Some(value) = entry.value.downcast_ref::<T>()
+    {
+        return Ok(value.clone());
     }
 
-    let value = parse(path)?;
-    let mut cache = cache().lock().unwrap();
-    let parses = cache.get(&canonical).map_or(0, |entry| entry.parses) + 1;
-    cache.insert(
+    let text = read_file(path)?;
+    let (unchanged, parses) = match cache().lock().unwrap().get(&canonical) {
+        Some(entry) if entry.text == text => {
+            (entry.value.downcast_ref::<T>().cloned(), entry.parses)
+        }
+        entry => (None, entry.map_or(0, |entry| entry.parses)),
+    };
+    let (value, parses) = match unchanged {
+        Some(value) => (value, parses),
+        None => (parse(&text)?, parses + 1),
+    };
+    cache().lock().unwrap().insert(
         canonical,
         CacheEntry {
             mtime,
             len,
+            checked,
+            text,
             value: Box::new(value.clone()),
             parses,
         },
@@ -292,9 +309,8 @@ fn read_yaml<T: DeserializeOwned + Clone + Send + Sync + 'static>(
     dir: &Path,
     file: &Path,
 ) -> Result<T, Error> {
-    cached(&dir.join(file), |path| {
-        let text = read_file(path)?;
-        serde_path_to_error::deserialize(serde_yaml_ng::Deserializer::from_str(&text)).map_err(
+    cached(&dir.join(file), |text| {
+        serde_path_to_error::deserialize(serde_yaml_ng::Deserializer::from_str(text)).map_err(
             |e| {
                 let path = e.path().to_string();
                 let location = e.inner().location();
@@ -310,9 +326,8 @@ fn read_yaml<T: DeserializeOwned + Clone + Send + Sync + 'static>(
 }
 
 fn read_tokens(dir: &Path, file: &Path) -> Result<TokenGroup, Error> {
-    cached(&dir.join(file), |path| {
-        let text = read_file(path)?;
-        let value = serde_json::from_str(&text).map_err(|e| {
+    cached(&dir.join(file), |text| {
+        let value = serde_json::from_str(text).map_err(|e| {
             invalid(
                 file,
                 format!("{}:{}", e.line(), e.column()),
