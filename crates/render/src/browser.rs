@@ -1,7 +1,7 @@
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use base64::Engine;
 use base64::engine::general_purpose::STANDARD;
@@ -103,6 +103,14 @@ pub struct Shot {
     pub requests: Vec<Request>,
 }
 
+/// Timings for one profiled render, in milliseconds.
+#[derive(Debug, Clone, Copy)]
+pub struct StepTimes {
+    /// Opening the page, navigating to the document and waiting for `document.fonts.ready`.
+    pub open_ms: f64,
+    pub screenshot_ms: f64,
+}
+
 /// The HTML document the browser renders: `html` with the vendored fonts and the frozen motion.
 pub fn document(html: &str) -> String {
     let style = format!("<style>\n{PAGE_CSS}</style>\n");
@@ -163,6 +171,41 @@ impl Browser {
         let breakpoint = &spec.breakpoints[&cell.breakpoint];
         self.render_html(&html, breakpoint.width, breakpoint.height)
             .await
+    }
+
+    /// Like [`render`](Self::render), but times opening/navigating the page and the
+    /// screenshot separately, for the benchmark harness.
+    pub async fn render_profiled(
+        &self,
+        spec: &Spec,
+        cell: &Cell,
+    ) -> Result<(Shot, StepTimes), BrowserError> {
+        let html = crate::html(spec, cell)?;
+        let breakpoint = &spec.breakpoints[&cell.breakpoint];
+        let (width, height) = (breakpoint.width, breakpoint.height);
+        let page = self.browser.new_page("about:blank").await?;
+        let served = Arc::new(Served {
+            document: document(&html),
+            requests: Mutex::default(),
+        });
+        let result = async {
+            let paused = page.event_listener::<EventRequestPaused>().await?;
+            let fetch = tokio::spawn(serve(page.clone(), paused, served.clone()));
+            let opened = Instant::now();
+            let content_height = open(&page, width, height).await;
+            let open_ms = opened.elapsed().as_secs_f64() * 1e3;
+            let content_height = content_height?;
+            let shot_started = Instant::now();
+            let png = screenshot(&page, width, content_height.max(height.into())).await;
+            let screenshot_ms = shot_started.elapsed().as_secs_f64() * 1e3;
+            fetch.abort();
+            Ok::<_, BrowserError>((png?, StepTimes { open_ms, screenshot_ms }))
+        }
+        .await;
+        let _ = page.close().await;
+        let requests = std::mem::take(&mut *served.requests.lock().unwrap());
+        let (png, times) = result?;
+        Ok((Shot { png, requests }, times))
     }
 
     /// A full-page PNG of `html` in a `width`×`height` viewport, with the requests its page made.
