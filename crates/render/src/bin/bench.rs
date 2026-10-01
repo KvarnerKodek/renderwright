@@ -215,7 +215,7 @@ async fn main() {
         let results = futures::future::join_all(renders).await;
         loop_ms.push(ms(loop_started));
 
-        for (j, (times, export_page_sample, levels)) in results.into_iter().enumerate() {
+        for (j, (times, levels)) in results.into_iter().enumerate() {
             open_ms[j].push(times.open_ms);
             screenshot_ms[j].push(times.screenshot_ms);
             export_page_ms[j].push(times.export_ms);
