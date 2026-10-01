@@ -112,6 +112,43 @@ fn saving_over_a_spec_removes_what_it_no_longer_lists() {
     assert_eq!(files(out.path()), files(fresh.path()));
 }
 
+#[test]
+fn load_reflects_an_edit_made_since_the_last_load() {
+    let example = &examples()[0];
+    let dir = tempfile::tempdir().unwrap();
+    for (path, bytes) in files(example) {
+        let dest = dir.path().join(&path);
+        fs::create_dir_all(dest.parent().unwrap()).unwrap();
+        fs::write(dest, bytes).unwrap();
+    }
+
+    let before = load(dir.path()).unwrap();
+    let (name, component) = before.components.iter().next().unwrap();
+    let component_path = dir.path().join(renderwright_spec::component_path(name));
+    let original = fs::read_to_string(&component_path).unwrap();
+    let edited = original.replacen("padding", "margin", 1);
+    assert_ne!(original, edited, "fixture has no `padding` to edit");
+    fs::write(&component_path, &edited).unwrap();
+
+    let after = load(dir.path()).unwrap();
+    assert_ne!(
+        &after.components[name], component,
+        "load() served the cached, pre-edit component"
+    );
+    assert!(
+        after.components[name].props.contains_key("margin"),
+        "edited file should be re-read, not served from cache"
+    );
+
+    let other_name = before.components.keys().find(|n| *n != name);
+    if let Some(other_name) = other_name {
+        assert_eq!(
+            after.components[other_name], before.components[other_name],
+            "unedited file should still be served unchanged"
+        );
+    }
+}
+
 fn name() -> impl Strategy<Value = String> {
     "[a-z0-9][a-z0-9_-]{0,8}"
 }

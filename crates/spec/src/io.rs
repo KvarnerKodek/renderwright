@@ -1,6 +1,9 @@
-use std::collections::HashSet;
+use std::any::Any;
+use std::collections::{HashMap, HashSet};
 use std::fs;
 use std::path::{Path, PathBuf};
+use std::sync::{Mutex, OnceLock};
+use std::time::SystemTime;
 
 use indexmap::IndexMap;
 use serde::Serialize;
@@ -221,30 +224,88 @@ fn read_file(path: &Path) -> Result<String, Error> {
     })
 }
 
-fn read_yaml<T: DeserializeOwned>(dir: &Path, file: &Path) -> Result<T, Error> {
-    let text = read_file(&dir.join(file))?;
-    serde_path_to_error::deserialize(serde_yaml_ng::Deserializer::from_str(&text)).map_err(|e| {
-        let path = e.path().to_string();
-        let location = e.inner().location();
-        let path = match (path.as_str(), location) {
-            (".", Some(l)) => format!("{}:{}", l.line(), l.column()),
-            (".", None) => String::new(),
-            _ => path,
-        };
-        invalid(file, path, from_serde(&e.inner().to_string()))
+struct CacheEntry {
+    mtime: SystemTime,
+    len: u64,
+    value: Box<dyn Any + Send + Sync>,
+}
+
+fn cache() -> &'static Mutex<HashMap<PathBuf, CacheEntry>> {
+    static CACHE: OnceLock<Mutex<HashMap<PathBuf, CacheEntry>>> = OnceLock::new();
+    CACHE.get_or_init(|| Mutex::new(HashMap::new()))
+}
+
+/// Reads and parses `path` through `parse`, reusing a cached, already-parsed value of type
+/// `T` when the file's mtime and length have not changed since the last call in this process.
+fn cached<T, F>(path: &Path, parse: F) -> Result<T, Error>
+where
+    T: Clone + Send + Sync + 'static,
+    F: FnOnce(&Path) -> Result<T, Error>,
+{
+    let canonical = fs::canonicalize(path).unwrap_or_else(|_| path.to_owned());
+    let metadata = fs::metadata(path).map_err(|source| Error::Io {
+        path: path.to_owned(),
+        source,
+    })?;
+    let mtime = metadata.modified().map_err(|source| Error::Io {
+        path: path.to_owned(),
+        source,
+    })?;
+    let len = metadata.len();
+
+    if let Some(entry) = cache().lock().unwrap().get(&canonical) {
+        if entry.mtime == mtime && entry.len == len {
+            if let Some(value) = entry.value.downcast_ref::<T>() {
+                return Ok(value.clone());
+            }
+        }
+    }
+
+    let value = parse(path)?;
+    cache().lock().unwrap().insert(
+        canonical,
+        CacheEntry {
+            mtime,
+            len,
+            value: Box::new(value.clone()),
+        },
+    );
+    Ok(value)
+}
+
+fn read_yaml<T: DeserializeOwned + Clone + Send + Sync + 'static>(
+    dir: &Path,
+    file: &Path,
+) -> Result<T, Error> {
+    cached(&dir.join(file), |path| {
+        let text = read_file(path)?;
+        serde_path_to_error::deserialize(serde_yaml_ng::Deserializer::from_str(&text)).map_err(
+            |e| {
+                let path = e.path().to_string();
+                let location = e.inner().location();
+                let path = match (path.as_str(), location) {
+                    (".", Some(l)) => format!("{}:{}", l.line(), l.column()),
+                    (".", None) => String::new(),
+                    _ => path,
+                };
+                invalid(file, path, from_serde(&e.inner().to_string()))
+            },
+        )
     })
 }
 
 fn read_tokens(dir: &Path, file: &Path) -> Result<TokenGroup, Error> {
-    let text = read_file(&dir.join(file))?;
-    let value = serde_json::from_str(&text).map_err(|e| {
-        invalid(
-            file,
-            format!("{}:{}", e.line(), e.column()),
-            from_serde(&e.to_string()),
-        )
-    })?;
-    group_from_value(value).map_err(|(path, message)| invalid(file, path, message))
+    cached(&dir.join(file), |path| {
+        let text = read_file(path)?;
+        let value = serde_json::from_str(&text).map_err(|e| {
+            invalid(
+                file,
+                format!("{}:{}", e.line(), e.column()),
+                from_serde(&e.to_string()),
+            )
+        })?;
+        group_from_value(value).map_err(|(path, message)| invalid(file, path, message))
+    })
 }
 
 fn invalid(file: &Path, path: String, message: String) -> Error {
