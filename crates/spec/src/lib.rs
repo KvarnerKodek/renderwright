@@ -8,8 +8,8 @@ mod validate;
 pub use diagnostic::Diagnostic;
 pub use diff::diff;
 pub use io::{
-    Error, MANIFEST, component_path, from_value, load, read, read_manifest, save, screen_path,
-    theme_path,
+    Error, MANIFEST, component_path, from_value, load, parses_of, read, read_manifest, save,
+    screen_path, theme_path,
 };
 #[cfg(feature = "test-util")]
 pub use io::parses_of;
