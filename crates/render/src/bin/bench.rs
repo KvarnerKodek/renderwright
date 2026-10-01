@@ -135,7 +135,11 @@ async fn main() {
         let started = Instant::now();
         let diagnostics = spec::validate(&read);
         validate_ms.push(ms(started));
-        assert!(diagnostics.is_empty(), "{}: invalid spec", args.example.display());
+        assert!(
+            diagnostics.is_empty(),
+            "{}: invalid spec",
+            args.example.display()
+        );
     }
     steps.push(stat("load_ms", load_ms));
     steps.push(stat("validate_ms", validate_ms));
@@ -188,31 +192,28 @@ async fn main() {
         let renders = args.breakpoints.iter().map(|breakpoint| {
             let (loaded, cell) = (&loaded, cell(breakpoint));
             async move {
-                let (_shot, times) = browser_ref
-                    .render_profiled(loaded, &cell)
+                let snapshot = browser_ref
+                    .snapshot(loaded, &cell)
                     .await
                     .unwrap_or_else(|e| panic!("{e}"));
-                let export_started = Instant::now();
-                let export = browser_ref
-                    .export(loaded, &cell, None)
-                    .await
-                    .unwrap_or_else(|e| panic!("{e}"));
-                let export_page_ms = ms(export_started);
                 let levels = [Level::L0, Level::L1, Level::L2].map(|level| {
                     let started = Instant::now();
-                    export.tree.outline(level, &Scope::default()).expect("outline");
+                    snapshot
+                        .tree
+                        .outline(level, &Scope::default())
+                        .expect("outline");
                     ms(started)
                 });
-                (times, export_page_ms, levels)
+                (snapshot.times, levels)
             }
         });
         let results = futures::future::join_all(renders).await;
         loop_ms.push(ms(loop_started));
 
-        for (j, (times, export_page_sample, levels)) in results.into_iter().enumerate() {
+        for (j, (times, levels)) in results.into_iter().enumerate() {
             open_ms[j].push(times.open_ms);
             screenshot_ms[j].push(times.screenshot_ms);
-            export_page_ms[j].push(export_page_sample);
+            export_page_ms[j].push(times.export_ms);
             for (level, sample) in export_ms[j].iter_mut().zip(levels) {
                 level.push(sample);
             }

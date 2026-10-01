@@ -40,20 +40,23 @@ pub(crate) const SCRIPT: &str = r#"(() => {
     const shown = placeholder ? el.placeholder : el.dataset.rwPrimitive === "media" ? "" : text(el);
     if (!shown.trim() || el.closest('[data-rw-state="disabled"]')) return [];
     const chain = [];
-    for (let e = el; e; e = e.parentElement) chain.unshift([e, getComputedStyle(e)]);
+    for (let e = el; e; e = e.parentElement) {
+      const es = getComputedStyle(e);
+      chain.unshift([+es.opacity, rgba(es.backgroundColor), e !== el && e.dataset.rwPrimitive === "media"]);
+    }
     const fg = rgba(placeholder ? getComputedStyle(el, "::placeholder").color : s.color);
     const score = image => {
       let back = [255, 255, 255];
       const groups = [];
-      for (const [e, es] of chain) {
-        if (+es.opacity < 1) groups.push([back, +es.opacity]);
-        back = over(rgba(es.backgroundColor), back);
-        if (e !== el && e.dataset.rwPrimitive === "media") back = image;
+      for (const [opacity, background, media] of chain) {
+        if (opacity < 1) groups.push([back, opacity]);
+        back = over(background, back);
+        if (media) back = image;
       }
       const [f, b] = groups.reduceRight(([f, b], [d, o]) => [mix(f, d, o), mix(b, d, o)], [over(fg, back), back]);
       return ratio(f, b);
     };
-    const images = chain.some(([e]) => e !== el && e.dataset.rwPrimitive === "media")
+    const images = chain.some(([, , media]) => media)
       ? Array.from({length: 256}, (_, g) => [g, g, g]) : [null];
     const worst = Math.min(...images.map(score));
     const size = parseFloat(s.fontSize);

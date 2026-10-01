@@ -119,6 +119,33 @@ async fn two_renders_give_identical_trees() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
+async fn a_snapshot_is_the_render_and_the_export_of_one_page() {
+    let browser = browser().await;
+    for name in ["minimal", "seatropy"] {
+        let spec = load(&manifest("../../examples").join(name)).unwrap();
+        let cells = match name {
+            "minimal" => matrix(&spec),
+            _ => vec![home("desktop", "dark"), home("mobile", "dark")],
+        };
+        for cell in cells {
+            let snapshot = browser.snapshot(&spec, &cell).await.unwrap();
+            let shot = browser.render(&spec, &cell).await.unwrap();
+            let export = browser.export(&spec, &cell, None).await.unwrap();
+            assert!(
+                snapshot.shot.png == shot.png,
+                "{name} {cell}: the snapshot renders the same bytes"
+            );
+            assert_eq!(snapshot.shot.requests, shot.requests, "{name} {cell}");
+            assert_eq!(
+                snapshot.tree, export.tree,
+                "{name} {cell}: the snapshot exports the same tree"
+            );
+        }
+    }
+    browser.close().await;
+}
+
+#[tokio::test(flavor = "multi_thread")]
 async fn a_crop_is_the_render_under_the_node_box() {
     let spec = load(&manifest("../../examples/minimal")).unwrap();
     let cell = home("desktop", "dark");

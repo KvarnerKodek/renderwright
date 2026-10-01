@@ -8,9 +8,7 @@ use base64::engine::general_purpose::STANDARD;
 use chromiumoxide::cdp::browser_protocol::emulation::{
     MediaFeature, SetDeviceMetricsOverrideParams, SetEmulatedMediaParams,
 };
-use chromiumoxide::cdp::browser_protocol::fetch::{
-    self, EventRequestPaused, FailRequestParams,
-};
+use chromiumoxide::cdp::browser_protocol::fetch::{self, EventRequestPaused, FailRequestParams};
 use chromiumoxide::cdp::browser_protocol::network::{ErrorReason, SetCacheDisabledParams};
 use chromiumoxide::cdp::browser_protocol::page::{CaptureScreenshotParams, Viewport};
 use chromiumoxide::error::CdpError;
@@ -118,12 +116,22 @@ pub struct Shot {
     pub requests: Vec<Request>,
 }
 
-/// Timings for one profiled render, in milliseconds.
+/// Timings for one [`Snapshot`], in milliseconds.
 #[derive(Debug, Clone, Copy)]
 pub struct StepTimes {
     /// Opening the page, navigating to the document and waiting for `document.fonts.ready`.
     pub open_ms: f64,
     pub screenshot_ms: f64,
+    /// Walking the page for its semantic tree.
+    pub export_ms: f64,
+}
+
+/// A render of one matrix cell and its semantic tree, both taken from one page load.
+#[derive(Debug, Clone)]
+pub struct Snapshot {
+    pub shot: Shot,
+    pub tree: Tree,
+    pub times: StepTimes,
 }
 
 /// The standalone HTML document for `html`, linking the vendored fonts at [`FONTS_PATH`] and
@@ -210,32 +218,38 @@ impl Browser {
             .await
     }
 
-    /// Like [`render`](Self::render), but times opening the page and the screenshot separately,
-    /// for the benchmark harness.
-    pub async fn render_profiled(
-        &self,
-        spec: &Spec,
-        cell: &Cell,
-    ) -> Result<(Shot, StepTimes), BrowserError> {
+    /// What [`render`](Self::render) and [`export`](Self::export) give for one matrix cell, from
+    /// a single page load, with how long each step took.
+    pub async fn snapshot(&self, spec: &Spec, cell: &Cell) -> Result<Snapshot, BrowserError> {
         let html = crate::html(spec, cell)?;
         let breakpoint = &spec.breakpoints[&cell.breakpoint];
         let (width, height) = (breakpoint.width, breakpoint.height);
         let pooled = self.checkout().await?;
         let result = async {
-            let opened = Instant::now();
-            let content_height = open(&pooled.page, &rendered(&html), width, height).await;
-            let open_ms = opened.elapsed().as_secs_f64() * 1e3;
-            let content_height = content_height?;
-            let shot_started = Instant::now();
-            let png = screenshot(&pooled.page, width, content_height.max(height.into())).await;
-            let screenshot_ms = shot_started.elapsed().as_secs_f64() * 1e3;
-            Ok::<_, BrowserError>((png?, StepTimes { open_ms, screenshot_ms }))
+            let started = Instant::now();
+            let content_height = open(&pooled.page, &rendered(&html), width, height).await?;
+            let open_ms = ms(started);
+            let started = Instant::now();
+            let tree = tree(&pooled.page, cell).await?;
+            let export_ms = ms(started);
+            let started = Instant::now();
+            let png = screenshot(&pooled.page, width, content_height.max(height.into())).await?;
+            let times = StepTimes {
+                open_ms,
+                screenshot_ms: ms(started),
+                export_ms,
+            };
+            Ok::<_, BrowserError>((png, tree, times))
         }
         .await;
         let requests = std::mem::take(&mut *pooled.requests.lock().unwrap());
         self.checkin(pooled, result.as_ref().err()).await;
-        let (png, times) = result?;
-        Ok((Shot { png, requests }, times))
+        let (png, tree, times) = result?;
+        Ok(Snapshot {
+            shot: Shot { png, requests },
+            tree,
+            times,
+        })
     }
 
     /// A full-page PNG of `html` in a `width`×`height` viewport, with the requests its page made.
@@ -272,12 +286,7 @@ impl Browser {
                 width,
                 breakpoint.height,
                 |page, content_height| async move {
-                    let nodes: Vec<TreeNode> = page
-                        .evaluate(export::SCRIPT)
-                        .await?
-                        .into_value()
-                        .map_err(|e| CdpError::msg(e.to_string()))?;
-                    let tree = Tree::new(cell.clone(), nodes);
+                    let tree = tree(&page, cell).await?;
                     let Some(id) = crop else {
                         return Ok(Export { tree, crop: None });
                     };
@@ -409,11 +418,28 @@ async fn open(page: &Page, document: &str, width: u32, height: u32) -> Result<f6
         .map_err(|e| CdpError::msg(e.to_string()))?)
 }
 
+fn ms(since: Instant) -> f64 {
+    since.elapsed().as_secs_f64() * 1e3
+}
+
+/// The semantic tree of the document open in `page`, showing `cell`.
+async fn tree(page: &Page, cell: &Cell) -> Result<Tree, BrowserError> {
+    let nodes: Vec<TreeNode> = page
+        .evaluate(export::SCRIPT)
+        .await?
+        .into_value()
+        .map_err(|e| CdpError::msg(e.to_string()))?;
+    Ok(Tree::new(cell.clone(), nodes))
+}
+
+/// A PNG of the page's top `height` pixels, encoded for speed: the pixels are the same as at the
+/// default compression and still byte-identical between renders, at less than half the cost.
 async fn screenshot(page: &Page, width: u32, height: f64) -> Result<Vec<u8>, BrowserError> {
     let png = page
         .execute(
             CaptureScreenshotParams::builder()
                 .capture_beyond_viewport(true)
+                .optimize_for_speed(true)
                 .clip(Viewport {
                     x: 0.0,
                     y: 0.0,
@@ -432,7 +458,11 @@ async fn screenshot(page: &Page, width: u32, height: f64) -> Result<Vec<u8>, Bro
 /// Blocks every request the page itself makes: the document and the vendored fonts are written
 /// in directly, so anything reaching the network here is a remote resource the render must not
 /// wait on or depend on.
-async fn block(page: Page, mut paused: EventStream<EventRequestPaused>, requests: Arc<Mutex<Vec<Request>>>) {
+async fn block(
+    page: Page,
+    mut paused: EventStream<EventRequestPaused>,
+    requests: Arc<Mutex<Vec<Request>>>,
+) {
     while let Some(event) = paused.next().await {
         requests.lock().unwrap().push(Request {
             url: event.request.url.clone(),
