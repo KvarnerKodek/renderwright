@@ -1,7 +1,7 @@
 use std::path::{Path, PathBuf};
 use std::time::Instant;
 
-use renderwright_render::{Browser, Cell, ORIGIN, RENDER_BUDGET, Request, Shot, Target, matrix};
+use renderwright_render::{Browser, Cell, RENDER_BUDGET, Shot, Target, matrix};
 use renderwright_spec::{Spec, load, save};
 
 fn example(name: &str) -> PathBuf {
@@ -85,11 +85,10 @@ async fn every_matrix_cell_renders() {
         assert_eq!(width, breakpoint.width, "{cell}");
         assert!(height >= breakpoint.height, "{cell}");
         assert_eq!(blocked(&shot), Vec::<&str>::new(), "{cell}");
-        assert!(
-            shot.requests
-                .iter()
-                .any(|r| r.url.ends_with("/v1/fonts/Inter.woff2")),
-            "{cell} renders with the vendored font"
+        assert_eq!(
+            shot.requests,
+            Vec::new(),
+            "{cell}: the document and vendored fonts never touch the network"
         );
         pngs.push(shot.png);
     }
@@ -122,18 +121,11 @@ async fn fonts_are_served_locally_and_the_network_is_blocked() {
         .unwrap();
     browser.close().await;
 
-    let served = |url: &str| Request {
-        url: url.to_owned(),
-        served: true,
-    };
-    assert!(sans.requests.contains(&served(&format!("{ORIGIN}/"))));
+    // The document and the vendored fonts are written straight into the page, so neither makes
+    // a request at all; only remote resources reach the network, and those are blocked.
     assert!(
-        sans.requests
-            .contains(&served(&format!("{ORIGIN}/v1/fonts/Inter.woff2")))
-    );
-    assert!(
-        mono.requests
-            .contains(&served(&format!("{ORIGIN}/v1/fonts/JetBrainsMono.woff2")))
+        sans.requests.iter().all(|r| !r.served),
+        "nothing is served over the network any more"
     );
     assert!(
         sans.png != mono.png,

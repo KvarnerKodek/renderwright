@@ -1,6 +1,6 @@
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicUsize, Ordering};
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, LazyLock, Mutex};
 use std::time::{Duration, Instant};
 
 use base64::Engine;
@@ -9,7 +9,7 @@ use chromiumoxide::cdp::browser_protocol::emulation::{
     MediaFeature, SetDeviceMetricsOverrideParams, SetEmulatedMediaParams,
 };
 use chromiumoxide::cdp::browser_protocol::fetch::{
-    self, EventRequestPaused, FailRequestParams, FulfillRequestParams, HeaderEntry,
+    self, EventRequestPaused, FailRequestParams,
 };
 use chromiumoxide::cdp::browser_protocol::network::{ErrorReason, SetCacheDisabledParams};
 use chromiumoxide::cdp::browser_protocol::page::{CaptureScreenshotParams, Viewport};
@@ -41,13 +41,24 @@ pub const FONTS: &[(&str, &[u8])] = &[
     ),
 ];
 
-const PAGE_CSS: &str = "\
-@font-face{font-family:\"Inter\";font-style:normal;font-weight:100 900;font-display:block;src:url(/v1/fonts/Inter.woff2) format(\"woff2\")}
-@font-face{font-family:\"JetBrains Mono\";font-style:normal;font-weight:100 800;font-display:block;src:url(/v1/fonts/JetBrainsMono.woff2) format(\"woff2\")}
+const PAGE_CSS_TAIL: &str = "\
 html{font-family:\"Inter\",sans-serif;scrollbar-width:none}
 ::-webkit-scrollbar{display:none}
 *,::before,::after{animation:none!important;transition:none!important;caret-color:transparent!important;scroll-behavior:auto!important}
 ";
+
+/// The page stylesheet, with the vendored fonts inlined as data URIs so loading them never
+/// makes a network request a render would have to wait on or a test would have to block.
+static PAGE_CSS: LazyLock<String> = LazyLock::new(|| {
+    let data_uri = |bytes: &[u8]| STANDARD.encode(bytes);
+    format!(
+        "@font-face{{font-family:\"Inter\";font-style:normal;font-weight:100 900;font-display:block;src:url(data:font/woff2;base64,{}) format(\"woff2\")}}\n\
+         @font-face{{font-family:\"JetBrains Mono\";font-style:normal;font-weight:100 800;font-display:block;src:url(data:font/woff2;base64,{}) format(\"woff2\")}}\n\
+         {PAGE_CSS_TAIL}",
+        data_uri(FONTS[0].1),
+        data_uri(FONTS[1].1),
+    )
+});
 
 const ARGS: &[&str] = &[
     "--force-device-scale-factor=1",
@@ -113,23 +124,33 @@ pub struct StepTimes {
 
 /// The HTML document the browser renders: `html` with the vendored fonts and the frozen motion.
 pub fn document(html: &str) -> String {
-    let style = format!("<style>\n{PAGE_CSS}</style>\n");
+    let style = format!("<style>\n{}</style>\n", *PAGE_CSS);
     match html.find("</head>") {
         Some(at) => format!("{}{style}{}", &html[..at], &html[at..]),
         None => style + html,
     }
 }
 
-struct Served {
-    document: String,
-    requests: Mutex<Vec<Request>>,
+/// A page kept open between renders, with the requests its single, persistent interception
+/// listener has observed since it was last drained.
+struct Pooled {
+    page: Page,
+    requests: Arc<Mutex<Vec<Request>>>,
+    listener: JoinHandle<()>,
 }
 
-/// A long-lived headless browser; each render gets a page of its own.
+impl Drop for Pooled {
+    fn drop(&mut self) {
+        self.listener.abort();
+    }
+}
+
+/// A long-lived headless browser; pages are opened once and reused across renders.
 pub struct Browser {
     browser: chromiumoxide::Browser,
     events: JoinHandle<()>,
     profile: PathBuf,
+    pages: Mutex<Vec<Pooled>>,
 }
 
 impl Browser {
@@ -157,6 +178,7 @@ impl Browser {
             browser,
             events,
             profile,
+            pages: Mutex::default(),
         })
     }
 
@@ -173,8 +195,8 @@ impl Browser {
             .await
     }
 
-    /// Like [`render`](Self::render), but times opening/navigating the page and the
-    /// screenshot separately, for the benchmark harness.
+    /// Like [`render`](Self::render), but times opening the page and the screenshot separately,
+    /// for the benchmark harness.
     pub async fn render_profiled(
         &self,
         spec: &Spec,
@@ -183,27 +205,20 @@ impl Browser {
         let html = crate::html(spec, cell)?;
         let breakpoint = &spec.breakpoints[&cell.breakpoint];
         let (width, height) = (breakpoint.width, breakpoint.height);
-        let page = self.browser.new_page("about:blank").await?;
-        let served = Arc::new(Served {
-            document: document(&html),
-            requests: Mutex::default(),
-        });
+        let pooled = self.checkout().await?;
         let result = async {
-            let paused = page.event_listener::<EventRequestPaused>().await?;
-            let fetch = tokio::spawn(serve(page.clone(), paused, served.clone()));
             let opened = Instant::now();
-            let content_height = open(&page, width, height).await;
+            let content_height = open(&pooled.page, &document(&html), width, height).await;
             let open_ms = opened.elapsed().as_secs_f64() * 1e3;
             let content_height = content_height?;
             let shot_started = Instant::now();
-            let png = screenshot(&page, width, content_height.max(height.into())).await;
+            let png = screenshot(&pooled.page, width, content_height.max(height.into())).await;
             let screenshot_ms = shot_started.elapsed().as_secs_f64() * 1e3;
-            fetch.abort();
             Ok::<_, BrowserError>((png?, StepTimes { open_ms, screenshot_ms }))
         }
         .await;
-        let _ = page.close().await;
-        let requests = std::mem::take(&mut *served.requests.lock().unwrap());
+        let requests = std::mem::take(&mut *pooled.requests.lock().unwrap());
+        self.checkin(pooled, result.is_ok());
         let (png, times) = result?;
         Ok((Shot { png, requests }, times))
     }
@@ -267,7 +282,7 @@ impl Browser {
         result
     }
 
-    /// Runs `f` on a fresh page showing `html`, once its fonts are ready, with the requests it made.
+    /// Runs `f` on a pooled page showing `html`, once its fonts are ready, with the requests it made.
     async fn with_page<T, F, Fut>(
         &self,
         html: &str,
@@ -279,29 +294,57 @@ impl Browser {
         F: FnOnce(Page, f64) -> Fut,
         Fut: Future<Output = Result<T, BrowserError>>,
     {
-        let page = match self.browser.new_page("about:blank").await {
-            Ok(page) => page,
-            Err(e) => return (Err(e.into()), Vec::new()),
+        let pooled = match self.checkout().await {
+            Ok(pooled) => pooled,
+            Err(e) => return (Err(e), Vec::new()),
         };
-        let served = Arc::new(Served {
-            document: document(html),
-            requests: Mutex::default(),
-        });
-        let result = match page.event_listener::<EventRequestPaused>().await {
-            Ok(paused) => {
-                let fetch = tokio::spawn(serve(page.clone(), paused, served.clone()));
-                let result = match open(&page, width, height).await {
-                    Ok(content_height) => f(page.clone(), content_height.max(height.into())).await,
-                    Err(e) => Err(e),
-                };
-                fetch.abort();
-                result
-            }
-            Err(e) => Err(e.into()),
+        let document = document(html);
+        let result = match open(&pooled.page, &document, width, height).await {
+            Ok(content_height) => f(pooled.page.clone(), content_height.max(height.into())).await,
+            Err(e) => Err(e),
         };
-        let _ = page.close().await;
-        let requests = std::mem::take(&mut *served.requests.lock().unwrap());
+        let requests = std::mem::take(&mut *pooled.requests.lock().unwrap());
+        self.checkin(pooled, result.is_ok());
         (result, requests)
+    }
+
+    /// Takes a page from the pool, opening and configuring a fresh one if none is free.
+    async fn checkout(&self) -> Result<Pooled, BrowserError> {
+        if let Some(pooled) = self.pages.lock().unwrap().pop() {
+            return Ok(pooled);
+        }
+        let page = self.browser.new_page("about:blank").await?;
+        page.execute(
+            fetch::EnableParams::builder()
+                .pattern(fetch::RequestPattern::builder().url_pattern("*").build())
+                .build(),
+        )
+        .await?;
+        page.execute(SetCacheDisabledParams::new(true)).await?;
+        page.execute(
+            SetEmulatedMediaParams::builder()
+                .features(vec![
+                    MediaFeature::new("prefers-reduced-motion", "reduce"),
+                    MediaFeature::new("prefers-color-scheme", "light"),
+                ])
+                .build(),
+        )
+        .await?;
+        let requests = Arc::new(Mutex::new(Vec::new()));
+        let paused = page.event_listener::<EventRequestPaused>().await?;
+        let listener = tokio::spawn(block(page.clone(), paused, requests.clone()));
+        Ok(Pooled {
+            page,
+            requests,
+            listener,
+        })
+    }
+
+    /// Returns a page to the pool for the next render, or closes it when it may be broken.
+    fn checkin(&self, pooled: Pooled, healthy: bool) {
+        if healthy {
+            self.pages.lock().unwrap().push(pooled);
+        }
     }
 
     pub async fn close(mut self) {
@@ -317,24 +360,9 @@ impl Drop for Browser {
     }
 }
 
-/// Loads the document into `page` and returns its content height once the fonts are ready.
-async fn open(page: &Page, width: u32, height: u32) -> Result<f64, BrowserError> {
-    page.execute(
-        fetch::EnableParams::builder()
-            .pattern(fetch::RequestPattern::builder().url_pattern("*").build())
-            .build(),
-    )
-    .await?;
-    page.execute(SetCacheDisabledParams::new(true)).await?;
-    page.execute(
-        SetEmulatedMediaParams::builder()
-            .features(vec![
-                MediaFeature::new("prefers-reduced-motion", "reduce"),
-                MediaFeature::new("prefers-color-scheme", "light"),
-            ])
-            .build(),
-    )
-    .await?;
+/// Writes `document` into `page` directly (no network round trip) and returns its content
+/// height once the fonts are ready, at the given viewport size.
+async fn open(page: &Page, document: &str, width: u32, height: u32) -> Result<f64, BrowserError> {
     page.execute(SetDeviceMetricsOverrideParams::new(
         i64::from(width),
         i64::from(height),
@@ -342,7 +370,7 @@ async fn open(page: &Page, width: u32, height: u32) -> Result<f64, BrowserError>
         false,
     ))
     .await?;
-    page.goto(format!("{ORIGIN}/")).await?;
+    page.set_content(document).await?;
     Ok(page
         .evaluate(
             "document.fonts.ready.then(() => new Promise(r => requestAnimationFrame(() => \
@@ -373,44 +401,22 @@ async fn screenshot(page: &Page, width: u32, height: f64) -> Result<Vec<u8>, Bro
         .map_err(|e| CdpError::msg(e.to_string()))?)
 }
 
-/// Answers every paused request of one page: its document and the fonts, or a block.
-async fn serve(page: Page, mut paused: EventStream<EventRequestPaused>, served: Arc<Served>) {
+/// Blocks every request the page itself makes: the document and the vendored fonts are written
+/// in directly, so anything reaching the network here is a remote resource the render must not
+/// wait on or depend on.
+async fn block(page: Page, mut paused: EventStream<EventRequestPaused>, requests: Arc<Mutex<Vec<Request>>>) {
     while let Some(event) = paused.next().await {
-        let url = &event.request.url;
-        let body = match url.strip_prefix(ORIGIN) {
-            Some("/") => Some(("text/html; charset=utf-8", served.document.as_bytes())),
-            Some(path) => path.strip_prefix(FONTS_PATH).and_then(|name| {
-                FONTS
-                    .iter()
-                    .find(|(n, _)| *n == name)
-                    .map(|(_, bytes)| ("font/woff2", *bytes))
-            }),
-            None => None,
-        };
-        served.requests.lock().unwrap().push(Request {
-            url: url.clone(),
-            served: body.is_some(),
+        requests.lock().unwrap().push(Request {
+            url: event.request.url.clone(),
+            served: false,
         });
-        let id = event.request_id.clone();
         // A request the page dropped meanwhile cannot be answered; the rest still can.
-        let _ = match body {
-            Some((mime, bytes)) => page
-                .execute(
-                    FulfillRequestParams::builder()
-                        .request_id(id)
-                        .response_code(200)
-                        .response_header(HeaderEntry::new("Content-Type", mime))
-                        .body(chromiumoxide::Binary::from(STANDARD.encode(bytes)))
-                        .build()
-                        .unwrap(),
-                )
-                .await
-                .map(drop),
-            None => page
-                .execute(FailRequestParams::new(id, ErrorReason::BlockedByClient))
-                .await
-                .map(drop),
-        };
+        let _ = page
+            .execute(FailRequestParams::new(
+                event.request_id.clone(),
+                ErrorReason::BlockedByClient,
+            ))
+            .await;
     }
 }
 
