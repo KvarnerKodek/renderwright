@@ -228,7 +228,7 @@ async fn main() {
             screenshot_ms[j].clone(),
         ));
         steps.push(stat(
-            &format!("{breakpoint}.export_page_ms"),
+            &format!("{breakpoint}.export_ms"),
             export_page_ms[j].clone(),
         ));
         for (level, name) in [0, 1, 2].iter().zip(["l0", "l1", "l2"]) {
