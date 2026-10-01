@@ -171,6 +171,7 @@ async fn main() {
 
     let mut open_ms: Vec<Vec<f64>> = args.breakpoints.iter().map(|_| Vec::new()).collect();
     let mut screenshot_ms: Vec<Vec<f64>> = args.breakpoints.iter().map(|_| Vec::new()).collect();
+    let mut export_page_ms: Vec<Vec<f64>> = args.breakpoints.iter().map(|_| Vec::new()).collect();
     let mut export_ms: Vec<[Vec<f64>; 3]> = args
         .breakpoints
         .iter()
@@ -191,24 +192,27 @@ async fn main() {
                     .render_profiled(loaded, &cell)
                     .await
                     .unwrap_or_else(|e| panic!("{e}"));
+                let export_started = Instant::now();
                 let export = browser_ref
                     .export(loaded, &cell, None)
                     .await
                     .unwrap_or_else(|e| panic!("{e}"));
+                let export_page_ms = ms(export_started);
                 let levels = [Level::L0, Level::L1, Level::L2].map(|level| {
                     let started = Instant::now();
                     export.tree.outline(level, &Scope::default()).expect("outline");
                     ms(started)
                 });
-                (times, levels)
+                (times, export_page_ms, levels)
             }
         });
         let results = futures::future::join_all(renders).await;
         loop_ms.push(ms(loop_started));
 
-        for (j, (times, levels)) in results.into_iter().enumerate() {
+        for (j, (times, export_page_sample, levels)) in results.into_iter().enumerate() {
             open_ms[j].push(times.open_ms);
             screenshot_ms[j].push(times.screenshot_ms);
+            export_page_ms[j].push(export_page_sample);
             for (level, sample) in export_ms[j].iter_mut().zip(levels) {
                 level.push(sample);
             }
@@ -222,6 +226,10 @@ async fn main() {
         steps.push(stat(
             &format!("{breakpoint}.screenshot_ms"),
             screenshot_ms[j].clone(),
+        ));
+        steps.push(stat(
+            &format!("{breakpoint}.export_page_ms"),
+            export_page_ms[j].clone(),
         ));
         for (level, name) in [0, 1, 2].iter().zip(["l0", "l1", "l2"]) {
             steps.push(stat(
