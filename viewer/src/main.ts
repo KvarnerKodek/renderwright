@@ -1,6 +1,7 @@
 import "./style.css";
 import * as api from "./api";
 import { type Board, type Frame, type Placed, cellKey, defaultSize, frames, layout, live, near } from "./board";
+import { initialSpec, label, withSpec } from "./menu";
 import { SHEET_PADDING, SWATCH, type Sheet, dimension, families, fontFamily, sheetSize, sheets } from "./tokens";
 import { STEP, actual, fit, panBy, wheelFactor, zoomAt, type Size, type View } from "./view";
 
@@ -10,8 +11,7 @@ const THUMB_WORKERS = 2;
 const FAR_SCALE = 0.1;
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
-const form = $<HTMLFormElement>("load");
-const path = $<HTMLInputElement>("path");
+const specMenu = $<HTMLSelectElement>("spec-menu");
 const themeSelect = $<HTMLSelectElement>("theme");
 const viewport = $<HTMLElement>("viewport");
 const stage = $<HTMLElement>("stage");
@@ -306,9 +306,10 @@ async function arrange(mine: number) {
   say("");
 }
 
-form.addEventListener("submit", (e) => {
-  e.preventDefault();
-  open(path.value).catch(report);
+specMenu.addEventListener("change", () => {
+  const dir = specMenu.value;
+  history.replaceState(null, "", withSpec(location.search, dir));
+  open(dir).catch(report);
 });
 themeSelect.addEventListener("change", () => {
   theme = themeSelect.value;
@@ -321,7 +322,7 @@ $("zoom-out").addEventListener("click", () => show(zoomAt(view, 1 / STEP, ...cen
 $("fit").addEventListener("click", () => show(fit(board.size, viewportSize())));
 $("actual").addEventListener("click", () => show(actual(board.size, viewportSize())));
 document.addEventListener("keydown", (e) => {
-  if (e.target instanceof HTMLInputElement || e.metaKey || e.ctrlKey) return;
+  if (e.target instanceof HTMLSelectElement || e.metaKey || e.ctrlKey) return;
   if (e.code === "Space") grab.classList.add("space");
   const keys: Record<string, () => View> = {
     "+": () => zoomAt(view, STEP, ...centre()),
@@ -355,13 +356,24 @@ grab.addEventListener("pointermove", (e) => {
 grab.addEventListener("pointerup", () => grab.classList.remove("dragging"));
 window.addEventListener("resize", () => show(view));
 
-const DEFAULT_SPEC = "spacex";
-const params = new URLSearchParams(location.search);
-const dir = params.get("spec") ?? DEFAULT_SPEC;
-path.value = dir;
-open(dir).catch((e) => {
-  if (params.has("spec")) return report(e);
-  path.value = "";
-  say("");
-});
+function renderMenu(list: api.SpecEntry[], dir: string) {
+  const options = list.some((s) => s.path === dir) ? list : [...list, { path: dir, name: dir }];
+  specMenu.replaceChildren(...options.map((s) => new Option(label(s.path, list), s.path)));
+  specMenu.value = dir;
+}
+
+async function init() {
+  const params = new URLSearchParams(location.search);
+  const dir = initialSpec(params);
+  const list = await api.specs().catch(() => [] as api.SpecEntry[]);
+  renderMenu(list, dir);
+  try {
+    await open(dir);
+  } catch (e) {
+    if (params.has("spec")) return report(e);
+    say("");
+  }
+}
+
+init();
 show(view);

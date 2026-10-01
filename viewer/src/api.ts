@@ -9,6 +9,9 @@ export type CellRef = {
 
 export type Loaded = { id: string; name: string };
 
+/** A directory under the root holding a spec the server can open. */
+export type SpecEntry = { path: string; name: string };
+
 export type Breakpoint = { width: number; height: number };
 
 export type Scalar = string | number | boolean;
@@ -78,6 +81,10 @@ const seg = encodeURIComponent;
 
 export async function load(path: string): Promise<Loaded> {
   return (await request("POST", "/v1/specs", { body: { path } })).json();
+}
+
+export async function specs(): Promise<SpecEntry[]> {
+  return (await request("GET", "/v1/specs")).json();
 }
 
 export async function spec(id: string): Promise<Spec> {
