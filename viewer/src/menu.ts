@@ -1,11 +1,19 @@
 import type { SpecEntry } from "./api";
 
-/** Opened when no `?spec=` names one. */
+/** Opened when no `?spec=` names one and the listing carries it. */
 export const DEFAULT_SPEC = "jinni/design";
 
-/** The spec a fresh load with these query params opens. */
-export function initialSpec(params: URLSearchParams): string {
-  return params.get("spec") ?? DEFAULT_SPEC;
+/** The spec a fresh load opens: the `?spec=` link's, else jinni/design when listed, else the first listed. */
+export function initialSpec(params: URLSearchParams, specs: SpecEntry[]): string | undefined {
+  const named = params.get("spec");
+  if (named) return named;
+  return specs.some((s) => s.path === DEFAULT_SPEC) ? DEFAULT_SPEC : specs[0]?.path;
+}
+
+/** The menu's entries: the listing, plus `dir` when a link names a spec the listing lacks. */
+export function entries(specs: SpecEntry[], dir: string | undefined): SpecEntry[] {
+  if (dir === undefined || specs.some((s) => s.path === dir)) return specs;
+  return [...specs, { path: dir, name: dir }];
 }
 
 /** `dir`, labelled by its spec's name when the listing carries one. */

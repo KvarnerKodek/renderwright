@@ -1,7 +1,7 @@
 import "./style.css";
 import * as api from "./api";
 import { type Board, type Frame, type Placed, cellKey, defaultSize, frames, layout, live, near } from "./board";
-import { initialSpec, label, withSpec } from "./menu";
+import { entries, initialSpec, label, withSpec } from "./menu";
 import { SHEET_PADDING, SWATCH, type Sheet, dimension, families, fontFamily, sheetSize, sheets } from "./tokens";
 import { STEP, actual, fit, panBy, wheelFactor, zoomAt, type Size, type View } from "./view";
 
@@ -356,24 +356,15 @@ grab.addEventListener("pointermove", (e) => {
 grab.addEventListener("pointerup", () => grab.classList.remove("dragging"));
 window.addEventListener("resize", () => show(view));
 
-function renderMenu(list: api.SpecEntry[], dir: string) {
-  const options = list.some((s) => s.path === dir) ? list : [...list, { path: dir, name: dir }];
-  specMenu.replaceChildren(...options.map((s) => new Option(label(s.path, list), s.path)));
-  specMenu.value = dir;
-}
-
 async function init() {
-  const params = new URLSearchParams(location.search);
-  const dir = initialSpec(params);
-  const list = await api.specs().catch(() => [] as api.SpecEntry[]);
-  renderMenu(list, dir);
-  try {
-    await open(dir);
-  } catch (e) {
-    if (params.has("spec")) return report(e);
-    say("");
-  }
+  const list = await api.specs();
+  const dir = initialSpec(new URLSearchParams(location.search), list);
+  specMenu.replaceChildren(...entries(list, dir).map((s) => new Option(label(s.path, list), s.path)));
+  if (dir === undefined) return say("No specs under the root");
+  specMenu.value = dir;
+  history.replaceState(null, "", withSpec(location.search, dir));
+  await open(dir);
 }
 
-init();
+init().catch(report);
 show(view);

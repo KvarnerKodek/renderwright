@@ -24,14 +24,12 @@ header {
   border-bottom: 1px solid var(--line);
 }
 
-form,
 .zoom {
   display: flex;
   gap: 4px;
   align-items: center;
 }
 
-input,
 select,
 button {
   font: inherit;
@@ -42,8 +40,8 @@ button {
   padding: 3px 8px;
 }
 
-input {
-  width: 16em;
+#spec-menu {
+  max-width: 24em;
 }
 
 button {
