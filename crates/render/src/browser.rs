@@ -47,14 +47,18 @@ html{font-family:\"Inter\",sans-serif;scrollbar-width:none}
 *,::before,::after{animation:none!important;transition:none!important;caret-color:transparent!important;scroll-behavior:auto!important}
 ";
 
-/// The page stylesheet, with the vendored fonts inlined as data URIs so loading them never
-/// makes a network request a render would have to wait on or a test would have to block.
-static PAGE_CSS: LazyLock<String> = LazyLock::new(|| {
+const PAGE_CSS: &str = "\
+@font-face{font-family:\"Inter\";font-style:normal;font-weight:100 900;font-display:block;src:url(/v1/fonts/Inter.woff2) format(\"woff2\")}
+@font-face{font-family:\"JetBrains Mono\";font-style:normal;font-weight:100 800;font-display:block;src:url(/v1/fonts/JetBrainsMono.woff2) format(\"woff2\")}
+";
+
+/// The page stylesheet the browser renders with, with the vendored fonts inlined as data URIs
+/// so loading them never makes a network request a render would have to wait on.
+static INLINE_PAGE_CSS: LazyLock<String> = LazyLock::new(|| {
     let data_uri = |bytes: &[u8]| STANDARD.encode(bytes);
     format!(
         "@font-face{{font-family:\"Inter\";font-style:normal;font-weight:100 900;font-display:block;src:url(data:font/woff2;base64,{}) format(\"woff2\")}}\n\
-         @font-face{{font-family:\"JetBrains Mono\";font-style:normal;font-weight:100 800;font-display:block;src:url(data:font/woff2;base64,{}) format(\"woff2\")}}\n\
-         {PAGE_CSS_TAIL}",
+         @font-face{{font-family:\"JetBrains Mono\";font-style:normal;font-weight:100 800;font-display:block;src:url(data:font/woff2;base64,{}) format(\"woff2\")}}\n",
         data_uri(FONTS[0].1),
         data_uri(FONTS[1].1),
     )
@@ -122,9 +126,20 @@ pub struct StepTimes {
     pub screenshot_ms: f64,
 }
 
-/// The HTML document the browser renders: `html` with the vendored fonts and the frozen motion.
+/// The standalone HTML document for `html`, linking the vendored fonts at [`FONTS_PATH`] and
+/// freezing motion: what the `format=html` API serves for an arbitrary client to load.
 pub fn document(html: &str) -> String {
-    let style = format!("<style>\n{}</style>\n", *PAGE_CSS);
+    styled(html, PAGE_CSS)
+}
+
+/// The document the browser itself renders: `html` with the vendored fonts inlined as data URIs,
+/// so opening it never makes the render wait on a network request for them.
+fn rendered(html: &str) -> String {
+    styled(html, &INLINE_PAGE_CSS)
+}
+
+fn styled(html: &str, css: &str) -> String {
+    let style = format!("<style>\n{css}{PAGE_CSS_TAIL}</style>\n");
     match html.find("</head>") {
         Some(at) => format!("{}{style}{}", &html[..at], &html[at..]),
         None => style + html,
@@ -208,7 +223,7 @@ impl Browser {
         let pooled = self.checkout().await?;
         let result = async {
             let opened = Instant::now();
-            let content_height = open(&pooled.page, &document(&html), width, height).await;
+            let content_height = open(&pooled.page, &rendered(&html), width, height).await;
             let open_ms = opened.elapsed().as_secs_f64() * 1e3;
             let content_height = content_height?;
             let shot_started = Instant::now();
@@ -298,7 +313,7 @@ impl Browser {
             Ok(pooled) => pooled,
             Err(e) => return (Err(e), Vec::new()),
         };
-        let document = document(html);
+        let document = rendered(html);
         let result = match open(&pooled.page, &document, width, height).await {
             Ok(content_height) => f(pooled.page.clone(), content_height.max(height.into())).await,
             Err(e) => Err(e),
