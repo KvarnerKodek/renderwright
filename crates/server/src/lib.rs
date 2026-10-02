@@ -698,3 +698,61 @@ fn outside(path: &str) -> ApiError {
         format!("`{path}` is not a directory under the root"),
     )
 }
+
+#[cfg(test)]
+mod cache_tests {
+    use super::*;
+
+    fn minimal() -> PathBuf {
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/minimal")
+    }
+
+    fn state() -> AppState {
+        let (_, api) = router().split_for_parts();
+        AppState {
+            api,
+            root: minimal(),
+            chrome: None,
+            browser: Mutex::default(),
+            specs: RwLock::default(),
+            clock: AtomicU64::new(0),
+            next: AtomicU64::new(1),
+        }
+    }
+
+    #[test]
+    fn valid_reuses_cached_diagnostics_until_the_spec_is_edited() {
+        let state = state();
+        let spec = spec::load(&minimal()).unwrap();
+        state.specs.write().unwrap().insert(
+            "1".to_string(),
+            SpecEntry {
+                spec: Arc::new(spec.clone()),
+                used: 0,
+                validated: None,
+            },
+        );
+
+        valid(&state, "1").unwrap();
+        let first = state.specs.read().unwrap()["1"].validated.clone().unwrap();
+        valid(&state, "1").unwrap();
+        let second = state.specs.read().unwrap()["1"].validated.clone().unwrap();
+        assert!(
+            Arc::ptr_eq(&first, &second),
+            "an unedited spec must be served from the cached validation, not revalidated"
+        );
+
+        let mut specs = state.specs.write().unwrap();
+        let entry = specs.get_mut("1").unwrap();
+        entry.spec = Arc::new(spec);
+        entry.validated = None;
+        drop(specs);
+
+        valid(&state, "1").unwrap();
+        let third = state.specs.read().unwrap()["1"].validated.clone().unwrap();
+        assert!(
+            !Arc::ptr_eq(&first, &third),
+            "an edit must force the spec to be revalidated"
+        );
+    }
+}
