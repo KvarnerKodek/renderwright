@@ -11,7 +11,9 @@ use axum::middleware::{self, Next};
 use axum::response::{IntoResponse, Response};
 use base64::Engine;
 use base64::engine::general_purpose::STANDARD;
-use renderwright_render::{Browser, BrowserError, Cell, FONTS, FONTS_PATH, Level, Scope, Target};
+use renderwright_render::{
+    Browser, BrowserError, Cell, FONTS, FONTS_PATH, Level, Scope, Target, Tree,
+};
 use renderwright_spec::{self as spec, Diagnostic, Manifest, Spec};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -117,7 +119,7 @@ pub fn documented_only<S: Clone + Send + Sync + 'static>(
 #[openapi(info(
     title = "renderwright",
     version = "1",
-    description = "Design specs: load, edit, validate, render, export, diff and save"
+    description = "Design specs: load, edit, validate, render, export, snapshot, diff and save"
 ))]
 struct Document;
 
@@ -134,6 +136,7 @@ fn router() -> OpenApiRouter<Arc<AppState>> {
         .routes(routes!(matrix))
         .routes(routes!(render))
         .routes(routes!(export))
+        .routes(routes!(snapshot))
         .routes(routes!(save))
         .routes(routes!(diff))
 }
@@ -498,6 +501,16 @@ async fn export(
     let cell = cell.cell()?;
     let (spec, cell, crop) = (&spec, &cell, query.crop.as_deref());
     let export = with_browser(&state, |b| async move { b.export(spec, cell, crop).await }).await?;
+    let (text, issues) = outline(&export.tree, query)?;
+    Ok(Json(ExportBody {
+        text,
+        issues,
+        crop: export.crop.map(|png| STANDARD.encode(png)),
+    }))
+}
+
+/// The compact outline `query` asks for, plus its issues, from one exported tree.
+fn outline(tree: &Tree, query: ExportQuery) -> Result<(String, Vec<String>)> {
     let scope = Scope {
         node: query.node,
         component: query.matching,
@@ -507,18 +520,50 @@ async fn export(
         issues_only: query.issues_only,
     };
     let missing = || BrowserError::NoNode(scope.node.clone().unwrap_or_default());
-    let text = export
-        .tree
-        .outline(query.level, &scope)
-        .ok_or_else(missing)?;
-    let issues = renderwright_render::issues(export.tree.roots(&scope).ok_or_else(missing)?);
-    Ok(Json(ExportBody {
+    let text = tree.outline(query.level, &scope).ok_or_else(missing)?;
+    let issues = renderwright_render::issues(tree.roots(&scope).ok_or_else(missing)?)
+        .into_iter()
+        .map(|(node, issue)| format!("{}: {issue}", node.label()))
+        .collect();
+    Ok((text, issues))
+}
+
+#[derive(Serialize, Deserialize, ToSchema)]
+pub struct SnapshotBody {
+    /// The base64 PNG of the full cell, from the same page load the outline below was walked on.
+    pub png: String,
+    /// The compact outline of the requested scope, ending with its measured issues.
+    pub text: String,
+    /// One `label: issue` per measured issue in the scope.
+    pub issues: Vec<String>,
+    /// The base64 PNG of the node named by `crop`.
+    pub crop: Option<String>,
+}
+
+#[utoipa::path(get, path = "/v1/specs/{id}/snapshot", params(("id" = String, Path), CellRef, ExportQuery), responses(
+    (status = OK, body = SnapshotBody, description = "The render and the export of one cell, from one page load"),
+    (status = BAD_REQUEST, body = Errors),
+    (status = NOT_FOUND, body = Errors),
+    (status = UNPROCESSABLE_ENTITY, body = Errors, description = "The spec is invalid"),
+    (status = SERVICE_UNAVAILABLE, body = Errors, description = "No browser is configured"),
+))]
+async fn snapshot(
+    state: Shared,
+    UrlPath(id): UrlPath<String>,
+    Query(cell): Query<CellRef>,
+    Query(query): Query<ExportQuery>,
+) -> Result<Json<SnapshotBody>> {
+    let spec = valid(&state, &id)?;
+    let cell = cell.cell()?;
+    let (spec, cell, crop) = (&spec, &cell, query.crop.as_deref());
+    let snapshot =
+        with_browser(&state, |b| async move { b.snapshot(spec, cell, crop).await }).await?;
+    let (text, issues) = outline(&snapshot.tree, query)?;
+    Ok(Json(SnapshotBody {
+        png: STANDARD.encode(snapshot.shot.png),
         text,
-        issues: issues
-            .into_iter()
-            .map(|(node, issue)| format!("{}: {issue}", node.label()))
-            .collect(),
-        crop: export.crop.map(|png| STANDARD.encode(png)),
+        issues,
+        crop: snapshot.crop.map(|png| STANDARD.encode(png)),
     }))
 }
 

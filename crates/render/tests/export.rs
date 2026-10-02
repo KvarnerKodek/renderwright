@@ -128,7 +128,7 @@ async fn a_snapshot_is_the_render_and_the_export_of_one_page() {
             _ => vec![home("desktop", "dark"), home("mobile", "dark")],
         };
         for cell in cells {
-            let snapshot = browser.snapshot(&spec, &cell).await.unwrap();
+            let snapshot = browser.snapshot(&spec, &cell, None).await.unwrap();
             let shot = browser.render(&spec, &cell).await.unwrap();
             let export = browser.export(&spec, &cell, None).await.unwrap();
             assert!(
@@ -143,6 +143,20 @@ async fn a_snapshot_is_the_render_and_the_export_of_one_page() {
         }
     }
     browser.close().await;
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_snapshots_crop_matches_the_standalone_exports_crop() {
+    let spec = load(&manifest("../../examples/minimal")).unwrap();
+    let cell = home("desktop", "dark");
+    let browser = browser().await;
+    let snapshot = browser.snapshot(&spec, &cell, Some("cta")).await.unwrap();
+    let export = browser.export(&spec, &cell, Some("cta")).await.unwrap();
+    let missing = browser.snapshot(&spec, &cell, Some("nope")).await;
+    browser.close().await;
+
+    assert_eq!(snapshot.crop.unwrap(), export.crop.unwrap());
+    assert!(matches!(missing, Err(BrowserError::NoNode(id)) if id == "nope"));
 }
 
 #[tokio::test(flavor = "multi_thread")]

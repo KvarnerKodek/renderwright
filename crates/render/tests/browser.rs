@@ -93,7 +93,7 @@ async fn breakpoints_snapshotted_at_once_render_in_separate_browser_processes() 
         alone.push(browser.render(&spec, cell).await.unwrap());
     }
     let snapshots =
-        futures::future::join_all(cells.iter().map(|cell| browser.snapshot(&spec, cell))).await;
+        futures::future::join_all(cells.iter().map(|cell| browser.snapshot(&spec, cell, None))).await;
     let processes = profiles();
     browser.close().await;
     for ((cell, snapshot), shot) in cells.iter().zip(snapshots).zip(alone) {

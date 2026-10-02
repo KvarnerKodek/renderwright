@@ -132,6 +132,8 @@ pub struct Snapshot {
     pub shot: Shot,
     pub tree: Tree,
     pub times: StepTimes,
+    /// A PNG of the node named by `crop`, when one was requested.
+    pub crop: Option<Vec<u8>>,
 }
 
 /// The standalone HTML document for `html`, linking the vendored fonts at [`FONTS_PATH`] and
@@ -261,8 +263,14 @@ impl Browser {
 
     /// What [`render`](Self::render) and [`export`](Self::export) give for one matrix cell, from
     /// a single page load, with how long each step took. The page is walked for its tree while
-    /// the browser rasterises and encodes the screenshot, so those two steps overlap.
-    pub async fn snapshot(&self, spec: &Spec, cell: &Cell) -> Result<Snapshot, BrowserError> {
+    /// the browser rasterises and encodes the screenshot, so those two steps overlap. When `crop`
+    /// names a node id, the snapshot also carries a PNG of just that node, cut from the same shot.
+    pub async fn snapshot(
+        &self,
+        spec: &Spec,
+        cell: &Cell,
+        crop: Option<&str>,
+    ) -> Result<Snapshot, BrowserError> {
         let html = crate::html(spec, cell)?;
         let breakpoint = &spec.breakpoints[&cell.breakpoint];
         let (width, height) = (breakpoint.width, breakpoint.height);
@@ -293,16 +301,24 @@ impl Browser {
                 screenshot_ms,
                 export_ms,
             };
-            Ok::<_, BrowserError>((png, tree, times))
+            let crop = match crop {
+                Some(id) => {
+                    let bounds = tree.find(id).ok_or_else(|| BrowserError::NoNode(id.to_owned()))?.bounds;
+                    Some(export::crop(&png, bounds).map_err(CdpError::msg)?)
+                }
+                None => None,
+            };
+            Ok::<_, BrowserError>((png, tree, times, crop))
         }
         .await;
         let requests = std::mem::take(&mut *pooled.requests.lock().unwrap());
         self.checkin(pooled, result.as_ref().err()).await;
-        let (png, tree, times) = result?;
+        let (png, tree, times, crop) = result?;
         Ok(Snapshot {
             shot: Shot { png, requests },
             tree,
             times,
+            crop,
         })
     }
 
@@ -618,7 +634,7 @@ mod tests {
         let spec = example("seatropy");
         let cells = [home("desktop"), home("mobile")];
         let snapshots =
-            futures::future::join_all(cells.iter().map(|cell| browser.snapshot(&spec, cell))).await;
+            futures::future::join_all(cells.iter().map(|cell| browser.snapshot(&spec, cell, None))).await;
         let processes = browser.processes.lock().unwrap().len();
         browser.close().await;
         assert!(snapshots.iter().all(Result::is_ok));

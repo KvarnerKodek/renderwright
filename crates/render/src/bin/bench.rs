@@ -193,7 +193,7 @@ async fn main() {
             let (loaded, cell) = (&loaded, cell(breakpoint));
             async move {
                 let snapshot = browser_ref
-                    .snapshot(loaded, &cell)
+                    .snapshot(loaded, &cell, None)
                     .await
                     .unwrap_or_else(|e| panic!("{e}"));
                 let levels = [Level::L0, Level::L1, Level::L2].map(|level| {

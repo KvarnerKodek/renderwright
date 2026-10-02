@@ -248,7 +248,8 @@ async fn an_agent_fixes_a_contrast_issue_over_mcp_alone() {
     assert_eq!(
         tools,
         [
-            "diff", "edit", "export", "get", "load", "matrix", "render", "save", "validate"
+            "diff", "edit", "export", "get", "load", "matrix", "render", "save", "snapshot",
+            "validate"
         ]
     );
 

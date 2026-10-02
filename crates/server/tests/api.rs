@@ -210,6 +210,13 @@ async fn every_route_answers_and_every_answering_route_is_documented() {
             StatusCode::OK,
         ),
         (
+            Method::GET,
+            "/v1/specs/{id}/snapshot",
+            format!("/v1/specs/{id}/snapshot?{HOME}"),
+            None,
+            StatusCode::OK,
+        ),
+        (
             Method::POST,
             "/v1/specs/{id}/save",
             format!("/v1/specs/{id}/save"),
@@ -538,6 +545,24 @@ async fn a_render_after_the_browser_died_relaunches_it() {
     );
     let export = get(&app, &format!("/v1/specs/{id}/export?{HOME}")).await;
     assert_eq!(export.status, StatusCode::OK);
+}
+
+#[tokio::test]
+async fn a_snapshot_carries_the_same_png_and_text_as_separate_render_and_export() {
+    let (_root, app) = server(Some(chrome()));
+    let id = load(&app, "minimal").await;
+    let render = get(&app, &format!("/v1/specs/{id}/render?{HOME}")).await;
+    let export = get(&app, &format!("/v1/specs/{id}/export?{HOME}")).await;
+    let snapshot = get(&app, &format!("/v1/specs/{id}/snapshot?{HOME}")).await;
+    assert_eq!(snapshot.status, StatusCode::OK, "{:?}", snapshot.body);
+
+    let body = snapshot.json();
+    let png = STANDARD.decode(body["png"].as_str().unwrap()).unwrap();
+    assert_eq!(png, render.body.to_vec(), "same PNG as a standalone render");
+    assert_eq!(
+        body["text"], export.json()["text"],
+        "same outline as a standalone export"
+    );
 }
 
 #[tokio::test]
