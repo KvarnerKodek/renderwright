@@ -12,7 +12,7 @@ use axum::response::{IntoResponse, Response};
 use base64::Engine;
 use base64::engine::general_purpose::STANDARD;
 use renderwright_render::{Browser, BrowserError, Cell, FONTS, FONTS_PATH, Level, Scope, Target};
-use renderwright_spec::{self as spec, Manifest, Spec};
+use renderwright_spec::{self as spec, Diagnostic, Manifest, Spec};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use tokio::sync::Mutex;
@@ -34,13 +34,20 @@ pub struct Config {
 /// Loaded specs kept at once; loading one more forgets the one least recently used.
 pub const MAX_SPECS: u64 = 64;
 
+/// A loaded spec, the tick of its last use, and its validation if it has run since the
+/// spec last changed (`None` once an edit invalidates it).
+struct SpecEntry {
+    spec: Arc<Spec>,
+    used: u64,
+    validated: Option<Arc<[Diagnostic]>>,
+}
+
 struct AppState {
     api: OpenApi,
     root: PathBuf,
     chrome: Option<PathBuf>,
     browser: Mutex<Option<Arc<Browser>>>,
-    /// Each spec with the tick of its last use.
-    specs: RwLock<HashMap<String, (Spec, u64)>>,
+    specs: RwLock<HashMap<String, SpecEntry>>,
     clock: AtomicU64,
     next: AtomicU64,
 }
@@ -236,12 +243,19 @@ async fn load(state: Shared, Json(at): Json<Location>) -> Result<(StatusCode, Js
     if specs.len() as u64 >= MAX_SPECS
         && let Some(stale) = specs
             .iter()
-            .min_by_key(|(_, (_, used))| *used)
+            .min_by_key(|(_, entry)| entry.used)
             .map(|(k, _)| k.clone())
     {
         specs.remove(&stale);
     }
-    specs.insert(id.clone(), (spec, state.tick()));
+    specs.insert(
+        id.clone(),
+        SpecEntry {
+            spec: Arc::new(spec),
+            used: state.tick(),
+            validated: None,
+        },
+    );
     drop(specs);
     Ok((StatusCode::CREATED, Json(Loaded { id, name })))
 }
@@ -252,7 +266,7 @@ async fn load(state: Shared, Json(at): Json<Location>) -> Result<(StatusCode, Js
 ))]
 async fn get_spec(state: Shared, UrlPath(id): UrlPath<String>) -> Result<Json<Value>> {
     let spec = find(&state, &id)?;
-    Ok(Json(serde_json::to_value(spec).expect("a spec serialises")))
+    Ok(Json(serde_json::to_value(&*spec).expect("a spec serialises")))
 }
 
 #[utoipa::path(patch, path = "/v1/specs/{id}", params(("id" = String, Path)), request_body(content = Vec<Value>, description = "An RFC 6902 JSON Patch over the spec's JSON form"), responses(
@@ -267,13 +281,14 @@ async fn edit(
 ) -> Result<Json<Value>> {
     let tick = state.tick();
     let mut specs = state.specs.write().unwrap();
-    let (spec, used) = specs
+    let entry = specs
         .get_mut(&id)
         .ok_or_else(|| fail(StatusCode::NOT_FOUND, format!("no spec `{id}`")))?;
-    *used = tick;
-    let mut value = serde_json::to_value(&*spec).expect("a spec serialises");
+    entry.used = tick;
+    let mut value = serde_json::to_value(&*entry.spec).expect("a spec serialises");
     json_patch::patch(&mut value, &patch).map_err(|e| fail(StatusCode::UNPROCESSABLE_ENTITY, e))?;
-    *spec = spec::from_value(value.clone())?;
+    entry.spec = Arc::new(spec::from_value(value.clone())?);
+    entry.validated = None;
     Ok(Json(value))
 }
 
@@ -289,7 +304,7 @@ pub struct Validation {
     (status = NOT_FOUND, body = Errors),
 ))]
 async fn validate(state: Shared, UrlPath(id): UrlPath<String>) -> Result<Json<Validation>> {
-    let errors: Vec<String> = spec::validate(&find(&state, &id)?)
+    let errors: Vec<String> = spec::validate(&*find(&state, &id)?)
         .iter()
         .map(ToString::to_string)
         .collect();
@@ -526,7 +541,7 @@ async fn save(
 ) -> Result<Json<Saved>> {
     let spec = valid(&state, &id)?;
     let dir = inside(&state.root, &at.path)?;
-    confine(&state.root, &dir, &Manifest::from(&spec))?;
+    confine(&state.root, &dir, &Manifest::from(&*spec))?;
     spec::save(&spec, &dir)?;
     Ok(Json(Saved { path: at.path }))
 }
@@ -557,14 +572,14 @@ async fn diff(state: Shared, Query(q): Query<DiffQuery>) -> Result<Json<DiffBody
     }))
 }
 
-fn find(state: &AppState, id: &str) -> Result<Spec> {
+fn find(state: &AppState, id: &str) -> Result<Arc<Spec>> {
     let tick = state.tick();
     let mut specs = state.specs.write().unwrap();
-    let (spec, used) = specs
+    let entry = specs
         .get_mut(id)
         .ok_or_else(|| fail(StatusCode::NOT_FOUND, format!("no spec `{id}`")))?;
-    *used = tick;
-    Ok(spec.clone())
+    entry.used = tick;
+    Ok(entry.spec.clone())
 }
 
 impl AppState {
@@ -573,13 +588,26 @@ impl AppState {
     }
 }
 
-fn valid(state: &AppState, id: &str) -> Result<Spec> {
-    let spec = find(state, id)?;
-    let diagnostics = spec::validate(&spec);
+/// The spec, validated: cached from the last validation since its last edit, or run fresh.
+fn valid(state: &AppState, id: &str) -> Result<Arc<Spec>> {
+    let tick = state.tick();
+    let mut specs = state.specs.write().unwrap();
+    let entry = specs
+        .get_mut(id)
+        .ok_or_else(|| fail(StatusCode::NOT_FOUND, format!("no spec `{id}`")))?;
+    entry.used = tick;
+    let diagnostics = match &entry.validated {
+        Some(diagnostics) => diagnostics.clone(),
+        None => {
+            let diagnostics: Arc<[Diagnostic]> = spec::validate(&entry.spec).into();
+            entry.validated = Some(diagnostics.clone());
+            diagnostics
+        }
+    };
     if diagnostics.is_empty() {
-        Ok(spec)
+        Ok(entry.spec.clone())
     } else {
-        Err(spec::Error::Invalid(diagnostics).into())
+        Err(spec::Error::Invalid(diagnostics.to_vec()).into())
     }
 }
 
