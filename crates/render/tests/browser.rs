@@ -50,8 +50,8 @@ fn blocked(shot: &Shot) -> Vec<&str> {
 async fn two_renders_of_one_spec_are_byte_identical() {
     for (name, cell, between) in [
         ("minimal", home("desktop", "dark"), home("mobile", "light")),
-        ("seatropy", home("desktop", "dark"), home("mobile", "dark")),
-        ("seatropy", home("mobile", "dark"), home("desktop", "dark")),
+        ("spacex", home("desktop", "dark"), home("mobile", "dark")),
+        ("spacex", home("mobile", "dark"), home("desktop", "dark")),
     ] {
         let spec = load(&example(name)).unwrap();
         let warm = browser().await;
@@ -148,11 +148,11 @@ async fn fonts_are_served_locally_and_the_network_is_blocked() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
-async fn a_seatropy_screen_renders_within_budget_after_a_spec_change() {
+async fn a_spacex_screen_renders_within_budget_after_a_spec_change() {
     let browser = browser().await;
     for breakpoint in ["desktop", "mobile"] {
         let dir = tempfile::tempdir().unwrap();
-        save(&load(&example("seatropy")).unwrap(), dir.path()).unwrap();
+        save(&load(&example("spacex")).unwrap(), dir.path()).unwrap();
         let cell = home(breakpoint, "dark");
         let before = browser
             .render(&load(dir.path()).unwrap(), &cell)
@@ -161,13 +161,13 @@ async fn a_seatropy_screen_renders_within_budget_after_a_spec_change() {
 
         let screen = dir.path().join("components/hero_media.yaml");
         let yaml = std::fs::read_to_string(&screen).unwrap();
-        std::fs::write(&screen, yaml.replace("Three cameras", "Four cameras")).unwrap();
+        std::fs::write(&screen, yaml.replace("Book a launch", "Book a flight")).unwrap();
         let started = Instant::now();
         let spec: Spec = load(dir.path()).unwrap();
         let after = browser.render(&spec, &cell).await.unwrap();
         let elapsed = started.elapsed();
 
-        println!("seatropy {cell} after a spec change: {elapsed:?}");
+        println!("spacex {cell} after a spec change: {elapsed:?}");
         assert!(
             after.png != before.png,
             "{cell}: the change shows in the render"

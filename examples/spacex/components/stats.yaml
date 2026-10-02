@@ -13,7 +13,7 @@ children:
 - component: stat
   children:
   - component: stat_value
-    text: day·night·weather hold
+    text: day·night·storm
     props:
       typography: '{type.heading}'
   - component: stat_label
