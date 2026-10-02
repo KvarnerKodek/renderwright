@@ -13,7 +13,7 @@ the repository, and the platform runs no git commands.
 | `crates/server` | The `/v1` HTTP API (axum) with its OpenAPI document at `/v1/openapi.json`; serves the viewer at `/`. |
 | `crates/mcp` | A stdio MCP server whose tools (load, get, matrix, edit, validate, render, export, diff, save) each call `/v1`. |
 | `viewer/` | Read-only viewer: loads a saved spec, shows the rendered HTML, zoom, pan, switch screen/state/breakpoint/theme. |
-| `examples/` | `minimal` and `seatropy` (the www.seatropy.com homepage). |
+| `examples/` | `minimal` and `spacex` (the www.spacex.com homepage). |
 | `tools/chromium.sh` | Prints the pinned chrome-headless-shell (build 1243), installing it when missing. |
 | `PERFORMANCE.md`, `TOKENS.md` | The render threshold and machine; the token-efficiency table, which a test regenerates and compares. |
 

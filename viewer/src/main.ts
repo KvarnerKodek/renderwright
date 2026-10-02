@@ -355,7 +355,7 @@ grab.addEventListener("pointermove", (e) => {
 grab.addEventListener("pointerup", () => grab.classList.remove("dragging"));
 window.addEventListener("resize", () => show(view));
 
-const DEFAULT_SPEC = "seatropy";
+const DEFAULT_SPEC = "spacex";
 const params = new URLSearchParams(location.search);
 const dir = params.get("spec") ?? DEFAULT_SPEC;
 path.value = dir;
