@@ -88,7 +88,7 @@ async fn specs_lists_and_loads_jinni_design_and_the_bundled_examples() {
     for want in [
         "jinni/design",
         "renderwright/examples/minimal",
-        "renderwright/examples/seatropy",
+        "renderwright/examples/spacex",
         "renderwright/examples/mantine-contract",
     ] {
         assert!(paths.contains(&want), "{want} missing from {paths:?}");
