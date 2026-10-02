@@ -137,7 +137,7 @@ function drawSheet(sheet: Sheet): HTMLElement {
     } else if (sheet.type === "typography") {
       const v = t.value as Record<string, unknown>;
       const row = el("div", "type-row");
-      const sample = el("div", "sample", "Autonomous boating 0123");
+      const sample = el("div", "sample", "Renderwright 0123");
       Object.assign(sample.style, {
         fontFamily: fontFamily(v.fontFamily),
         fontSize: dimension(v.fontSize),

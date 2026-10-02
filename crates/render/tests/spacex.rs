@@ -89,7 +89,7 @@ async fn every_cell_renders_without_issues() {
 }
 
 #[test]
-fn every_www_section_is_on_the_home_screen() {
+fn every_section_is_on_the_home_screen() {
     let spec = spacex();
     let home = &spec.screens["home"];
     let ids: Vec<_> = nodes(&home.body)

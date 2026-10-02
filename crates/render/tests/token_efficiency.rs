@@ -371,7 +371,7 @@ const QUESTIONS: &[Question] = &[
                 .map(|l| format!("{} {:?}", l.attr("state").unwrap_or("none"), l.text))
                 .collect()
         },
-        expected: &["focus Some(\"skipper@example.com\")"],
+        expected: &["focus Some(\"hello@example.com\")"],
     },
     Question {
         ask: "What sits under the hero heading?",
@@ -508,7 +508,7 @@ fn scenario() -> Spec {
     edit(
         "components/cta.yaml",
         "  - component: button\n    variant: secondary\n    text: Talk to manifest\n    props:\n      href: mailto:launch@example.com\n",
-        "  - id: email\n    component: email\n    state: focus\n    text: skipper@example.com\n    props:\n      type: email\n      label: Email\n  - component: button\n    variant: secondary\n    text: Talk to manifest\n    props:\n      href: mailto:launch@example.com\n",
+        "  - id: email\n    component: email\n    state: focus\n    text: hello@example.com\n    props:\n      type: email\n      label: Email\n  - component: button\n    variant: secondary\n    text: Talk to manifest\n    props:\n      href: mailto:launch@example.com\n",
     );
     load(dir.path()).unwrap_or_else(|e| panic!("{e}"))
 }
