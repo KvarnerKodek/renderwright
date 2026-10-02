@@ -158,6 +158,7 @@ fn styled(html: &str, css: &str) -> String {
 /// listener has observed since it was last drained.
 struct Pooled {
     page: Page,
+    process: Arc<Process>,
     requests: Arc<Mutex<Vec<Request>>>,
     listener: JoinHandle<()>,
 }
@@ -168,18 +169,17 @@ impl Drop for Pooled {
     }
 }
 
-/// A long-lived headless browser; pages are opened once and reused across renders.
-pub struct Browser {
+/// One headless browser process and how many pages it has open.
+struct Process {
     browser: chromiumoxide::Browser,
     events: JoinHandle<()>,
     profile: PathBuf,
-    pages: Mutex<Vec<Pooled>>,
+    pages: AtomicUsize,
 }
 
-impl Browser {
-    pub async fn launch(chrome: impl AsRef<Path>) -> Result<Self, BrowserError> {
+impl Process {
+    async fn launch(chrome: &Path) -> Result<Self, BrowserError> {
         static LAUNCHES: AtomicUsize = AtomicUsize::new(0);
-        let chrome = chrome.as_ref();
         let profile = std::env::temp_dir().join(format!(
             "renderwright-{}-{}",
             std::process::id(),
@@ -201,13 +201,54 @@ impl Browser {
             browser,
             events,
             profile,
+            pages: AtomicUsize::new(0),
+        })
+    }
+
+    async fn close(mut self) {
+        let _ = self.browser.close().await;
+        let _ = self.browser.wait().await;
+    }
+}
+
+impl Drop for Process {
+    fn drop(&mut self) {
+        self.events.abort();
+        let _ = std::fs::remove_dir_all(&self.profile);
+    }
+}
+
+/// A long-lived headless browser; pages are opened once and reused across renders.
+///
+/// Renders that run at once go to separate browser processes, up to one per two CPUs: a
+/// browser encodes every screenshot on its one UI thread, so pages sharing a process queue
+/// behind each other's PNGs.
+pub struct Browser {
+    chrome: PathBuf,
+    processes: Mutex<Vec<Arc<Process>>>,
+    launching: tokio::sync::Mutex<()>,
+    pages: Mutex<Vec<Pooled>>,
+}
+
+impl Browser {
+    pub async fn launch(chrome: impl AsRef<Path>) -> Result<Self, BrowserError> {
+        let chrome = chrome.as_ref();
+        let process = Process::launch(chrome).await?;
+        Ok(Self {
+            chrome: chrome.to_owned(),
+            processes: Mutex::new(vec![Arc::new(process)]),
+            launching: tokio::sync::Mutex::default(),
             pages: Mutex::default(),
         })
     }
 
-    /// False once the connection to the browser is gone, as when its process died.
+    /// False once the connection to a browser process is gone, as when it died.
     pub fn is_alive(&self) -> bool {
-        !self.events.is_finished()
+        self.processes
+            .lock()
+            .unwrap()
+            .iter()
+            .all(|p| !p.events.is_finished())
     }
 
     /// A full-page PNG of one matrix cell.
@@ -219,24 +260,37 @@ impl Browser {
     }
 
     /// What [`render`](Self::render) and [`export`](Self::export) give for one matrix cell, from
-    /// a single page load, with how long each step took.
+    /// a single page load, with how long each step took. The page is walked for its tree while
+    /// the browser rasterises and encodes the screenshot, so those two steps overlap.
     pub async fn snapshot(&self, spec: &Spec, cell: &Cell) -> Result<Snapshot, BrowserError> {
         let html = crate::html(spec, cell)?;
         let breakpoint = &spec.breakpoints[&cell.breakpoint];
         let (width, height) = (breakpoint.width, breakpoint.height);
         let pooled = self.checkout().await?;
+        let page = &pooled.page;
         let result = async {
             let started = Instant::now();
-            let content_height = open(&pooled.page, &rendered(&html), width, height).await?;
+            let content_height = open(page, &rendered(&html), width, height)
+                .await?
+                .max(height.into());
             let open_ms = ms(started);
             let started = Instant::now();
-            let tree = tree(&pooled.page, cell).await?;
-            let export_ms = ms(started);
-            let started = Instant::now();
-            let png = screenshot(&pooled.page, width, content_height.max(height.into())).await?;
+            grow(page, width, height, content_height).await?;
+            let shot = async {
+                let png = screenshot(page, width, content_height).await?;
+                Ok::<_, BrowserError>((png, ms(started)))
+            };
+            let walk = async {
+                page.evaluate("new Promise(r => requestAnimationFrame(() => setTimeout(r)))")
+                    .await?;
+                let started = Instant::now();
+                let tree = tree(page, cell).await?;
+                Ok::<_, BrowserError>((tree, ms(started)))
+            };
+            let ((png, screenshot_ms), (tree, export_ms)) = futures::try_join!(shot, walk)?;
             let times = StepTimes {
                 open_ms,
-                screenshot_ms: ms(started),
+                screenshot_ms,
                 export_ms,
             };
             Ok::<_, BrowserError>((png, tree, times))
@@ -261,6 +315,7 @@ impl Browser {
     ) -> Result<Shot, BrowserError> {
         let (png, requests) = self
             .with_page(html, width, height, |page, content_height| async move {
+                grow(&page, width, height, content_height).await?;
                 screenshot(&page, width, content_height).await
             })
             .await;
@@ -279,29 +334,25 @@ impl Browser {
     ) -> Result<Export, BrowserError> {
         let html = crate::html(spec, cell)?;
         let breakpoint = &spec.breakpoints[&cell.breakpoint];
-        let width = breakpoint.width;
+        let (width, height) = (breakpoint.width, breakpoint.height);
         let (result, _) = self
-            .with_page(
-                &html,
-                width,
-                breakpoint.height,
-                |page, content_height| async move {
-                    let tree = tree(&page, cell).await?;
-                    let Some(id) = crop else {
-                        return Ok(Export { tree, crop: None });
-                    };
-                    let bounds = tree
-                        .find(id)
-                        .ok_or_else(|| BrowserError::NoNode(id.to_owned()))?
-                        .bounds;
-                    let png = screenshot(&page, width, content_height).await?;
-                    let crop = export::crop(&png, bounds).map_err(CdpError::msg)?;
-                    Ok(Export {
-                        tree,
-                        crop: Some(crop),
-                    })
-                },
-            )
+            .with_page(&html, width, height, |page, content_height| async move {
+                let tree = tree(&page, cell).await?;
+                let Some(id) = crop else {
+                    return Ok(Export { tree, crop: None });
+                };
+                let bounds = tree
+                    .find(id)
+                    .ok_or_else(|| BrowserError::NoNode(id.to_owned()))?
+                    .bounds;
+                grow(&page, width, height, content_height).await?;
+                let png = screenshot(&page, width, content_height).await?;
+                let crop = export::crop(&png, bounds).map_err(CdpError::msg)?;
+                Ok(Export {
+                    tree,
+                    crop: Some(crop),
+                })
+            })
             .await;
         result
     }
@@ -332,12 +383,47 @@ impl Browser {
         (result, requests)
     }
 
+    /// The process to open another page in: one without pages if any, else a newly launched
+    /// one while there are fewer than one per two CPUs, else the one with the fewest pages.
+    async fn process(&self) -> Result<Arc<Process>, BrowserError> {
+        let _launching = self.launching.lock().await;
+        let least = self
+            .processes
+            .lock()
+            .unwrap()
+            .iter()
+            .min_by_key(|p| p.pages.load(Ordering::Relaxed))
+            .cloned();
+        let process = match least {
+            Some(p) if p.pages.load(Ordering::Relaxed) == 0 || !self.room_for_another() => p,
+            _ => {
+                let p = Arc::new(Process::launch(&self.chrome).await?);
+                self.processes.lock().unwrap().push(p.clone());
+                p
+            }
+        };
+        process.pages.fetch_add(1, Ordering::Relaxed);
+        Ok(process)
+    }
+
+    fn room_for_another(&self) -> bool {
+        let cpus = std::thread::available_parallelism().map_or(1, |n| n.get());
+        self.processes.lock().unwrap().len() < (cpus / 2).max(1)
+    }
+
     /// Takes a page from the pool, opening and configuring a fresh one if none is free.
     async fn checkout(&self) -> Result<Pooled, BrowserError> {
         if let Some(pooled) = self.pages.lock().unwrap().pop() {
             return Ok(pooled);
         }
-        let page = self.browser.new_page("about:blank").await?;
+        let process = self.process().await?;
+        let page = match process.browser.new_page("about:blank").await {
+            Ok(page) => page,
+            Err(e) => {
+                process.pages.fetch_sub(1, Ordering::Relaxed);
+                return Err(e.into());
+            }
+        };
         let configured = async {
             page.execute(
                 fetch::EnableParams::builder()
@@ -362,6 +448,7 @@ impl Browser {
             Ok(paused) => paused,
             Err(e) => {
                 let _ = page.close().await;
+                process.pages.fetch_sub(1, Ordering::Relaxed);
                 return Err(e.into());
             }
         };
@@ -369,6 +456,7 @@ impl Browser {
         let listener = tokio::spawn(block(page.clone(), paused, requests.clone()));
         Ok(Pooled {
             page,
+            process,
             requests,
             listener,
         })
@@ -379,34 +467,26 @@ impl Browser {
         match error {
             Some(BrowserError::Cdp(_)) => {
                 let _ = pooled.page.clone().close().await;
+                pooled.process.pages.fetch_sub(1, Ordering::Relaxed);
             }
             _ => self.pages.lock().unwrap().push(pooled),
         }
     }
 
-    pub async fn close(mut self) {
-        let _ = self.browser.close().await;
-        let _ = self.browser.wait().await;
-    }
-}
-
-impl Drop for Browser {
-    fn drop(&mut self) {
-        self.events.abort();
-        let _ = std::fs::remove_dir_all(&self.profile);
+    pub async fn close(self) {
+        drop(self.pages.into_inner().unwrap());
+        for process in self.processes.into_inner().unwrap() {
+            if let Ok(process) = Arc::try_unwrap(process) {
+                process.close().await;
+            }
+        }
     }
 }
 
 /// Writes `document` into `page` directly (no network round trip) and returns its content
 /// height once the fonts are ready, at the given viewport size.
 async fn open(page: &Page, document: &str, width: u32, height: u32) -> Result<f64, BrowserError> {
-    page.execute(SetDeviceMetricsOverrideParams::new(
-        i64::from(width),
-        i64::from(height),
-        1.0,
-        false,
-    ))
-    .await?;
+    resize(page, width, height.into()).await?;
     page.set_content(document).await?;
     Ok(page
         .evaluate(
@@ -432,13 +512,40 @@ async fn tree(page: &Page, cell: &Cell) -> Result<Tree, BrowserError> {
     Ok(Tree::new(cell.clone(), nodes))
 }
 
-/// A PNG of the page's top `height` pixels, encoded for speed: the pixels are the same as at the
-/// default compression and still byte-identical between renders, at less than half the cost.
+async fn resize(page: &Page, width: u32, height: f64) -> Result<(), BrowserError> {
+    page.execute(SetDeviceMetricsOverrideParams::new(
+        i64::from(width),
+        height as i64,
+        1.0,
+        false,
+    ))
+    .await?;
+    Ok(())
+}
+
+/// Makes the viewport as tall as the `content_height` document when it is taller than `height`,
+/// so the screenshot that follows finds it all in view rather than having the browser resize
+/// the page to capture it and back. Nothing in a spec's layout depends on the viewport height,
+/// so the page lays out as it did.
+async fn grow(
+    page: &Page,
+    width: u32,
+    height: u32,
+    content_height: f64,
+) -> Result<(), BrowserError> {
+    if content_height > height.into() {
+        resize(page, width, content_height).await?;
+    }
+    Ok(())
+}
+
+/// A PNG of the page's top `height` pixels, all in view, encoded for speed: the pixels are the
+/// same as at the default compression and still byte-identical between renders, at less than
+/// half the cost.
 async fn screenshot(page: &Page, width: u32, height: f64) -> Result<Vec<u8>, BrowserError> {
     let png = page
         .execute(
             CaptureScreenshotParams::builder()
-                .capture_beyond_viewport(true)
                 .optimize_for_speed(true)
                 .clip(Viewport {
                     x: 0.0,
@@ -499,17 +606,22 @@ mod tests {
             theme: "dark".to_owned(),
         };
         let pages = || async {
-            let targets = browser
-                .browser
-                .execute(GetTargetsParams::default())
-                .await
-                .unwrap();
-            targets
-                .result
-                .target_infos
-                .iter()
-                .filter(|t| t.r#type == "page")
-                .count()
+            let processes = browser.processes.lock().unwrap().clone();
+            let mut pages = 0;
+            for process in processes {
+                let targets = process
+                    .browser
+                    .execute(GetTargetsParams::default())
+                    .await
+                    .unwrap();
+                pages += targets
+                    .result
+                    .target_infos
+                    .iter()
+                    .filter(|t| t.r#type == "page")
+                    .count();
+            }
+            pages
         };
         browser.export(&spec, &cell, None).await.unwrap();
         let before = pages().await;
