@@ -1268,6 +1268,7 @@ dependencies = [
  "base64 0.22.1",
  "indexmap",
  "proptest",
+ "renderwright-spec",
  "serde",
  "serde_json",
  "serde_path_to_error",

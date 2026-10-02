@@ -269,7 +269,9 @@ fn insert(canonical: PathBuf, entry: CacheEntry) {
 }
 
 /// How many times this process has read and parsed `path` (as opposed to served it
-/// from cache) since startup; for tests that check the cache is actually used.
+/// from cache) since startup; for tests that check the cache is actually used. Only built
+/// for tests: no caller outside them reads it.
+#[cfg(feature = "test-util")]
 pub fn parses_of(path: &Path) -> u64 {
     let canonical = fs::canonicalize(path).unwrap_or_else(|_| path.to_owned());
     cache()

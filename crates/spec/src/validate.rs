@@ -103,6 +103,7 @@ const TYPOGRAPHY: &[Field] = &[
     ("lineHeight", Some(TokenType::Number), true),
 ];
 
+#[cfg(feature = "test-util")]
 thread_local! {
     static CALLS: std::cell::Cell<u64> = const { std::cell::Cell::new(0) };
 }
@@ -110,13 +111,16 @@ thread_local! {
 /// How many times [`validate`] has run on this thread; callers cache its result and use
 /// this to assert they didn't run it again for nothing. Thread-local so tests running
 /// concurrently on other threads (Rust's test harness, or another `#[tokio::test]`'s
-/// current-thread runtime) don't skew each other's count.
+/// current-thread runtime) don't skew each other's count. Only built for tests: no caller
+/// outside them reads it.
+#[cfg(feature = "test-util")]
 pub fn validate_calls() -> u64 {
     CALLS.with(|c| c.get())
 }
 
 /// Semantic checks over a structurally sound spec; empty when the spec is valid.
 pub fn validate(spec: &Spec) -> Vec<Diagnostic> {
+    #[cfg(feature = "test-util")]
     CALLS.with(|c| c.set(c.get() + 1));
     let mut v = Validator {
         spec,
