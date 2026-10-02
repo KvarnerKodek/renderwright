@@ -195,16 +195,16 @@ async fn text_over_the_poster_is_scored_against_its_scrim_over_every_grey() {
     assert_eq!(
         scored(&[no_panel, scrim("\"$value\": \"#00000099\"")]).await,
         [
-            "eyebrow: contrast 2.2:1 < 4.5",
-            "lead: contrast 2.2:1 < 4.5",
-            "button: contrast 2.2:1 < 4.5",
+            "eyebrow: contrast 2.1:1 < 4.5",
+            "lead: contrast 2.1:1 < 4.5",
+            "button: contrast 2.1:1 < 4.5",
         ],
         "an 0.6 scrim fails dim text over a bright poster; the h1 still passes"
     );
     let grey = scored(&[
         no_panel,
         scrim("\"$value\": \"#00000000\""),
-        ("tokens/dark.tokens.json", "#a8a39a", "#767676"),
+        ("tokens/dark.tokens.json", "#9aa0ab", "#767676"),
     ])
     .await;
     assert!(
@@ -233,8 +233,8 @@ async fn siblings_pulled_together_still_overlap() {
     let spec = edited(&[
         (
             "components/stats.yaml",
-            "    text: payload to orbit\n",
-            "    text: payload to orbit\n    props:\n      margin: '{space-neg}'\n",
+            "    text: to low orbit\n",
+            "    text: to low orbit\n    props:\n      margin: '{space-neg}'\n",
         ),
         (
             "tokens/dark.tokens.json",
@@ -266,7 +266,7 @@ async fn the_page_surface_is_behind_every_component() {
     let without = edited(&[("spec.yaml", "page: page\n", "")]);
     assert_eq!(
         lines(&tree(&browser, &without, &ghost).await),
-        ["button: contrast 2.5:1 < 4.5"],
+        ["button: contrast 2.6:1 < 4.5"],
         "without a page surface the ghost button's dim ink sits on white"
     );
     browser.close().await;

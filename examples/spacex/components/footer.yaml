@@ -16,7 +16,7 @@ children:
       props:
         href: '#home'
     - component: meta
-      text: reusable boosters · orbital launch · deep-space cargo
+      text: reusable boosters · live guidance · orbital delivery
   - component: feature
     children:
     - component: eyebrow

@@ -7,7 +7,7 @@ props:
   gap: '{space.4}'
 children:
 - component: subtitle
-  text: Ready to put a payload in orbit?
+  text: Next launch window is open.
   props:
     level: 2
 - component: actions

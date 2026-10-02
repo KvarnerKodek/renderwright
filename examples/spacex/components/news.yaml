@@ -7,7 +7,7 @@ children:
   - component: eyebrow
     text: 04 — News
   - component: title
-    text: From the pad.
+    text: Latest from the range.
 - component: stack
   props:
     gap: '{space.6}'
@@ -17,14 +17,14 @@ children:
     - component: meta
       text: 2026.07 · Flight test
     - component: item_title
-      text: Tenth booster lands on the droneship
+      text: Booster completes its tenth flight
     - component: body
-      text: The same first stage flew its tenth mission this week, feeding the guidance models with real descent data in real weather.
+      text: The same first stage launched and landed for the tenth time this week, handing the guidance team a fresh descent profile recorded in real weather.
   - component: news_item
     children:
     - component: meta
       text: 2026.07 · Site
     - component: item_title
-      text: launchpad.example.com goes live
+      text: Mission control page goes live
     - component: body
-      text: The scene above is not an illustration — it replays real telemetry from a recent flight, rendered by the same guidance stack that runs on board.
+      text: The footage above isn't a rendering — it's flight telemetry from an actual descent, played back through the same guidance software that flew it.

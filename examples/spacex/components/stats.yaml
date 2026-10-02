@@ -7,26 +7,26 @@ children:
 - component: stat
   children:
   - component: stat_value
-    text: 22.5 t
+    text: 17 t
   - component: stat_label
-    text: payload to orbit
+    text: to low orbit
 - component: stat
   children:
   - component: stat_value
-    text: day·night·storm
+    text: day · night · wind
     props:
       typography: '{type.heading}'
   - component: stat_label
-    text: all conditions
+    text: weather windows
 - component: stat
   children:
   - component: stat_value
-    text: '19'
+    text: '14'
   - component: stat_label
-    text: reflights on one booster
+    text: flights per airframe
 - component: stat
   children:
   - component: stat_value
     text: 24/7
   - component: stat_label
-    text: watch on the range
+    text: eyes on the pad

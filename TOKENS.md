@@ -10,13 +10,13 @@ Each question is answered by a function that reads only the outline text of the 
 
 | question | cell | calls | tokens | PNG/q | SVG/q | answer |
 |---|---|---|---:|---:|---:|---|
-| Which buttons fail contrast? | screens/home/desktop/dark | L0 issues_only (87) | 87 | 77.3x | 62.1x | `button#header-cta: contrast 2.1:1 < 4.5`<br>`button#hero-cta: contrast 2.1:1 < 4.5`<br>`button#autonomous-cta: contrast 2.1:1 < 4.5`<br>`button#footer-cta: contrast 2.1:1 < 4.5` |
-| Which token colours the primary buttons' text? | screens/home/desktop/dark | L0 depth=2 (230)<br>L1 node=header (219) | 449 | 15.0x | 12.0x | `{color.line}` |
-| What state is the email field in, and what does it hold? | screens/home/mobile/dark | L1 match=input (59) | 59 | 65.0x | 90.7x | `focus Some("skipper@example.com")` |
-| What sits under the hero heading? | screens/home/desktop/dark | L0 depth=2 (230)<br>L0 node=home (137) | 367 | 18.3x | 14.7x | `lead "A nine-engine stage and a landing system, fused on board into a live map of everything around the vehicle."`<br>`actions`<br>`button#hero-cta "Book a launch"`<br>`button "See the vehicle"` |
-| Which sections does the page have, in order? | screens/home/mobile/dark | L0 depth=2 (229) | 229 | 16.8x | 23.4x | `header#header`<br>`hero_media#home`<br>`stats#stats`<br>`hardware#product`<br>`beyond_cameras#capabilities`<br>`pricing#pricing`<br>`news#news`<br>`footer#footer` |
-| Which pricing tier is highlighted, and what is its call to action? | screens/home/desktop/dark | L0 depth=2 (230)<br>L1 node=pricing match=card depth=1 (105)<br>L1 node=autonomous (313) | 648 | 10.4x | 8.3x | `item_title "Autonomous"`<br>`button#autonomous-cta variant=primary "Book a launch"` |
-| How does the header nav lay out on mobile? | screens/home/mobile/dark | L0 depth=2 (229)<br>L1 node=nav (68) | 297 | 12.9x | 18.0x | `flex=row wrap align=center` |
+| Which buttons fail contrast? | screens/home/desktop/dark | L0 issues_only (87) | 87 | 78.0x | 62.6x | `button#header-cta: contrast 2.0:1 < 4.5`<br>`button#hero-cta: contrast 2.0:1 < 4.5`<br>`button#autonomous-cta: contrast 2.0:1 < 4.5`<br>`button#footer-cta: contrast 2.0:1 < 4.5` |
+| Which token colours the primary buttons' text? | screens/home/desktop/dark | L0 depth=2 (224)<br>L1 node=header (219) | 443 | 15.3x | 12.3x | `{color.line}` |
+| What state is the email field in, and what does it hold? | screens/home/mobile/dark | L1 match=input (59) | 59 | 69.2x | 91.5x | `focus Some("skipper@example.com")` |
+| What sits under the hero heading? | screens/home/desktop/dark | L0 depth=2 (224)<br>L0 node=home (132) | 356 | 19.1x | 15.3x | `lead "Nine engines, a landing stage, and a guidance computer that tracks the whole flight from liftoff to touchdown."`<br>`actions`<br>`button#hero-cta "Book a launch"`<br>`button "Explore the hardware"` |
+| Which sections does the page have, in order? | screens/home/mobile/dark | L0 depth=2 (223) | 223 | 18.3x | 24.2x | `header#header`<br>`hero_media#home`<br>`stats#stats`<br>`hardware#product`<br>`beyond_cameras#capabilities`<br>`pricing#pricing`<br>`news#news`<br>`footer#footer` |
+| Which pricing tier is highlighted, and what is its call to action? | screens/home/desktop/dark | L0 depth=2 (224)<br>L1 node=pricing match=card depth=1 (105)<br>L1 node=autonomous (310) | 639 | 10.6x | 8.5x | `item_title "Autonomous"`<br>`button#autonomous-cta variant=primary "Book a launch"` |
+| How does the header nav lay out on mobile? | screens/home/mobile/dark | L0 depth=2 (223)<br>L1 node=nav (68) | 291 | 14.0x | 18.6x | `flex=row wrap align=center` |
 
 ## Whole page
 
@@ -24,5 +24,5 @@ Each row is one spacex screen at one breakpoint, dark theme, exported whole: the
 
 | cell | PNG size | PNG | SVG | copy | L0 | L1 | PNG/copy | PNG/L0 | PNG/L1 | SVG/L0 | SVG/L1 |
 |---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| screens/home/desktop/dark | 1280×3938 | 6721 | 5362 | 1037 | 1614 | 2498 | 6.5x | 4.2x | 2.7x | 3.3x | 2.1x |
-| screens/home/mobile/dark | 390×7315 | 3804 | 5313 | 1037 | 1613 | 2476 | 3.7x | 2.4x | 1.5x | 3.3x | 2.1x |
+| screens/home/desktop/dark | 1280×3971 | 6778 | 5409 | 1084 | 1661 | 2545 | 6.3x | 4.1x | 2.7x | 3.3x | 2.1x |
+| screens/home/mobile/dark | 390×7793 | 4053 | 5362 | 1084 | 1660 | 2523 | 3.7x | 2.4x | 1.6x | 3.2x | 2.1x |

@@ -2,15 +2,15 @@
   "color": {
     "$type": "color",
     "bg": {
-      "$value": "#060604",
+      "$value": "#050507",
       "$description": "Page background"
     },
     "ink": {
-      "$value": "#f6f5f0",
+      "$value": "#f5f6f8",
       "$description": "Primary text"
     },
     "ink-dim": {
-      "$value": "#a8a39a",
+      "$value": "#9aa0ab",
       "$description": "Secondary text"
     },
     "accent": {
@@ -21,18 +21,18 @@
       "$value": "{color.bg}"
     },
     "line": {
-      "$value": "#5f5c56",
-      "$description": "Borders; the site's 10% ink raised to 3.2:1 on bg"
+      "$value": "#5c6065",
+      "$description": "Borders; a neutral grey that clears 3.2:1 against bg, readable as a line without competing with text"
     },
     "black": {
       "$value": "#000000",
       "$description": "Behind the hero scene"
     },
     "clear": {
-      "$value": "#06060400"
+      "$value": "#05050700"
     },
     "panel": {
-      "$value": "#060604cc",
+      "$value": "#050507cc",
       "$description": "Behind copy laid over the hero poster"
     },
     "shade": {

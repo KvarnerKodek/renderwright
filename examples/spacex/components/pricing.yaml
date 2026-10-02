@@ -11,9 +11,9 @@ children:
     - component: eyebrow
       text: 03 — Pricing
     - component: title
-      text: Book the stage. Fly the mission.
+      text: One slot, start to splashdown.
     - component: lead
-      text: SpaceX sells launch by the slot — the vehicle, the range, and the recovery all come with it, for every mission on the manifest.
+      text: A single launch-service price covers the vehicle, the range, and recovery — nothing broken out, nothing added later, for every mission on the manifest.
   - component: columns
     props:
       gap: '{space.8}'
@@ -21,27 +21,27 @@ children:
     - component: feature
       children:
       - component: item_title
-        text: One manifest fee
+        text: A single line item
       - component: body
-        text: A single launch-service price. No recurring ground-segment plan, ever.
+        text: One price for the whole launch service. Nothing metered, nothing billed again afterward.
     - component: feature
       children:
       - component: item_title
-        text: Works off any range
+        text: Self-contained ground support
       - component: body
-        text: Fully self-contained ground support, so it doesn't matter which coast the pad sits on.
+        text: The ground equipment travels with the vehicle, so the same service runs off either coast.
     - component: feature
       children:
       - component: item_title
-        text: Reflight included
+        text: Refurbishment is built in
       - component: body
-        text: Booster refurbishment ships for the life of the airframe, at no extra cost.
+        text: Every booster gets inspected and refurbished between flights at no added charge, for the life of the airframe.
     - component: feature
       children:
       - component: item_title
-        text: Keeps flying
+        text: No idle fee
       - component: body
-        text: Stop booking new slots and the booster still sits ready on the stand — there's nothing left to pay for.
+        text: Pause bookings and the booster simply waits on the stand, fuelled and ready — no storage charge, no standby rate.
 - component: columns
   props:
     track: '{track.half}'
@@ -51,7 +51,7 @@ children:
     - component: eyebrow
       text: Two tiers
     - component: subtitle
-      text: One booster family. Two ways to fly it.
+      text: One airframe. Two ways to run it.
     - component: lead
-      text: Falcon is the core service — full guidance and recovery with a crew at mission control. Autonomous adds self-flying ascent and orbital rendezvous on top.
+      text: Falcon puts a flight director on console through ascent and landing. Autonomous upgrades the stack to re-plan its own trajectory and fly the rendezvous unassisted.
 - component: tiers

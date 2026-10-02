@@ -122,8 +122,8 @@ fn spacex_round_trips_byte_for_byte() {
 fn brand_colours_come_from_the_site() {
     let spec = spec();
     assert_eq!(spec.themes.keys().collect::<Vec<_>>(), ["dark"]);
-    assert_eq!(color(&spec, "color.bg"), "#060604");
-    assert_eq!(color(&spec, "color.ink"), "#f6f5f0");
+    assert_eq!(color(&spec, "color.bg"), "#050507");
+    assert_eq!(color(&spec, "color.ink"), "#f5f6f8");
     assert_eq!(color(&spec, "color.accent"), "#ff5a2d");
 }
 

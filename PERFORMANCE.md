@@ -14,8 +14,8 @@ RENDERWRIGHT_CHROME=$(tools/chromium.sh) cargo test -j2 -p renderwright-render -
 
 | Spec | Cell | Build | Time |
 |---|---|---|---|
-| examples/spacex | screens/home/desktop/dark (1280×3938) | debug test profile | 735–905 ms over 3 runs |
-| examples/spacex | screens/home/mobile/dark (390×7315) | debug test profile | 449–653 ms over 3 runs |
+| examples/spacex | screens/home/desktop/dark (1280×3938) | debug test profile | 437–616 ms over 3 runs |
+| examples/spacex | screens/home/mobile/dark (390×7315) | debug test profile | 358–471 ms over 3 runs |
 
 Machine: fleet project VM, 4 vCPU (Intel Core i9-9900K @ 3.60GHz), 7.7 GB RAM, Linux.
 Browser: Playwright chrome-headless-shell build 1243 (Chrome 153.0.8010.12, Playwright 1.63.0).

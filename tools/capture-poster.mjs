@@ -1,5 +1,3 @@
-// Prints the spacex hero poster as a 1280x720 WebP data URI, drawn here on a canvas: a booster on its landing burn, an upper stage and the horizon under a tracking overlay.
-// Usage: node tools/capture-poster.mjs, then paste its output as src in examples/spacex/components/hero_media.yaml.
 import { spawn, execFileSync } from 'node:child_process';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';

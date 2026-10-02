@@ -9,34 +9,34 @@ children:
   - component: copy
     children:
     - component: eyebrow
-      text: 01 — The vehicle
+      text: 01 — The stack
     - component: title
-      text: A booster built to fly again tomorrow.
+      text: Two stages and a landing system built as one machine.
     - component: lead
-      text: SpaceX is a two-stage stack and a landing system designed around one idea — every booster that leaves the pad comes home, gets inspected overnight, and flies again within days.
+      text: SpaceX designs the booster and its recovery hardware together, as a single vehicle meant to leave the pad, come back under its own power, get inspected overnight, and fly again within the week.
 - component: columns
   children:
   - component: feature
     children:
     - component: item_title
-      text: Nine-engine first stage
+      text: Nine engines, independently throttled
     - component: body
-      text: Nine liquid-fuel engines, throttled independently, so the stack can shut down any one of them mid-ascent and still reach orbit.
+      text: Any single engine can shut down mid-ascent without ending the mission — the other eight retarget the burn and still carry the stack to orbit.
   - component: feature
     children:
     - component: item_title
-      text: Propulsive landing
+      text: Lands on its own exhaust
     - component: body
-      text: No parachutes, no barges of foam — the first stage flies itself back down and lands upright on its own engines.
+      text: No parachute, no recovery ship standing by — the booster flips, relights, and sets itself down on four legs under engine thrust alone.
   - component: feature
     children:
     - component: item_title
-      text: Guidance, fused on board
+      text: Guidance computed on board
     - component: body
-      text: Inertial sensors, GPS and terrain radar are fused into one flight solution on the vehicle itself — no ground loop in the control path.
+      text: Inertial sensors, GPS and a terrain-relative radar feed one flight computer riding on the vehicle itself — no ground link sits in the loop that steers it.
   - component: feature
     children:
     - component: item_title
-      text: Flight-proven airframe
+      text: Built for another reentry
     - component: body
-      text: A grid-fin, titanium-shielded stage rated for repeat re-entry — built to take the same heat load mission after mission.
+      text: A titanium grid fin and a reusable heat shield, rated to take the same thermal load mission after mission without a rebuild in between.

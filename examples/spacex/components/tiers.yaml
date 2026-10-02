@@ -18,19 +18,19 @@ children:
       - component: stat_label
         text: excl. range fees
   - component: body
-    text: Keep a crew at the console. See every stage.
+    text: Keep a flight director on console through every phase of ascent.
   - component: stack
     props:
       gap: '{space.2}'
     children:
     - component: body
-      text: · On-vehicle fusion — inertial, GPS and terrain radar
+      text: · Flight computer fuses inertial, GPS and terrain radar on board
     - component: body
-      text: · Flies through wind shear, cloud deck, and night launches
+      text: · Holds trajectory through wind shear, a cloud deck, and night launches
     - component: body
-      text: · Flags small, low-mass rideshare payloads most providers miss
+      text: · Surfaces small rideshare payloads most manifests overlook
     - component: body
-      text: · Real-time anomaly warnings, in any condition
+      text: · Sends a real-time anomaly flag the instant telemetry drifts
   - component: actions
     children:
     - id: falcon-cta
@@ -54,7 +54,7 @@ children:
       - component: stat_label
         text: excl. range fees
   - component: body
-    text: Let the stack fly itself.
+    text: Hand the ascent to the flight computer.
   - component: stack
     props:
       gap: '{space.2}'
@@ -62,9 +62,9 @@ children:
     - component: body
       text: · Everything in Falcon
     - component: body
-      text: · Self-flying tier — holds trajectory, re-targets, reacts on its own
+      text: · Autonomous tier — re-plans trajectory and clears anomalies unassisted
     - component: body
-      text: · Rendezvous assistance with a live 3D spatial view
+      text: · Models the closing rendezvous distance in three dimensions
   - component: actions
     children:
     - id: autonomous-cta

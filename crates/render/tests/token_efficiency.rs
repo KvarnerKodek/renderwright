@@ -333,10 +333,10 @@ const QUESTIONS: &[Question] = &[
                 .collect()
         },
         expected: &[
-            "button#header-cta: contrast 2.1:1 < 4.5",
-            "button#hero-cta: contrast 2.1:1 < 4.5",
-            "button#autonomous-cta: contrast 2.1:1 < 4.5",
-            "button#footer-cta: contrast 2.1:1 < 4.5",
+            "button#header-cta: contrast 2.0:1 < 4.5",
+            "button#hero-cta: contrast 2.0:1 < 4.5",
+            "button#autonomous-cta: contrast 2.0:1 < 4.5",
+            "button#footer-cta: contrast 2.0:1 < 4.5",
         ],
     },
     Question {
@@ -396,10 +396,10 @@ const QUESTIONS: &[Question] = &[
                 .collect()
         },
         expected: &[
-            "lead \"A nine-engine stage and a landing system, fused on board into a live map of everything around the vehicle.\"",
+            "lead \"Nine engines, a landing stage, and a guidance computer that tracks the whole flight from liftoff to touchdown.\"",
             "actions",
             "button#hero-cta \"Book a launch\"",
-            "button \"See the vehicle\"",
+            "button \"Explore the hardware\"",
         ],
     },
     Question {

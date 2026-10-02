@@ -9,11 +9,11 @@ children:
   - component: copy
     children:
     - component: eyebrow
-      text: 02 — Beyond the booster
+      text: 02 — Flight software
     - component: title
-      text: Reusability is yesterday's milestone.
+      text: One stack watches the whole mission, not just the burn.
     - component: lead
-      text: Landing a booster once is a demo. SpaceX runs guidance, autonomous flight and orbital servicing as one connected system — and puts real autonomy behind every stage of the mission.
+      text: An engine dropout used to mean an abort. SpaceX's flight computer re-plans the trajectory in flight, holds the booster on a path that still reaches orbit, and keeps going instead of calling the mission off.
 - component: columns
   props:
     track: '{track.half}'
@@ -21,32 +21,32 @@ children:
   - component: card
     children:
     - component: meta
-      text: 01 — Any trajectory
+      text: 01 — Weather holds
     - component: item_title
-      text: Flies through weather that grounds others
+      text: Launches through margins that scrub other pads
     - component: body
-      text: Single-sensor guidance loses the vehicle exactly when conditions turn. SpaceX fuses radar with optical tracking, so ascent and landing stay locked in through wind shear, cloud deck, and night launches — conditions that leave vision-only systems guessing.
+      text: A single weather sensor forces a scrub at the first gust. SpaceX cross-checks upper-air radar against on-board accelerometers, so the stack can ride out wind shear and a late cloud deck that would hold a less redundant vehicle on the pad.
   - component: card
     children:
     - component: meta
-      text: 02 — Small payloads
+      text: 02 — Rideshare manifests
     - component: item_title
-      text: Never wastes a seat on the manifest
+      text: Finds room for the payload nobody else will fly
     - component: body
-      text: Smallsats, rideshare cubesats, deployable tethers — the low-mass, easy-to-overlook payloads most launch providers are tuned to deprioritize. Fly a rideshare without staring at a spreadsheet.
+      text: Cubesats, deployable tethers, secondary science packages — the odd-shaped, low-priority cargo most manifests push to the bottom of the stack. SpaceX slots them in without touching the primary payload's schedule.
   - component: card
     children:
     - component: meta
       text: 03 — Autonomous tier
     - component: item_title
-      text: A real self-flying ascent
+      text: Flies itself when the plan changes
     - component: body
-      text: 'Beyond telemetry: switch on the autonomous guidance tier and SpaceX holds a trajectory, re-targets around a weather hold, and reacts to an anomaly on its own — an actual self-flying mode, not just a louder alarm in the control room.'
+      text: Switch on the autonomous tier and the stack re-plans its own ascent corridor, works around a late hold, and corrects for an off-nominal engine reading without a call to the range — a genuine self-flying mode, not a longer checklist.
   - component: card
     children:
     - component: meta
       text: 04 — Rendezvous
     - component: item_title
-      text: Docking assistance, in 3D
+      text: A live model of the closing distance
     - component: body
-      text: A live spatial view of the vehicle, the station, and the closing gap between them — rendered in 3D, so close-approach rendezvous stops being a guess.
+      text: The upper stage, the target vehicle, and the shrinking gap between them, modelled in three dimensions as the burn happens — so the final approach is flown from data, not a guess.
