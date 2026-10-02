@@ -47,7 +47,7 @@ fn with_base(rest: &[(&str, &str)]) -> Vec<(String, String)> {
 
 #[test]
 fn a_variant_state_layers_after_the_shared_state() {
-    let spec = load(&example("seatropy")).unwrap();
+    let spec = load(&example("spacex")).unwrap();
     assert_eq!(
         button(&spec, "secondary", "hover"),
         with_base(&[
@@ -83,10 +83,10 @@ fn a_variant_state_layers_after_the_shared_state() {
     );
 }
 
-/// examples/seatropy with `from` replaced by `to` in its button, read without validating.
+/// examples/spacex with `from` replaced by `to` in its button, read without validating.
 fn edited(from: &str, to: &str) -> Spec {
     let dir = tempfile::tempdir().unwrap();
-    save(&read(&example("seatropy")).unwrap(), dir.path()).unwrap();
+    save(&read(&example("spacex")).unwrap(), dir.path()).unwrap();
     let path = dir.path().join("components/button.yaml");
     let text = fs::read_to_string(&path).unwrap();
     assert_eq!(text.matches(from).count(), 1, "`{from}` in button.yaml");
@@ -134,7 +134,7 @@ fn variant_state_names_and_values_are_validated() {
 
 #[test]
 fn variant_states_round_trip_and_diff() {
-    for name in ["minimal", "seatropy"] {
+    for name in ["minimal", "spacex"] {
         let dir = tempfile::tempdir().unwrap();
         save(&load(&example(name)).unwrap(), dir.path()).unwrap();
         let before = example(name).join("components/button.yaml");
@@ -147,7 +147,7 @@ fn variant_states_round_trip_and_diff() {
     let minimal = fs::read_to_string(example("minimal").join("components/button.yaml")).unwrap();
     assert!(!minimal.contains("variant_states"));
 
-    let old = load(&example("seatropy")).unwrap();
+    let old = load(&example("spacex")).unwrap();
     let new = edited(
         "      color: '{color.accent}'",
         "      color: '{color.ink}'",
