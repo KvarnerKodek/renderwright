@@ -3,7 +3,7 @@ props:
   gap: '{space.10}'
   track: '{track.half}'
 children:
-- id: nightsailor
+- id: falcon
   component: tier
   variant: standard
   children:
@@ -33,7 +33,7 @@ children:
       text: · Real-time anomaly warnings, in any condition
   - component: actions
     children:
-    - id: nightsailor-cta
+    - id: falcon-cta
       component: button
       variant: secondary
       text: Book a launch
