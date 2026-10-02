@@ -638,8 +638,12 @@ mod tests {
         let processes = browser.processes.lock().unwrap().len();
         browser.close().await;
         assert!(snapshots.iter().all(Result::is_ok));
+        // Below 4 cpus, `room_for_another` caps at one process regardless of this feature, so
+        // the count can't tell a working implementation from a broken one; only assert where it can.
         let cpus = std::thread::available_parallelism().map_or(1, |n| n.get());
-        assert_eq!(processes, (cpus / 2).clamp(1, 2));
+        if cpus >= 4 {
+            assert_eq!(processes, 2, "each breakpoint gets its own browser process");
+        }
     }
 
     #[tokio::test(flavor = "multi_thread")]
