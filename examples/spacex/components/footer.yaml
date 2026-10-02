@@ -48,8 +48,8 @@ children:
     - component: eyebrow
       text: Contact
     - component: nav_link
-      text: manifest@spacex-example.com
+      text: launch@example.com
       props:
-        href: mailto:manifest@spacex-example.com
+        href: mailto:launch@example.com
 - component: meta
   text: © 2026 SpaceX

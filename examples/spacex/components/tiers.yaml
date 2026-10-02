@@ -38,7 +38,7 @@ children:
       variant: secondary
       text: Book a launch
       props:
-        href: mailto:manifest@spacex-example.com
+        href: mailto:launch@example.com
 - id: autonomous
   component: tier
   variant: highlighted
@@ -72,4 +72,4 @@ children:
       variant: primary
       text: Book a launch
       props:
-        href: mailto:manifest@spacex-example.com
+        href: mailto:launch@example.com

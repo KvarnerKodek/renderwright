@@ -24,7 +24,7 @@ children:
       variant: primary
       text: Book a launch
       props:
-        href: mailto:manifest@spacex-example.com
+        href: mailto:launch@example.com
     - component: button
       variant: secondary
       text: See the vehicle

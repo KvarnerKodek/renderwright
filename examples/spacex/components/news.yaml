@@ -25,6 +25,6 @@ children:
     - component: meta
       text: 2026.07 · Site
     - component: item_title
-      text: spacex-example.com goes live
+      text: launchpad.example.com goes live
     - component: body
       text: The scene above is not an illustration — it replays real telemetry from a recent flight, rendered by the same guidance stack that runs on board.
