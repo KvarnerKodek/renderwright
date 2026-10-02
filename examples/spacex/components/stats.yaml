@@ -7,26 +7,26 @@ children:
 - component: stat
   children:
   - component: stat_value
-    text: 2.5 km
+    text: 17 t
   - component: stat_label
-    text: detection range
+    text: to low orbit
 - component: stat
   children:
   - component: stat_value
-    text: day·night·fog
+    text: day · night · wind
     props:
       typography: '{type.heading}'
   - component: stat_label
-    text: all conditions
+    text: weather windows
 - component: stat
   children:
   - component: stat_value
-    text: '0'
+    text: '14'
   - component: stat_label
-    text: cloud dependency
+    text: flights per airframe
 - component: stat
   children:
   - component: stat_value
     text: 24/7
   - component: stat_label
-    text: watch on the water
+    text: eyes on the pad

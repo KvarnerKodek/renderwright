@@ -10,7 +10,7 @@ props:
   color: '{color.ink}'
 children:
 - component: brand
-  text: SEATROPY
+  text: SPACEX
   props:
     href: '#home'
 - id: nav
@@ -19,7 +19,7 @@ children:
     wrap: wrap
   children:
   - component: nav_link
-    text: Product
+    text: Vehicle
     props:
       href: '#product'
   - component: nav_link
@@ -39,6 +39,6 @@ children:
   - id: header-cta
     component: button
     variant: primary
-    text: Get early access
+    text: Book a launch
     props:
-      href: mailto:hello@seatropy.com
+      href: mailto:launch@example.com

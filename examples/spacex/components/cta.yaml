@@ -7,19 +7,19 @@ props:
   gap: '{space.4}'
 children:
 - component: subtitle
-  text: Ready to sail smarter?
+  text: Next launch window is open.
   props:
     level: 2
 - component: actions
   children:
   - component: button
     variant: secondary
-    text: Contact us
+    text: Talk to manifest
     props:
-      href: mailto:hello@seatropy.com
+      href: mailto:launch@example.com
   - id: footer-cta
     component: button
     variant: primary
-    text: Get early access
+    text: Book a launch
     props:
-      href: mailto:hello@seatropy.com
+      href: mailto:launch@example.com

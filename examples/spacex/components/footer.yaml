@@ -12,11 +12,11 @@ children:
   - component: feature
     children:
     - component: brand
-      text: SEATROPY
+      text: SPACEX
       props:
         href: '#home'
     - component: meta
-      text: autonomous boating · sensor fusion · obstacle avoidance
+      text: reusable boosters · live guidance · orbital delivery
   - component: feature
     children:
     - component: eyebrow
@@ -28,7 +28,7 @@ children:
         gap: '{space.3}'
       children:
       - component: nav_link
-        text: Product
+        text: Vehicle
         props:
           href: '#product'
       - component: nav_link
@@ -48,8 +48,8 @@ children:
     - component: eyebrow
       text: Contact
     - component: nav_link
-      text: hello@seatropy.com
+      text: launch@example.com
       props:
-        href: mailto:hello@seatropy.com
+        href: mailto:launch@example.com
 - component: meta
-  text: © 2026 Seatropy
+  text: © 2026 SpaceX

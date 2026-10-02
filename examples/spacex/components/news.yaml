@@ -1,0 +1,30 @@
+primitive: stack
+props:
+  gap: '{space.12}'
+children:
+- component: copy
+  children:
+  - component: eyebrow
+    text: 04 — News
+  - component: title
+    text: Latest from the range.
+- component: stack
+  props:
+    gap: '{space.6}'
+  children:
+  - component: news_item
+    children:
+    - component: meta
+      text: 2026.07 · Flight test
+    - component: item_title
+      text: Booster completes its tenth flight
+    - component: body
+      text: The same first stage launched and landed for the tenth time this week, handing the guidance team a fresh descent profile recorded in real weather.
+  - component: news_item
+    children:
+    - component: meta
+      text: 2026.07 · Site
+    - component: item_title
+      text: Mission control page goes live
+    - component: body
+      text: The footage above isn't a rendering — it's flight telemetry from an actual descent, played back through the same guidance software that flew it.

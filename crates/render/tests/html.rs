@@ -667,7 +667,7 @@ fn unknown_cells_are_errors() {
 
 #[test]
 fn a_variant_state_gets_its_own_rule() {
-    let spec = load(&example("seatropy")).unwrap();
+    let spec = load(&example("spacex")).unwrap();
     let target = Target::Component {
         name: "button".into(),
         variant: Some("secondary".into()),

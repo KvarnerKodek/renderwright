@@ -8,8 +8,8 @@ fn manifest(path: &str) -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join(path)
 }
 
-fn seatropy() -> Spec {
-    load(&manifest("../../examples/seatropy")).unwrap_or_else(|e| panic!("{e}"))
+fn spacex() -> Spec {
+    load(&manifest("../../examples/spacex")).unwrap_or_else(|e| panic!("{e}"))
 }
 
 async fn browser() -> Browser {
@@ -40,11 +40,11 @@ fn lines(tree: &Tree) -> Vec<String> {
         .collect()
 }
 
-/// examples/seatropy with each `(file, from, to)` edit applied.
+/// examples/spacex with each `(file, from, to)` edit applied.
 fn edited(edits: &[(&str, &str, &str)]) -> Spec {
     let dir = tempfile::tempdir().unwrap();
     save(
-        &read(&manifest("../../examples/seatropy")).unwrap(),
+        &read(&manifest("../../examples/spacex")).unwrap(),
         dir.path(),
     )
     .unwrap();
@@ -75,7 +75,7 @@ fn inside(inner: &TreeNode, outer: &TreeNode) -> bool {
 
 #[tokio::test(flavor = "multi_thread")]
 async fn every_cell_renders_without_issues() {
-    let spec = seatropy();
+    let spec = spacex();
     let browser = browser().await;
     let mut failed = Vec::new();
     for cell in matrix(&spec) {
@@ -89,8 +89,8 @@ async fn every_cell_renders_without_issues() {
 }
 
 #[test]
-fn every_www_section_is_on_the_home_screen() {
-    let spec = seatropy();
+fn every_section_is_on_the_home_screen() {
+    let spec = spacex();
     let home = &spec.screens["home"];
     let ids: Vec<_> = nodes(&home.body)
         .into_iter()
@@ -123,7 +123,7 @@ fn every_www_section_is_on_the_home_screen() {
 
 #[test]
 fn calls_to_action_are_consistent() {
-    let spec = seatropy();
+    let spec = spacex();
     let all = nodes(&spec.screens["home"].body);
     let buttons: Vec<_> = all.iter().filter(|n| n.component == "button").collect();
     for a in &buttons {
@@ -149,7 +149,7 @@ fn calls_to_action_are_consistent() {
 
 #[tokio::test(flavor = "multi_thread")]
 async fn the_h1_and_primary_cta_sit_over_the_poster() {
-    let spec = seatropy();
+    let spec = spacex();
     let browser = browser().await;
     for breakpoint in ["desktop", "mobile"] {
         let tree = tree(&browser, &spec, &home(breakpoint)).await;
@@ -195,16 +195,16 @@ async fn text_over_the_poster_is_scored_against_its_scrim_over_every_grey() {
     assert_eq!(
         scored(&[no_panel, scrim("\"$value\": \"#00000099\"")]).await,
         [
-            "eyebrow: contrast 2.4:1 < 4.5",
-            "lead: contrast 2.4:1 < 4.5",
-            "button: contrast 2.4:1 < 4.5",
+            "eyebrow: contrast 2.1:1 < 4.5",
+            "lead: contrast 2.1:1 < 4.5",
+            "button: contrast 2.1:1 < 4.5",
         ],
         "an 0.6 scrim fails dim text over a bright poster; the h1 still passes"
     );
     let grey = scored(&[
         no_panel,
         scrim("\"$value\": \"#00000000\""),
-        ("tokens/dark.tokens.json", "#a6a8ab", "#767676"),
+        ("tokens/dark.tokens.json", "#9aa0ab", "#767676"),
     ])
     .await;
     assert!(
@@ -233,8 +233,8 @@ async fn siblings_pulled_together_still_overlap() {
     let spec = edited(&[
         (
             "components/stats.yaml",
-            "    text: cloud dependency\n",
-            "    text: cloud dependency\n    props:\n      margin: '{space-neg}'\n",
+            "    text: to low orbit\n",
+            "    text: to low orbit\n    props:\n      margin: '{space-neg}'\n",
         ),
         (
             "tokens/dark.tokens.json",
@@ -258,7 +258,7 @@ async fn the_page_surface_is_behind_every_component() {
         },
         "desktop",
     );
-    let with = seatropy();
+    let with = spacex();
     assert_eq!(
         lines(&tree(&browser, &with, &ghost).await),
         Vec::<String>::new()
@@ -266,7 +266,7 @@ async fn the_page_surface_is_behind_every_component() {
     let without = edited(&[("spec.yaml", "page: page\n", "")]);
     assert_eq!(
         lines(&tree(&browser, &without, &ghost).await),
-        ["button: contrast 2.3:1 < 4.5"],
+        ["button: contrast 2.6:1 < 4.5"],
         "without a page surface the ghost button's dim ink sits on white"
     );
     browser.close().await;

@@ -3,42 +3,42 @@ props:
   gap: '{space.10}'
   track: '{track.half}'
 children:
-- id: nightsailor
+- id: falcon
   component: tier
   variant: standard
   children:
   - component: split
     children:
     - component: item_title
-      text: NightSailor
+      text: Falcon
     - component: stack
       children:
       - component: price
-        text: €8,990
+        text: €8.4M
       - component: stat_label
-        text: excl. VAT
+        text: excl. range fees
   - component: body
-    text: Stay at the helm. See everything.
+    text: Keep a flight director on console through every phase of ascent.
   - component: stack
     props:
       gap: '{space.2}'
     children:
     - component: body
-      text: · On-device fusion — 3 cameras + forward radar
+      text: · Flight computer fuses inertial, GPS and terrain radar on board
     - component: body
-      text: · Sees through fog, rain, and darkness
+      text: · Holds trajectory through wind shear, a cloud deck, and night launches
     - component: body
-      text: · Flags small, low-lying obstacles most systems miss
+      text: · Surfaces small rideshare payloads most manifests overlook
     - component: body
-      text: · Real-time collision warnings, in any condition
+      text: · Sends a real-time anomaly flag the instant telemetry drifts
   - component: actions
     children:
-    - id: nightsailor-cta
+    - id: falcon-cta
       component: button
       variant: secondary
-      text: Get early access
+      text: Book a launch
       props:
-        href: mailto:hello@seatropy.com
+        href: mailto:launch@example.com
 - id: autonomous
   component: tier
   variant: highlighted
@@ -50,26 +50,26 @@ children:
     - component: stack
       children:
       - component: price
-        text: €11,990
+        text: €11.2M
       - component: stat_label
-        text: excl. VAT
+        text: excl. range fees
   - component: body
-    text: Let it take the wheel.
+    text: Hand the ascent to the flight computer.
   - component: stack
     props:
       gap: '{space.2}'
     children:
     - component: body
-      text: · Everything in NightSailor
+      text: · Everything in Falcon
     - component: body
-      text: · Self-driving tier — holds course, avoids traffic, reacts on its own
+      text: · Autonomous tier — re-plans trajectory and clears anomalies unassisted
     - component: body
-      text: · Docking assistance with a live 3D spatial view
+      text: · Models the closing rendezvous distance in three dimensions
   - component: actions
     children:
     - id: autonomous-cta
       component: button
       variant: primary
-      text: Get early access
+      text: Book a launch
       props:
-        href: mailto:hello@seatropy.com
+        href: mailto:launch@example.com

@@ -12,12 +12,12 @@ use renderwright_spec::{
 const POSTER_PREFIX: &str = "data:image/webp;base64,";
 const POSTER_MAX_CHARS: usize = 150_000;
 
-fn seatropy() -> PathBuf {
-    Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/seatropy")
+fn spacex() -> PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/spacex")
 }
 
 fn spec() -> Spec {
-    load(&seatropy()).unwrap_or_else(|e| panic!("{e}"))
+    load(&spacex()).unwrap_or_else(|e| panic!("{e}"))
 }
 
 fn files(dir: &Path) -> BTreeMap<PathBuf, Vec<u8>> {
@@ -94,16 +94,16 @@ fn webp_size(b: &[u8]) -> (u32, u32) {
 }
 
 #[test]
-fn seatropy_is_valid() {
-    assert_eq!(validate(&read(&seatropy()).unwrap()), vec![]);
+fn spacex_is_valid() {
+    assert_eq!(validate(&read(&spacex()).unwrap()), vec![]);
 }
 
 #[test]
-fn seatropy_round_trips_byte_for_byte() {
+fn spacex_round_trips_byte_for_byte() {
     let spec = spec();
     let out = tempfile::tempdir().unwrap();
     save(&spec, out.path()).unwrap();
-    let (before, after) = (files(&seatropy()), files(out.path()));
+    let (before, after) = (files(&spacex()), files(out.path()));
     assert_eq!(
         before.keys().collect::<Vec<_>>(),
         after.keys().collect::<Vec<_>>()
@@ -112,19 +112,19 @@ fn seatropy_round_trips_byte_for_byte() {
         assert!(
             bytes == &after[path],
             "{} changed on save",
-            seatropy().join(path).display()
+            spacex().join(path).display()
         );
     }
     assert_eq!(load(out.path()).unwrap(), spec);
 }
 
 #[test]
-fn brand_colours_come_from_the_site() {
+fn brand_colours_match_the_spec() {
     let spec = spec();
     assert_eq!(spec.themes.keys().collect::<Vec<_>>(), ["dark"]);
-    assert_eq!(color(&spec, "color.bg"), "#050506");
-    assert_eq!(color(&spec, "color.ink"), "#f4f4f2");
-    assert_eq!(color(&spec, "color.accent"), "#34e7b8");
+    assert_eq!(color(&spec, "color.bg"), "#050507");
+    assert_eq!(color(&spec, "color.ink"), "#f5f6f8");
+    assert_eq!(color(&spec, "color.accent"), "#ff5a2d");
 }
 
 #[test]

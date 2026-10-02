@@ -1,0 +1,52 @@
+primitive: stack
+props:
+  gap: '{space.12}'
+children:
+- component: columns
+  props:
+    track: '{track.half}'
+  children:
+  - component: copy
+    children:
+    - component: eyebrow
+      text: 02 — Flight software
+    - component: title
+      text: One stack watches the whole mission, not just the burn.
+    - component: lead
+      text: An engine dropout used to mean an abort. SpaceX's flight computer re-plans the trajectory in flight, holds the booster on a path that still reaches orbit, and keeps going instead of calling the mission off.
+- component: columns
+  props:
+    track: '{track.half}'
+  children:
+  - component: card
+    children:
+    - component: meta
+      text: 01 — Weather holds
+    - component: item_title
+      text: Launches through margins that scrub other pads
+    - component: body
+      text: A single weather sensor forces a scrub at the first gust. SpaceX cross-checks upper-air radar against on-board accelerometers, so the stack can ride out wind shear and a late cloud deck that would hold a less redundant vehicle on the pad.
+  - component: card
+    children:
+    - component: meta
+      text: 02 — Rideshare manifests
+    - component: item_title
+      text: Finds room for the payload nobody else will fly
+    - component: body
+      text: Cubesats, deployable tethers, secondary science packages — the odd-shaped, low-priority cargo most manifests push to the bottom of the stack. SpaceX slots them in without touching the primary payload's schedule.
+  - component: card
+    children:
+    - component: meta
+      text: 03 — Autonomous tier
+    - component: item_title
+      text: Flies itself when the plan changes
+    - component: body
+      text: Switch on the autonomous tier and the stack re-plans its own ascent corridor, works around a late hold, and corrects for an off-nominal engine reading without a call to the range — a genuine self-flying mode, not a longer checklist.
+  - component: card
+    children:
+    - component: meta
+      text: 04 — Rendezvous
+    - component: item_title
+      text: A live model of the closing distance
+    - component: body
+      text: The upper stage, the target vehicle, and the shrinking gap between them, modelled in three dimensions as the burn happens — so the final approach is flown from data, not a guess.

@@ -6,23 +6,23 @@ Text is counted with tiktoken-rs `o200k_base`, an offline proxy: it is not the t
 
 ## Questions
 
-Each question is answered by a function that reads only the outline text of the export calls it makes, on seatropy with the primary buttons' ink set to `{color.line}` and a focused email field added to the footer. Its cost is every call it makes, including the L0 `depth=2` call that tells it the ids of the page's parts; it uses no id it has not read. PNG/q and SVG/q compare that cost with the PNG and the SVG of the cell.
+Each question is answered by a function that reads only the outline text of the export calls it makes, on spacex with the primary buttons' ink set to `{color.line}` and a focused email field added to the footer. Its cost is every call it makes, including the L0 `depth=2` call that tells it the ids of the page's parts; it uses no id it has not read. PNG/q and SVG/q compare that cost with the PNG and the SVG of the cell.
 
 | question | cell | calls | tokens | PNG/q | SVG/q | answer |
 |---|---|---|---:|---:|---:|---|
-| Which buttons fail contrast? | screens/home/desktop/dark | L0 issues_only (87) | 87 | 77.7x | 61.5x | `button#header-cta: contrast 3.9:1 < 4.5`<br>`button#hero-cta: contrast 3.9:1 < 4.5`<br>`button#autonomous-cta: contrast 3.9:1 < 4.5`<br>`button#footer-cta: contrast 3.9:1 < 4.5` |
-| Which token colours the primary buttons' text? | screens/home/desktop/dark | L0 depth=2 (233)<br>L1 node=header (220) | 453 | 14.9x | 11.8x | `{color.line}` |
-| What state is the email field in, and what does it hold? | screens/home/mobile/dark | L1 match=input (59) | 59 | 64.1x | 89.9x | `focus Some("skipper@example.com")` |
-| What sits under the hero heading? | screens/home/desktop/dark | L0 depth=2 (233)<br>L0 node=home (137) | 370 | 18.3x | 14.5x | `lead "Three cameras and a radar unit, fused on board into a live map of everything around your hull."`<br>`actions`<br>`button#hero-cta "Get early access"`<br>`button "See the hardware"` |
-| Which sections does the page have, in order? | screens/home/mobile/dark | L0 depth=2 (232) | 232 | 16.3x | 22.9x | `header#header`<br>`hero_media#home`<br>`stats#stats`<br>`hardware#product`<br>`beyond_cameras#capabilities`<br>`pricing#pricing`<br>`news#news`<br>`footer#footer` |
-| Which pricing tier is highlighted, and what is its call to action? | screens/home/desktop/dark | L0 depth=2 (233)<br>L1 node=pricing match=card depth=1 (107)<br>L1 node=autonomous (312) | 652 | 10.4x | 8.2x | `item_title "Autonomous"`<br>`button#autonomous-cta variant=primary "Get early access"` |
-| How does the header nav lay out on mobile? | screens/home/mobile/dark | L0 depth=2 (232)<br>L1 node=nav (68) | 300 | 12.6x | 17.7x | `flex=row wrap align=center` |
+| Which buttons fail contrast? | screens/home/desktop/dark | L0 issues_only (87) | 87 | 78.0x | 62.6x | `button#header-cta: contrast 2.0:1 < 4.5`<br>`button#hero-cta: contrast 2.0:1 < 4.5`<br>`button#autonomous-cta: contrast 2.0:1 < 4.5`<br>`button#footer-cta: contrast 2.0:1 < 4.5` |
+| Which token colours the primary buttons' text? | screens/home/desktop/dark | L0 depth=2 (224)<br>L1 node=header (219) | 443 | 15.3x | 12.3x | `{color.line}` |
+| What state is the email field in, and what does it hold? | screens/home/mobile/dark | L1 match=input (58) | 58 | 70.4x | 93.1x | `focus Some("hello@example.com")` |
+| What sits under the hero heading? | screens/home/desktop/dark | L0 depth=2 (224)<br>L0 node=home (132) | 356 | 19.1x | 15.3x | `lead "Nine engines, a landing stage, and a guidance computer that tracks the whole flight from liftoff to touchdown."`<br>`actions`<br>`button#hero-cta "Book a launch"`<br>`button "Explore the hardware"` |
+| Which sections does the page have, in order? | screens/home/mobile/dark | L0 depth=2 (223) | 223 | 18.3x | 24.2x | `header#header`<br>`hero_media#home`<br>`stats#stats`<br>`hardware#product`<br>`beyond_cameras#capabilities`<br>`pricing#pricing`<br>`news#news`<br>`footer#footer` |
+| Which pricing tier is highlighted, and what is its call to action? | screens/home/desktop/dark | L0 depth=2 (224)<br>L1 node=pricing match=card depth=1 (105)<br>L1 node=autonomous (310) | 639 | 10.6x | 8.5x | `item_title "Autonomous"`<br>`button#autonomous-cta variant=primary "Book a launch"` |
+| How does the header nav lay out on mobile? | screens/home/mobile/dark | L0 depth=2 (223)<br>L1 node=nav (68) | 291 | 14.0x | 18.5x | `flex=row wrap align=center` |
 
 ## Whole page
 
-Each row is one seatropy screen at one breakpoint, dark theme, exported whole: the cost of reading the entire page at once. Copy is the page's text alone, one line per node, the floor for any representation that carries the words, so no whole-page text export can beat PNG/copy here.
+Each row is one spacex screen at one breakpoint, dark theme, exported whole: the cost of reading the entire page at once. Copy is the page's text alone, one line per node, the floor for any representation that carries the words, so no whole-page text export can beat PNG/copy here.
 
 | cell | PNG size | PNG | SVG | copy | L0 | L1 | PNG/copy | PNG/L0 | PNG/L1 | SVG/L0 | SVG/L1 |
 |---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| screens/home/desktop/dark | 1280×3959 | 6757 | 5314 | 989 | 1570 | 2454 | 6.8x | 4.3x | 2.8x | 3.4x | 2.2x |
-| screens/home/mobile/dark | 390×7212 | 3751 | 5267 | 989 | 1569 | 2432 | 3.8x | 2.4x | 1.5x | 3.4x | 2.2x |
+| screens/home/desktop/dark | 1280×3971 | 6778 | 5409 | 1084 | 1661 | 2545 | 6.3x | 4.1x | 2.7x | 3.3x | 2.1x |
+| screens/home/mobile/dark | 390×7793 | 4053 | 5362 | 1084 | 1660 | 2523 | 3.7x | 2.4x | 1.6x | 3.2x | 2.1x |
