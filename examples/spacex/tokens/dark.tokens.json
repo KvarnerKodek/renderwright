@@ -18,7 +18,7 @@
       "$description": "Interactive and highlighted elements"
     },
     "on-accent": {
-      "$value": "#06212a"
+      "$value": "{color.bg}"
     },
     "line": {
       "$value": "#5c6065",
@@ -36,7 +36,7 @@
       "$description": "Behind copy laid over the hero poster"
     },
     "shade": {
-      "$value": "#00000099",
+      "$value": "#00000059",
       "$description": "Darkens the hero poster"
     }
   },
@@ -45,21 +45,12 @@
     "sans": {
       "$value": [
         "Inter",
-        "ui-sans-serif",
-        "system-ui",
-        "-apple-system",
-        "BlinkMacSystemFont",
-        "Segoe UI",
         "sans-serif"
       ]
     },
     "mono": {
       "$value": [
-        "ui-monospace",
-        "SFMono-Regular",
-        "SF Mono",
-        "Menlo",
-        "Consolas",
+        "JetBrains Mono",
         "monospace"
       ]
     }
