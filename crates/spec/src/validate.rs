@@ -103,8 +103,17 @@ const TYPOGRAPHY: &[Field] = &[
     ("lineHeight", Some(TokenType::Number), true),
 ];
 
+static CALLS: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+
+/// How many times [`validate`] has run in this process; callers cache its result and use
+/// this to assert they didn't run it again for nothing.
+pub fn validate_calls() -> u64 {
+    CALLS.load(std::sync::atomic::Ordering::Relaxed)
+}
+
 /// Semantic checks over a structurally sound spec; empty when the spec is valid.
 pub fn validate(spec: &Spec) -> Vec<Diagnostic> {
+    CALLS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
     let mut v = Validator {
         spec,
         out: Vec::new(),

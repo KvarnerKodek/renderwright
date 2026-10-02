@@ -685,6 +685,40 @@ async fn matrix_lists_every_cell_as_render_parameters() {
 }
 
 #[tokio::test]
+async fn an_unchanged_spec_is_validated_once() {
+    let (_root, app) = server(Some(chrome()));
+    let id = load(&app, "minimal").await;
+    let before = renderwright_spec::validate_calls();
+
+    get(&app, &format!("/v1/specs/{id}/render?{HOME}&format=html")).await;
+    let after_first = renderwright_spec::validate_calls();
+    assert_eq!(after_first - before, 1, "the first render must validate");
+
+    get(&app, &format!("/v1/specs/{id}/export?{HOME}")).await;
+    let after_second = renderwright_spec::validate_calls();
+    assert_eq!(
+        after_second, after_first,
+        "an unchanged spec must not be validated again"
+    );
+
+    let variant = "/screens/home/body/0/children/1/variant";
+    patch(
+        &app,
+        &id,
+        json!([{"op": "replace", "path": variant, "value": "secondary"}]),
+    )
+    .await;
+
+    get(&app, &format!("/v1/specs/{id}/render?{HOME}&format=html")).await;
+    let after_edit = renderwright_spec::validate_calls();
+    assert_eq!(
+        after_edit - after_second,
+        1,
+        "an edited spec must be validated again, exactly once"
+    );
+}
+
+#[tokio::test]
 async fn render_and_export_every_level_and_a_crop() {
     let (_root, app) = server(Some(chrome()));
     let id = load(&app, "minimal").await;

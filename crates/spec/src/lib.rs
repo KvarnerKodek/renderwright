@@ -15,4 +15,4 @@ pub use model::{
     Breakpoint, Component, Manifest, Node, PRIMITIVES, Props, Scalar, Screen, Spec, VOID_PRIMITIVES,
 };
 pub use tokens::{Deprecated, ResolvedToken, Token, TokenGroup, TokenNode, TokenType, token_ref};
-pub use validate::{CONTENT_PROPS, COUNT_PROPS, DESIGN_PROPS, LAYOUT_PROPS, validate};
+pub use validate::{CONTENT_PROPS, COUNT_PROPS, DESIGN_PROPS, LAYOUT_PROPS, validate, validate_calls};
