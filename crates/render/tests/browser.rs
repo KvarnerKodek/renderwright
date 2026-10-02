@@ -36,12 +36,7 @@ fn size(png: &[u8]) -> (u32, u32) {
 }
 
 fn blocked(shot: &Shot) -> Vec<&str> {
-    let mut urls: Vec<_> = shot
-        .requests
-        .iter()
-        .filter(|r| !r.served)
-        .map(|r| r.url.as_str())
-        .collect();
+    let mut urls: Vec<_> = shot.requests.iter().map(|r| r.url.as_str()).collect();
     urls.sort();
     urls
 }
@@ -157,9 +152,10 @@ async fn fonts_are_served_locally_and_the_network_is_blocked() {
 
     // The document and the vendored fonts are written straight into the page, so neither makes
     // a request at all; only remote resources reach the network, and those are blocked.
-    assert!(
-        sans.requests.iter().all(|r| !r.served),
-        "nothing is served over the network any more"
+    assert_eq!(
+        sans.requests.len(),
+        1,
+        "only the remote image reaches the network"
     );
     assert!(
         sans.png != mono.png,

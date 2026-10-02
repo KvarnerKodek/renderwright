@@ -24,13 +24,11 @@ use crate::matrix::Cell;
 /// The longest one screen may take to render after a spec change, on the machine in PERFORMANCE.md.
 pub const RENDER_BUDGET: Duration = Duration::from_secs(3);
 
-/// Where the rendered document lives; nothing under it touches the network.
-pub const ORIGIN: &str = "http://renderwright.invalid";
-
-/// Where the vendored fonts are served, by the page and by the API alike.
+/// Where the vendored fonts are served for the public HTML export; the browser's own render
+/// inlines them as data URIs instead, so it never makes that request.
 pub const FONTS_PATH: &str = "/v1/fonts/";
 
-/// The vendored fonts, served under FONTS_PATH.
+/// The vendored fonts, served under FONTS_PATH for the public HTML export.
 pub const FONTS: &[(&str, &[u8])] = &[
     ("Inter.woff2", include_bytes!("../fonts/Inter.woff2")),
     (
@@ -61,6 +59,10 @@ static INLINE_PAGE_CSS: LazyLock<String> = LazyLock::new(|| {
         data_uri(FONTS[1].1),
     )
 });
+
+/// How many idle pages a process keeps pooled; any more are closed on checkin rather than kept
+/// open (and listening for Fetch events) for a server's whole lifetime.
+const MAX_IDLE_PAGES: usize = 2;
 
 const ARGS: &[&str] = &[
     "--force-device-scale-factor=1",
@@ -103,11 +105,11 @@ impl BrowserError {
     }
 }
 
-/// One request the page made, and whether it was served locally or blocked.
+/// One request the page made; every request is blocked, since the document and the vendored
+/// fonts are written straight into the page and nothing else should reach the network.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Request {
     pub url: String,
-    pub served: bool,
 }
 
 #[derive(Debug, Clone)]
@@ -478,10 +480,25 @@ impl Browser {
         })
     }
 
-    /// Returns a page to the pool for the next render, or closes it after a browser error.
+    /// Returns a page to the pool for the next render, closes it after a browser error, or
+    /// closes it anyway once its process already has `MAX_IDLE_PAGES` idle, so a server taking
+    /// many concurrent requests does not accumulate tabs (and each one's Fetch listener) forever.
     async fn checkin(&self, pooled: Pooled, error: Option<&BrowserError>) {
+        let over_limit = || {
+            self.pages
+                .lock()
+                .unwrap()
+                .iter()
+                .filter(|p| Arc::ptr_eq(&p.process, &pooled.process))
+                .count()
+                >= MAX_IDLE_PAGES
+        };
         match error {
             Some(BrowserError::Cdp(_)) => {
+                let _ = pooled.page.clone().close().await;
+                pooled.process.pages.fetch_sub(1, Ordering::Relaxed);
+            }
+            _ if over_limit() => {
                 let _ = pooled.page.clone().close().await;
                 pooled.process.pages.fetch_sub(1, Ordering::Relaxed);
             }
@@ -589,7 +606,6 @@ async fn block(
     while let Some(event) = paused.next().await {
         requests.lock().unwrap().push(Request {
             url: event.request.url.clone(),
-            served: false,
         });
         // A request the page dropped meanwhile cannot be answered; the rest still can.
         let _ = page

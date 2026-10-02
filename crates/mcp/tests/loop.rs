@@ -123,6 +123,8 @@ struct Reply {
     error: bool,
     text: String,
     images: usize,
+    /// Each content block's kind, in the order the tool returned them.
+    kinds: Vec<&'static str>,
 }
 
 async fn call(client: &Client, tool: &'static str, args: Value) -> Reply {
@@ -137,13 +139,18 @@ async fn call(client: &Client, tool: &'static str, args: Value) -> Reply {
         error: result.is_error == Some(true),
         text: String::new(),
         images: 0,
+        kinds: Vec::new(),
     };
     for block in result.content {
         match block {
-            ContentBlock::Text(t) => reply.text.push_str(&t.text),
+            ContentBlock::Text(t) => {
+                reply.text.push_str(&t.text);
+                reply.kinds.push("text");
+            }
             ContentBlock::Image(i) => {
                 assert_eq!(i.mime_type, "image/png");
                 reply.images += 1;
+                reply.kinds.push("image");
             }
             other => panic!("unexpected content {other:?}"),
         }
@@ -287,6 +294,12 @@ async fn an_agent_fixes_a_contrast_issue_over_mcp_alone() {
     render["format"] = json!("html");
     let html = ok(&client, "render", render).await;
     assert!(html.text.contains("data-rw"), "{}", html.text);
+
+    let mut snapshot = cell.clone();
+    snapshot["id"] = json!(id);
+    let snapshot = ok(&client, "snapshot", snapshot).await;
+    assert_eq!(snapshot.kinds, ["image", "text"], "{:?}", snapshot.kinds);
+    assert!(!snapshot.text.is_empty(), "{}", snapshot.text);
 
     let broken = export(&client, &id, &cell).await;
     let issue = broken

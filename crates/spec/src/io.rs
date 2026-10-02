@@ -1,6 +1,7 @@
 use std::any::Any;
 use std::collections::{HashMap, HashSet};
 use std::fs;
+use std::os::unix::fs::MetadataExt;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Mutex, OnceLock};
@@ -235,6 +236,8 @@ const MAX_CACHE_FILES: usize = 4096;
 struct CacheEntry {
     mtime: SystemTime,
     len: u64,
+    ino: u64,
+    ctime: i64,
     checked: SystemTime,
     text: String,
     value: Box<dyn Any + Send + Sync>,
@@ -282,8 +285,10 @@ pub fn parses_of(path: &Path) -> u64 {
 }
 
 /// Reads and parses `path` through `parse`, reusing a cached, already-parsed value of type
-/// `T` when the file's mtime and length have not changed since the last call in this process,
-/// or, while the mtime is too recent to trust, when its text has not changed.
+/// `T` when the file's mtime, length, inode and ctime have not changed since the last call in
+/// this process, or, while the mtime is too recent to trust, when its text has not changed.
+/// Inode and ctime catch a file replaced in place (e.g. `cp -p`) with the same mtime and length
+/// as the one cached, which would otherwise serve the old file's stale parse.
 fn cached<T, F>(path: &Path, parse: F) -> Result<T, Error>
 where
     T: Clone + Send + Sync + 'static,
@@ -298,12 +303,16 @@ where
     let metadata = fs::metadata(path).map_err(io)?;
     let mtime = metadata.modified().map_err(io)?;
     let len = metadata.len();
+    let ino = metadata.ino();
+    let ctime = metadata.ctime();
 
     {
         let mut cache = cache().lock().unwrap();
         if let Some(entry) = cache.get_mut(&canonical)
             && entry.mtime == mtime
             && entry.len == len
+            && entry.ino == ino
+            && entry.ctime == ctime
             && mtime + RACY <= entry.checked
         {
             entry.used = tick();
@@ -329,6 +338,8 @@ where
         CacheEntry {
             mtime,
             len,
+            ino,
+            ctime,
             checked,
             text,
             value: Box::new(value.clone()),
