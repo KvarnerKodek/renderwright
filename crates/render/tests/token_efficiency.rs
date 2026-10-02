@@ -333,10 +333,10 @@ const QUESTIONS: &[Question] = &[
                 .collect()
         },
         expected: &[
-            "button#header-cta: contrast 3.9:1 < 4.5",
-            "button#hero-cta: contrast 3.9:1 < 4.5",
-            "button#autonomous-cta: contrast 3.9:1 < 4.5",
-            "button#footer-cta: contrast 3.9:1 < 4.5",
+            "button#header-cta: contrast 2.1:1 < 4.5",
+            "button#hero-cta: contrast 2.1:1 < 4.5",
+            "button#autonomous-cta: contrast 2.1:1 < 4.5",
+            "button#footer-cta: contrast 2.1:1 < 4.5",
         ],
     },
     Question {
@@ -396,10 +396,10 @@ const QUESTIONS: &[Question] = &[
                 .collect()
         },
         expected: &[
-            "lead \"Three cameras and a radar unit, fused on board into a live map of everything around your hull.\"",
+            "lead \"A nine-engine stage and a landing system, fused on board into a live map of everything around the vehicle.\"",
             "actions",
-            "button#hero-cta \"Get early access\"",
-            "button \"See the hardware\"",
+            "button#hero-cta \"Book a launch\"",
+            "button \"See the vehicle\"",
         ],
     },
     Question {
@@ -457,7 +457,7 @@ const QUESTIONS: &[Question] = &[
         },
         expected: &[
             "item_title \"Autonomous\"",
-            "button#autonomous-cta variant=primary \"Get early access\"",
+            "button#autonomous-cta variant=primary \"Book a launch\"",
         ],
     },
     Question {
@@ -479,12 +479,12 @@ const QUESTIONS: &[Question] = &[
     },
 ];
 
-/// examples/seatropy with the primary buttons' ink set to a border colour and a focused email
+/// examples/spacex with the primary buttons' ink set to a border colour and a focused email
 /// field in the footer.
 fn scenario() -> Spec {
     let dir = tempfile::tempdir().unwrap();
     save(
-        &read(&manifest("../../examples/seatropy")).unwrap(),
+        &read(&manifest("../../examples/spacex")).unwrap(),
         dir.path(),
     )
     .unwrap();
@@ -507,8 +507,8 @@ fn scenario() -> Spec {
     .unwrap();
     edit(
         "components/cta.yaml",
-        "  - component: button\n    variant: secondary\n    text: Contact us\n",
-        "  - id: email\n    component: email\n    state: focus\n    text: skipper@example.com\n    props:\n      type: email\n      label: Email\n  - component: button\n    variant: secondary\n    text: Contact us\n",
+        "  - component: button\n    variant: secondary\n    text: Talk to manifest\n    props:\n      href: mailto:manifest@spacex-example.com\n",
+        "  - id: email\n    component: email\n    state: focus\n    text: skipper@example.com\n    props:\n      type: email\n      label: Email\n  - component: button\n    variant: secondary\n    text: Talk to manifest\n    props:\n      href: mailto:manifest@spacex-example.com\n",
     );
     load(dir.path()).unwrap_or_else(|e| panic!("{e}"))
 }
@@ -525,7 +525,7 @@ before any downscaling a model applies. SVG is the rendered boxes and text as ba
 `<text>` elements, without fills or fonts, so it is a lower bound for an SVG of the page.\n\n\
 ## Questions\n\n\
 Each question is answered by a function that reads only the outline text of the export calls it \
-makes, on seatropy with the primary buttons' ink set to `{{color.line}}` and a focused email field \
+makes, on spacex with the primary buttons' ink set to `{{color.line}}` and a focused email field \
 added to the footer. Its cost is every call it makes, including the L0 `depth=2` call that tells it \
 the ids of the page's parts; it uses no id it has not read. PNG/q and SVG/q compare that cost with \
 the PNG and the SVG of the cell.\n\n\
@@ -533,7 +533,7 @@ the PNG and the SVG of the cell.\n\n\
 |---|---|---|---:|---:|---:|---|\n\
 {questions}\n\
 ## Whole page\n\n\
-Each row is one seatropy screen at one breakpoint, dark theme, exported whole: the cost of reading \
+Each row is one spacex screen at one breakpoint, dark theme, exported whole: the cost of reading \
 the entire page at once. Copy is the page's text alone, one line per node, the floor for any \
 representation that carries the words, so no whole-page text export can beat PNG/copy here.\n\n\
 | cell | PNG size | PNG | SVG | copy | L0 | L1 | PNG/copy | PNG/L0 | PNG/L1 | SVG/L0 | SVG/L1 |\n\
@@ -552,7 +552,7 @@ fn cells(values: &[String]) -> String {
 
 #[tokio::test(flavor = "multi_thread")]
 async fn the_committed_table_matches_a_fresh_run_and_every_question_is_answered() {
-    let spec = load(&manifest("../../examples/seatropy")).unwrap_or_else(|e| panic!("{e}"));
+    let spec = load(&manifest("../../examples/spacex")).unwrap_or_else(|e| panic!("{e}"));
     let browser = browser().await;
     let ratio = |a: usize, b: usize| a as f64 / b as f64;
     let mut rows = String::new();
