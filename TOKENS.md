@@ -12,11 +12,11 @@ Each question is answered by a function that reads only the outline text of the 
 |---|---|---|---:|---:|---:|---|
 | Which buttons fail contrast? | screens/home/desktop/dark | L0 issues_only (87) | 87 | 77.3x | 62.1x | `button#header-cta: contrast 2.1:1 < 4.5`<br>`button#hero-cta: contrast 2.1:1 < 4.5`<br>`button#autonomous-cta: contrast 2.1:1 < 4.5`<br>`button#footer-cta: contrast 2.1:1 < 4.5` |
 | Which token colours the primary buttons' text? | screens/home/desktop/dark | L0 depth=2 (230)<br>L1 node=header (219) | 449 | 15.0x | 12.0x | `{color.line}` |
-| What state is the email field in, and what does it hold? | screens/home/mobile/dark | L1 match=input (59) | 59 | 65.1x | 90.8x | `focus Some("skipper@example.com")` |
+| What state is the email field in, and what does it hold? | screens/home/mobile/dark | L1 match=input (59) | 59 | 65.0x | 90.8x | `focus Some("skipper@example.com")` |
 | What sits under the hero heading? | screens/home/desktop/dark | L0 depth=2 (230)<br>L0 node=home (137) | 367 | 18.3x | 14.7x | `lead "A nine-engine stage and a landing system, fused on board into a live map of everything around the vehicle."`<br>`actions`<br>`button#hero-cta "Book a launch"`<br>`button "See the vehicle"` |
-| Which sections does the page have, in order? | screens/home/mobile/dark | L0 depth=2 (240) | 240 | 16.0x | 22.3x | `header#header`<br>`hero_media#home`<br>`stats#stats`<br>`hardware#product`<br>`beyond_cameras#capabilities`<br>`pricing#pricing`<br>`news#news`<br>`footer#footer` |
+| Which sections does the page have, in order? | screens/home/mobile/dark | L0 depth=2 (229) | 229 | 16.8x | 23.4x | `header#header`<br>`hero_media#home`<br>`stats#stats`<br>`hardware#product`<br>`beyond_cameras#capabilities`<br>`pricing#pricing`<br>`news#news`<br>`footer#footer` |
 | Which pricing tier is highlighted, and what is its call to action? | screens/home/desktop/dark | L0 depth=2 (230)<br>L1 node=pricing match=card depth=1 (105)<br>L1 node=autonomous (313) | 648 | 10.4x | 8.3x | `item_title "Autonomous"`<br>`button#autonomous-cta variant=primary "Book a launch"` |
-| How does the header nav lay out on mobile? | screens/home/mobile/dark | L0 depth=2 (240)<br>L1 node=nav (68) | 308 | 12.5x | 17.4x | `flex=row wrap align=center` |
+| How does the header nav lay out on mobile? | screens/home/mobile/dark | L0 depth=2 (229)<br>L1 node=nav (68) | 297 | 12.9x | 18.0x | `flex=row wrap align=center` |
 
 ## Whole page
 
@@ -24,5 +24,5 @@ Each row is one spacex screen at one breakpoint, dark theme, exported whole: the
 
 | cell | PNG size | PNG | SVG | copy | L0 | L1 | PNG/copy | PNG/L0 | PNG/L1 | SVG/L0 | SVG/L1 |
 |---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| screens/home/desktop/dark | 1280×3938 | 6721 | 5368 | 1043 | 1620 | 2504 | 6.4x | 4.1x | 2.7x | 3.3x | 2.1x |
-| screens/home/mobile/dark | 390×7321 | 3807 | 5319 | 1043 | 1632 | 2495 | 3.7x | 2.3x | 1.5x | 3.3x | 2.1x |
+| screens/home/desktop/dark | 1280×3938 | 6721 | 5367 | 1042 | 1619 | 2503 | 6.5x | 4.2x | 2.7x | 3.3x | 2.1x |
+| screens/home/mobile/dark | 390×7315 | 3804 | 5318 | 1042 | 1618 | 2481 | 3.7x | 2.4x | 1.5x | 3.3x | 2.1x |
