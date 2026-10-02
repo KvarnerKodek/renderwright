@@ -85,7 +85,8 @@ pub struct Breakpoint {
 }
 
 pub const PRIMITIVES: &[&str] = &[
-    "stack", "grid", "text", "heading", "button", "link", "input", "card", "media", "nav", "badge",
+    "stack", "grid", "text", "heading", "button", "link", "input", "card", "media", "nav",
+    "badge", "icon",
 ];
 
 /// Primitives that hold no children.

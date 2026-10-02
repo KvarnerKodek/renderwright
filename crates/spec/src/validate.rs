@@ -20,6 +20,7 @@ pub const DESIGN_PROPS: &[(&str, TokenType)] = &[
     ("gap", TokenType::Dimension),
     ("radius", TokenType::Dimension),
     ("typography", TokenType::Typography),
+    ("fluid", TokenType::Typography),
     ("shadow", TokenType::Shadow),
     ("border", TokenType::Border),
     ("opacity", TokenType::Number),
@@ -436,6 +437,12 @@ impl Validator<'_> {
                 Scalar::Str(s) => token_ref(s),
                 _ => None,
             };
+            if key == "container" {
+                if !matches!(value, Scalar::Bool(_)) {
+                    self.push(file, at, expected("a boolean", literal(value)));
+                }
+                continue;
+            }
             if let Some((_, words)) = LAYOUT_PROPS.iter().find(|(k, _)| k == key) {
                 if !matches!(value, Scalar::Str(s) if words.contains(&s.as_str())) {
                     let names: Vec<_> = words.iter().map(|w| format!("`{w}`")).collect();

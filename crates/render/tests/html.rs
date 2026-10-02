@@ -107,6 +107,8 @@ const BASE: &[&str] = &[
     "cover",
     "flex-end",
     "var(--rw_scrim)",
+    "1em",
+    "visible",
 ];
 
 /// Values that are not design values: the base stylesheet's, layout keywords and column counts.
@@ -120,6 +122,7 @@ fn structural() -> BTreeSet<String> {
     values.extend((*min..=*max).map(|n| format!("repeat({n},minmax(0,1fr))")));
     values.insert("var()".into());
     values.insert("repeat(auto-fit,minmax(min(var(),100%),1fr))".into());
+    values.insert("clamp(calc(var() * 0.3), calc(var() * 0.3 + 1cqi), var())".into());
     values
 }
 
@@ -135,7 +138,10 @@ fn assert_token_only(doc: &str, theme: &TokenGroup) {
         .collect();
     let defined: BTreeSet<&str> = vars.iter().map(|(name, _)| name.as_str()).collect();
     for (name, _) in &vars {
-        let token = name.strip_suffix("\\.\\$letterSpacing").unwrap_or(name);
+        let token = name
+            .strip_suffix("\\.\\$letterSpacing")
+            .or_else(|| name.strip_suffix("\\.\\$fontSize"))
+            .unwrap_or(name);
         assert!(tokens.contains(token), "{name} is no token");
     }
     assert_eq!(
@@ -172,7 +178,7 @@ fn assert_token_only(doc: &str, theme: &TokenGroup) {
 fn matrix_enumerates_every_component_state_and_screen() {
     let spec = minimal();
     let cells = ids(&spec);
-    assert_eq!(cells.len(), (2 * 2 + 1 + 1) * 2 * 2);
+    assert_eq!(cells.len(), (2 * 2 + 1 + 1 + 1) * 3 * 2);
     assert_eq!(
         cells[..5],
         [
@@ -180,12 +186,13 @@ fn matrix_enumerates_every_component_state_and_screen() {
             "components/button/primary/default/desktop/light",
             "components/button/primary/default/mobile/dark",
             "components/button/primary/default/mobile/light",
-            "components/button/primary/disabled/desktop/dark",
+            "components/button/primary/default/tablet/dark",
         ]
     );
     assert!(cells.contains(&"components/button/secondary/disabled/mobile/light".to_owned()));
     assert!(cells.contains(&"components/card/-/-/desktop/dark".to_owned()));
-    assert_eq!(cells.last().unwrap(), "screens/home/mobile/light");
+    assert!(cells.contains(&"components/icon/-/-/tablet/light".to_owned()));
+    assert_eq!(cells.last().unwrap(), "screens/home/tablet/light");
     let unique: BTreeSet<_> = cells.iter().collect();
     assert_eq!(unique.len(), cells.len());
 }
@@ -194,6 +201,7 @@ fn matrix_enumerates_every_component_state_and_screen() {
 fn matrix_grows_with_the_spec() {
     let base = minimal();
     let before = matrix(&base).len();
+    let (breakpoints, themes) = (base.breakpoints.len(), base.themes.len());
 
     let mut spec = base.clone();
     let button = spec.components.get_mut("button").unwrap();
@@ -202,7 +210,7 @@ fn matrix_grows_with_the_spec() {
         .insert("ghost".into(), props(&[("color", "{color.accent}")]));
     assert_eq!(
         matrix(&spec).len(),
-        before + 2 * 2 * 2,
+        before + 2 * breakpoints * themes,
         "a variant adds states × breakpoints × themes"
     );
     assert!(ids(&spec).contains(&"components/button/ghost/disabled/mobile/dark".to_owned()));
@@ -214,7 +222,7 @@ fn matrix_grows_with_the_spec() {
         .insert("hover".into(), props(&[("background", "{color.ink}")]));
     assert_eq!(
         matrix(&spec).len(),
-        before + 2 * 2 * 2,
+        before + 2 * breakpoints * themes,
         "a state adds variants × breakpoints × themes"
     );
 
@@ -223,29 +231,29 @@ fn matrix_grows_with_the_spec() {
     spec.themes.insert("dim".into(), dark);
     assert_eq!(
         matrix(&spec).len(),
-        before / 2 * 3,
-        "a theme adds a third of the cells"
+        before / themes * (themes + 1),
+        "a theme adds a themes-th of the cells"
     );
     assert!(ids(&spec).contains(&"screens/home/desktop/dim".to_owned()));
 
     let mut spec = base.clone();
     spec.breakpoints.insert(
-        "tablet".into(),
+        "huge".into(),
         Breakpoint {
-            width: 768,
-            height: 1024,
+            width: 1920,
+            height: 1080,
         },
     );
     assert_eq!(
         matrix(&spec).len(),
-        before / 2 * 3,
-        "a breakpoint adds a third of the cells"
+        before / breakpoints * (breakpoints + 1),
+        "a breakpoint adds a breakpoints-th of the cells"
     );
 
     let mut spec = base.clone();
     let home = spec.screens["home"].clone();
     spec.screens.insert("about".into(), home);
-    assert_eq!(matrix(&spec).len(), before + 2 * 2);
+    assert_eq!(matrix(&spec).len(), before + breakpoints * themes);
 }
 
 #[test]
@@ -409,6 +417,7 @@ fn every_token_type_formats_as_css() {
             "600 0.5rem/1.25 \"Inter\",\"Say \\\"hi\\\"\\3c /style\\3e \"",
         ),
         ("--rw-font\\.body\\.\\$letterSpacing", "1px"),
+        ("--rw-font\\.body\\.\\$fontSize", "0.5rem"),
         ("--rw-ease", "cubic-bezier(0.2,0,0.4,1)"),
         ("--rw-fade", "200ms cubic-bezier(0.2,0,0.4,1) 0s"),
         ("--rw-line", "1px dashed #f4f4f2"),
@@ -442,7 +451,11 @@ fn every_design_prop_becomes_css() {
         "[data-rw-component=\"probe\"]{color:var(--rw-base\\.link);background:var(--rw-base\\.link);\
          padding:var(--rw-size\\.s);margin:var(--rw-size\\.s);gap:var(--rw-size\\.s);\
          border-radius:var(--rw-size\\.s);font:var(--rw-font\\.body);\
-         letter-spacing:var(--rw-font\\.body\\.\\$letterSpacing);box-shadow:var(--rw-lift);\
+         letter-spacing:var(--rw-font\\.body\\.\\$letterSpacing);font:var(--rw-font\\.body);\
+         letter-spacing:var(--rw-font\\.body\\.\\$letterSpacing);\
+         font-size:clamp(calc(var(--rw-font\\.body\\.\\$fontSize) * 0.3), \
+         calc(var(--rw-font\\.body\\.\\$fontSize) * 0.3 + 1cqi), var(--rw-font\\.body\\.\\$fontSize));\
+         box-shadow:var(--rw-lift);\
          border:var(--rw-line);opacity:var(--rw-half);\
          grid-template-columns:repeat(auto-fit,minmax(min(var(--rw-size\\.s),100%),1fr));\
          --rw_scrim:var(--rw-base\\.link)}"
@@ -631,9 +644,9 @@ fn unknown_cells_are_errors() {
     let cases = [
         (cell(screen("about"), "desktop", "dark"), "screen", "about"),
         (
-            cell(screen("home"), "tablet", "dark"),
+            cell(screen("home"), "giant", "dark"),
             "breakpoint",
-            "tablet",
+            "giant",
         ),
         (cell(screen("home"), "desktop", "dim"), "theme", "dim"),
         (

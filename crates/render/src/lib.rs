@@ -2,6 +2,7 @@ mod browser;
 mod css;
 mod export;
 mod html;
+mod icons;
 mod matrix;
 
 pub use browser::{
