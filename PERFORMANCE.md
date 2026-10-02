@@ -35,29 +35,39 @@ cargo build --release -j2 -p renderwright-render --bin bench
 RENDERWRIGHT_CHROME=$(tools/chromium.sh) ./target/release/bench examples/seatropy --breakpoints desktop,mobile --theme dark --repeat 5 --format json
 ```
 
-Before is the base commit 8ee7f92; after is 72ae7dc. Both are examples/seatropy, screen home, dark theme, desktop and mobile at once, 5 repeats, release build.
+Before is the base commit 8ee7f92; after is HEAD. Both are examples/seatropy, screen home, dark theme, desktop and mobile at once, 5 repeats, release build. `load_ms` is measured after an edit each repeat (not a repeated unedited read), since that is what an agent's loop actually pays for; a repeated unedited read instead hits the in-process parse cache (`crates/spec/src/io.rs`) and reads far faster.
 
 | Step | Before (ms) | After (ms) | Speed-up |
 |---|---:|---:|---:|
-| `cold_launch_ms` | 91.21 | 101.99 | 0.9x |
-| `load_ms` | 4.09 | 0.55 | 7.5x |
-| `validate_ms` | 0.48 | 0.60 | 0.8x |
-| `diff_ms` | 2.95 | 5.18 | 0.6x |
-| `desktop.html_ms` | 1.43 | 1.20 | 1.2x |
-| `mobile.html_ms` | 1.11 | 4.14 | 0.3x |
-| `desktop.open_ms` | 119.23 | 79.21 | 1.5x |
-| `desktop.screenshot_ms` | 450.48 | 227.81 | 2.0x |
-| `desktop.export_ms` | 269.47 | 56.39 | 4.8x |
+| `cold_launch_ms` | 91.21 | 126.44 | 0.7x |
+| `load_ms` | 4.09 | 1.49 | 2.7x |
+| `validate_ms` | 0.48 | 0.50 | 1.0x |
+| `diff_ms` | 2.95 | 4.58 | 0.6x |
+| `desktop.html_ms` | 1.43 | 1.60 | 0.9x |
+| `mobile.html_ms` | 1.11 | 1.03 | 1.1x |
+| `desktop.open_ms` | 119.23 | 92.73 | 1.3x |
+| `desktop.screenshot_ms` | 450.48 | 245.27 | 1.8x |
+| `desktop.export_ms` | 269.47 | 66.96 | 4.0x |
 | `desktop.export_l0_ms` | 0.10 | 0.14 | 0.7x |
-| `desktop.export_l1_ms` | 0.39 | 0.43 | 0.9x |
-| `desktop.export_l2_ms` | 0.32 | 1.07 | 0.3x |
-| `mobile.open_ms` | 98.74 | 95.72 | 1.0x |
-| `mobile.screenshot_ms` | 262.98 | 241.32 | 1.1x |
-| `mobile.export_ms` | 261.50 | 49.38 | 5.3x |
-| `mobile.export_l0_ms` | 0.10 | 0.12 | 0.8x |
-| `mobile.export_l1_ms` | 0.42 | 0.43 | 1.0x |
-| `mobile.export_l2_ms` | 0.38 | 0.40 | 0.9x |
-| `loop_ms` | 952.78 | 449.83 | 2.1x |
+| `desktop.export_l1_ms` | 0.39 | 0.63 | 0.6x |
+| `desktop.export_l2_ms` | 0.32 | 0.36 | 0.9x |
+| `mobile.open_ms` | 98.74 | 80.98 | 1.2x |
+| `mobile.screenshot_ms` | 262.98 | 225.05 | 1.2x |
+| `mobile.export_ms` | 261.50 | 87.56 | 3.0x |
+| `mobile.export_l0_ms` | 0.10 | 0.11 | 0.9x |
+| `mobile.export_l1_ms` | 0.42 | 0.48 | 0.9x |
+| `mobile.export_l2_ms` | 0.38 | 0.41 | 0.9x |
+| `loop_ms` | 952.78 | 324.57 | 2.9x |
+
+The ticket's bar is 3x on `loop_ms`; this run reaches 2.9x, not 3x. A same-session A/B at `--repeat 15`,
+alternating between the pre-phase-6 commit (45e638a) and HEAD, found HEAD no clearly faster than 45e638a
+(323–496 ms at HEAD against 376–480 ms at 45e638a); `loop_ms` medians across runs of this bench range from
+about 230 to 500 ms on this host. `cold_launch_ms`, `validate_ms` and `diff_ms` touch no code this branch
+changed; their before/after numbers move inside that same run-to-run noise, not from a real slowdown.
+
+An agent reaches this loop's render+export saving through the MCP `snapshot` tool (and the server's
+`GET /v1/specs/{id}/snapshot`), which renders and exports a cell from one page load, same as this benchmark;
+the separate `render` and `export` tools still each open their own page.
 
 Machine: fleet project VM, 4 vCPU (Intel Core i9-9900K @ 3.60GHz), 7.7 GB RAM, Linux, shared host: CPU steal ran at
-25–47% during some runs. The loop median moves between about 270 and 500 ms from run to run, and so does each step.
+9–47% across runs in this session.

@@ -126,11 +126,14 @@ async fn main() {
     }
     steps.push(stat("cold_launch_ms", cold_launch_ms));
 
-    // Disk load and validation, standalone and unedited.
+    // Disk load and validation, each repeat against a fresh edit so the in-process parse
+    // cache (crates/spec/src/io.rs) cannot serve it: an agent's load always follows an edit.
+    let load_dir = std::env::temp_dir().join(format!("renderwright-bench-load-{}", std::process::id()));
     let (mut load_ms, mut validate_ms) = (Vec::with_capacity(args.repeat), Vec::new());
-    for _ in 0..args.repeat {
+    for i in 0..args.repeat {
+        spec::save(&edited(&base, &screen, i), &load_dir).unwrap_or_else(|e| panic!("{e}"));
         let started = Instant::now();
-        let read = spec::read(&args.example).unwrap_or_else(|e| panic!("{e}"));
+        let read = spec::read(&load_dir).unwrap_or_else(|e| panic!("{e}"));
         load_ms.push(ms(started));
         let started = Instant::now();
         let diagnostics = spec::validate(&read);
@@ -141,6 +144,7 @@ async fn main() {
             args.example.display()
         );
     }
+    let _ = std::fs::remove_dir_all(&load_dir);
     steps.push(stat("load_ms", load_ms));
     steps.push(stat("validate_ms", validate_ms));
 

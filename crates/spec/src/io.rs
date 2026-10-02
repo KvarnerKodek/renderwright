@@ -2,6 +2,7 @@ use std::any::Any;
 use std::collections::{HashMap, HashSet};
 use std::fs;
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Mutex, OnceLock};
 use std::time::{Duration, SystemTime};
 
@@ -228,6 +229,9 @@ fn read_file(path: &Path) -> Result<String, Error> {
 /// edit, on filesystems whose timestamps are this coarse.
 const RACY: Duration = Duration::from_secs(2);
 
+/// Files kept parsed at once; caching one more forgets the one least recently used.
+const MAX_CACHE_FILES: usize = 4096;
+
 struct CacheEntry {
     mtime: SystemTime,
     len: u64,
@@ -235,11 +239,33 @@ struct CacheEntry {
     text: String,
     value: Box<dyn Any + Send + Sync>,
     parses: u64,
+    used: u64,
 }
 
 fn cache() -> &'static Mutex<HashMap<PathBuf, CacheEntry>> {
     static CACHE: OnceLock<Mutex<HashMap<PathBuf, CacheEntry>>> = OnceLock::new();
     CACHE.get_or_init(|| Mutex::new(HashMap::new()))
+}
+
+/// The next tick of the cache's own clock, so entries can be ordered by last use.
+fn tick() -> u64 {
+    static NEXT: AtomicU64 = AtomicU64::new(0);
+    NEXT.fetch_add(1, Ordering::Relaxed)
+}
+
+/// Inserts `entry`, forgetting the least recently used file first if that would hold more
+/// than [`MAX_CACHE_FILES`] at once.
+fn insert(canonical: PathBuf, entry: CacheEntry) {
+    let mut cache = cache().lock().unwrap();
+    cache.insert(canonical, entry);
+    if cache.len() > MAX_CACHE_FILES
+        && let Some(oldest) = cache
+            .iter()
+            .min_by_key(|(_, entry)| entry.used)
+            .map(|(path, _)| path.clone())
+    {
+        cache.remove(&oldest);
+    }
 }
 
 /// How many times this process has read and parsed `path` (as opposed to served it
@@ -271,13 +297,18 @@ where
     let mtime = metadata.modified().map_err(io)?;
     let len = metadata.len();
 
-    if let Some(entry) = cache().lock().unwrap().get(&canonical)
-        && entry.mtime == mtime
-        && entry.len == len
-        && mtime + RACY <= entry.checked
-        && let Some(value) = entry.value.downcast_ref::<T>()
     {
-        return Ok(value.clone());
+        let mut cache = cache().lock().unwrap();
+        if let Some(entry) = cache.get_mut(&canonical)
+            && entry.mtime == mtime
+            && entry.len == len
+            && mtime + RACY <= entry.checked
+        {
+            entry.used = tick();
+            if let Some(value) = entry.value.downcast_ref::<T>() {
+                return Ok(value.clone());
+            }
+        }
     }
 
     let text = read_file(path)?;
@@ -291,7 +322,7 @@ where
         Some(value) => (value, parses),
         None => (parse(&text)?, parses + 1),
     };
-    cache().lock().unwrap().insert(
+    insert(
         canonical,
         CacheEntry {
             mtime,
@@ -300,6 +331,7 @@ where
             text,
             value: Box::new(value.clone()),
             parses,
+            used: tick(),
         },
     );
     Ok(value)
@@ -371,4 +403,23 @@ fn write(path: &Path, contents: String) -> Result<(), Error> {
         fs::create_dir_all(parent).map_err(io)?;
     }
     fs::write(path, contents).map_err(io)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_cache_forgets_the_least_recently_used_file_past_the_limit() {
+        let dir = tempfile::tempdir().unwrap();
+        for i in 0..MAX_CACHE_FILES + 8 {
+            let path = dir.path().join(format!("f{i}.txt"));
+            fs::write(&path, i.to_string()).unwrap();
+            cached::<String, _>(&path, |text| Ok(text.to_owned())).unwrap();
+        }
+        assert!(
+            cache().lock().unwrap().len() <= MAX_CACHE_FILES,
+            "the cache grew past its {MAX_CACHE_FILES}-file cap"
+        );
+    }
 }
