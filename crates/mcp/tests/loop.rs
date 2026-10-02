@@ -13,7 +13,7 @@ use rmcp::{
 };
 use serde_json::{Value, json};
 
-const LOW_CONTRAST: &str = "{color.line}";
+const LOW_CONTRAST: &str = "{color.ink}";
 const PRIMARY: &str = "/components/button/variants/primary";
 
 fn workspace() -> PathBuf {
@@ -283,7 +283,7 @@ async fn an_agent_fixes_a_contrast_issue_over_mcp_alone() {
         .await
         .text;
     assert!(
-        changes.contains("{color.on-accent} -> {color.line}"),
+        changes.contains("{color.on-accent} -> {color.ink}"),
         "{changes}"
     );
 

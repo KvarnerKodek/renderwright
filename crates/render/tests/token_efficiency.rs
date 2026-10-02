@@ -354,7 +354,7 @@ const QUESTIONS: &[Question] = &[
             found.dedup();
             found
         },
-        expected: &["{color.line}"],
+        expected: &["{color.ink}"],
     },
     Question {
         ask: "What state is the email field in, and what does it hold?",
@@ -497,7 +497,7 @@ fn scenario() -> Spec {
     edit(
         "components/button.yaml",
         "    color: '{color.on-accent}'\n",
-        "    color: '{color.line}'\n",
+        "    color: '{color.ink}'\n",
     );
     edit("spec.yaml", "- hero_copy\n", "- hero_copy\n- email\n");
     fs::write(
