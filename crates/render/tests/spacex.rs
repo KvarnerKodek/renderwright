@@ -8,18 +8,6 @@ fn manifest(path: &str) -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join(path)
 }
 
-/// The committed value of `tokens/dark.tokens.json`'s `{group}.{key}.$value`, as a `"..."` JSON literal.
-fn token_value(group: &str, key: &str) -> String {
-    let json = fs::read_to_string(manifest("../../examples/spacex/tokens/dark.tokens.json")).unwrap();
-    let parsed: serde_json::Value = serde_json::from_str(&json).unwrap();
-    serde_json::to_string(&parsed[group][key]["$value"]).unwrap()
-}
-
-/// The same value with its surrounding quotes stripped, for substring edits that are not JSON-aware.
-fn token_hex(group: &str, key: &str) -> String {
-    token_value(group, key).trim_matches('"').to_owned()
-}
-
 fn spacex() -> Spec {
     load(&manifest("../../examples/spacex")).unwrap_or_else(|e| panic!("{e}"))
 }
@@ -188,28 +176,24 @@ async fn the_h1_and_primary_cta_sit_over_the_poster() {
 #[tokio::test(flavor = "multi_thread")]
 async fn text_over_the_poster_is_scored_against_its_scrim_over_every_grey() {
     let browser = browser().await;
-    let shade_pattern = format!("\"$value\": {}", token_value("color", "shade"));
+    let shade = "\"$value\": \"#00000059\"";
     let no_panel = (
-        "components/hero_copy.yaml".to_owned(),
-        "  background: '{color.panel}'\n".to_owned(),
-        String::new(),
+        "components/hero_copy.yaml",
+        "  background: '{color.panel}'\n",
+        "",
     );
-    let scrim = |hex: &str| ("tokens/dark.tokens.json".to_owned(), shade_pattern.clone(), hex.to_owned());
-    let scored = async |edits: &[(String, String, String)]| {
-        let edits: Vec<(&str, &str, &str)> = edits
-            .iter()
-            .map(|(a, b, c)| (a.as_str(), b.as_str(), c.as_str()))
-            .collect();
-        lines(&tree(&browser, &edited(&edits), &home("desktop")).await)
+    let scrim = |hex: &'static str| ("tokens/dark.tokens.json", shade, hex);
+    let scored = async |edits: &[(&str, &str, &str)]| {
+        lines(&tree(&browser, &edited(edits), &home("desktop")).await)
     };
     assert_eq!(scored(&[]).await, Vec::<String>::new());
     assert_eq!(
-        scored(&[no_panel.clone(), scrim("\"$value\": \"#000000e6\"")]).await,
+        scored(&[no_panel, scrim("\"$value\": \"#000000cc\"")]).await,
         Vec::<String>::new(),
         "an 0.8 scrim keeps small dim text readable over any poster pixel"
     );
     assert_eq!(
-        scored(&[no_panel.clone(), scrim("\"$value\": \"#00000099\"")]).await,
+        scored(&[no_panel, scrim("\"$value\": \"#00000099\"")]).await,
         [
             "eyebrow: contrast 2.1:1 < 4.5",
             "lead: contrast 2.1:1 < 4.5",
@@ -217,11 +201,10 @@ async fn text_over_the_poster_is_scored_against_its_scrim_over_every_grey() {
         ],
         "an 0.6 scrim fails dim text over a bright poster; the h1 still passes"
     );
-    let ink_dim = token_hex("color", "ink-dim");
     let grey = scored(&[
-        no_panel.clone(),
+        no_panel,
         scrim("\"$value\": \"#00000000\""),
-        ("tokens/dark.tokens.json".to_owned(), ink_dim, "#767676".to_owned()),
+        ("tokens/dark.tokens.json", "#9aa0ab", "#767676"),
     ])
     .await;
     assert!(
@@ -229,11 +212,11 @@ async fn text_over_the_poster_is_scored_against_its_scrim_over_every_grey() {
         "mid-grey text clears 4.5 against both white and black yet matches a grey poster pixel: {grey:?}"
     );
     let bare = [
-        no_panel.clone(),
+        no_panel,
         (
-            "components/hero_media.yaml".to_owned(),
-            "  scrim: '{color.shade}'\n".to_owned(),
-            String::new(),
+            "components/hero_media.yaml",
+            "  scrim: '{color.shade}'\n",
+            "",
         ),
     ];
     let bare = scored(&bare).await;
