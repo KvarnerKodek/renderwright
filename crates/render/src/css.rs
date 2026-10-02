@@ -268,12 +268,6 @@ pub(crate) fn declarations(prop: &str, value: &Scalar) -> Vec<(&'static str, Str
                 let spacing = format!("var({}{LETTER_SPACING})", var_name(path));
                 let size = format!("var({}{FONT_SIZE})", var_name(path));
                 let size_number = format!("var({}{FONT_SIZE_NUMBER})", var_name(path));
-                // Reaches the token's full size at a FLUID_TARGET_WIDTH-wide container, growing
-                // from a FLUID_MIN_FRACTION floor. `size_number * slope` is a plain number (`calc`
-                // cannot divide one length by another to get it back from `size`), so multiplying
-                // it by `1cqi` scales the added length with the token regardless of its own
-                // magnitude (a flat `Ncqi` addend would reach 1.0 at a different width for every
-                // token size).
                 let slope = (1.0 - FLUID_MIN_FRACTION) * 100.0 / FLUID_TARGET_WIDTH;
                 let fluid = format!(
                     "clamp(calc({size} * {FLUID_MIN_FRACTION}), \
