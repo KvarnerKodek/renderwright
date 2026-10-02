@@ -10,7 +10,7 @@ children:
   - component: split
     children:
     - component: item_title
-      text: Ridgeline
+      text: Falcon
     - component: stack
       children:
       - component: price
@@ -38,7 +38,7 @@ children:
       variant: secondary
       text: Book a launch
       props:
-        href: mailto:manifest@ironhull.space
+        href: mailto:manifest@spacex-example.com
 - id: autonomous
   component: tier
   variant: highlighted
@@ -60,7 +60,7 @@ children:
       gap: '{space.2}'
     children:
     - component: body
-      text: · Everything in Ridgeline
+      text: · Everything in Falcon
     - component: body
       text: · Self-flying tier — holds trajectory, re-targets, reacts on its own
     - component: body
@@ -72,4 +72,4 @@ children:
       variant: primary
       text: Book a launch
       props:
-        href: mailto:manifest@ironhull.space
+        href: mailto:manifest@spacex-example.com

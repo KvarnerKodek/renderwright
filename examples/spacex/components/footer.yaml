@@ -12,7 +12,7 @@ children:
   - component: feature
     children:
     - component: brand
-      text: IRONHULL
+      text: SPACEX
       props:
         href: '#home'
     - component: meta
@@ -48,8 +48,8 @@ children:
     - component: eyebrow
       text: Contact
     - component: nav_link
-      text: manifest@ironhull.space
+      text: manifest@spacex-example.com
       props:
-        href: mailto:manifest@ironhull.space
+        href: mailto:manifest@spacex-example.com
 - component: meta
-  text: © 2026 Ironhull Aerospace
+  text: © 2026 SpaceX

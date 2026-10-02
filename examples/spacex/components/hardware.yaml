@@ -13,7 +13,7 @@ children:
     - component: title
       text: A booster built to fly again tomorrow.
     - component: lead
-      text: Ironhull is a two-stage stack and a landing system designed around one idea — every booster that leaves the pad comes home, gets inspected overnight, and flies again within days.
+      text: SpaceX is a two-stage stack and a landing system designed around one idea — every booster that leaves the pad comes home, gets inspected overnight, and flies again within days.
 - component: columns
   children:
   - component: feature

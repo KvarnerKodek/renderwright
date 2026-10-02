@@ -1,7 +1,7 @@
 primitive: media
 props:
   src: data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUAAScy0lUAAAAASUVORK5CYII=
-  alt: 'Ironhull''s live guidance view: a booster, an upper stage and the horizon tracked during descent'
+  alt: 'SpaceX''s live guidance view: a booster, an upper stage and the horizon tracked during descent'
   background: '{color.black}'
   scrim: '{color.shade}'
 children:
@@ -24,7 +24,7 @@ children:
       variant: primary
       text: Book a launch
       props:
-        href: mailto:manifest@ironhull.space
+        href: mailto:manifest@spacex-example.com
     - component: button
       variant: secondary
       text: See the vehicle

@@ -16,10 +16,10 @@ children:
     variant: secondary
     text: Talk to manifest
     props:
-      href: mailto:manifest@ironhull.space
+      href: mailto:manifest@spacex-example.com
   - id: footer-cta
     component: button
     variant: primary
     text: Book a launch
     props:
-      href: mailto:manifest@ironhull.space
+      href: mailto:manifest@spacex-example.com

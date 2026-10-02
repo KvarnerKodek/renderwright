@@ -13,7 +13,7 @@ children:
     - component: title
       text: Book the stage. Fly the mission.
     - component: lead
-      text: Ironhull sells launch by the slot — the vehicle, the range, and the recovery all come with it, for every mission on the manifest.
+      text: SpaceX sells launch by the slot — the vehicle, the range, and the recovery all come with it, for every mission on the manifest.
   - component: columns
     props:
       gap: '{space.8}'
@@ -53,5 +53,5 @@ children:
     - component: subtitle
       text: One booster family. Two ways to fly it.
     - component: lead
-      text: Ridgeline is the core service — full guidance and recovery with a crew at mission control. Autonomous adds self-flying ascent and orbital rendezvous on top.
+      text: Falcon is the core service — full guidance and recovery with a crew at mission control. Autonomous adds self-flying ascent and orbital rendezvous on top.
 - component: tiers

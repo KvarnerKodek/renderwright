@@ -10,7 +10,7 @@ props:
   color: '{color.ink}'
 children:
 - component: brand
-  text: IRONHULL
+  text: SPACEX
   props:
     href: '#home'
 - id: nav
@@ -41,4 +41,4 @@ children:
     variant: primary
     text: Book a launch
     props:
-      href: mailto:manifest@ironhull.space
+      href: mailto:manifest@spacex-example.com

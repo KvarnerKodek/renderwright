@@ -13,7 +13,7 @@ children:
     - component: title
       text: Reusability is yesterday's milestone.
     - component: lead
-      text: Landing a booster once is a demo. Ironhull runs guidance, autonomous flight and orbital servicing as one connected system — and puts real autonomy behind every stage of the mission.
+      text: Landing a booster once is a demo. SpaceX runs guidance, autonomous flight and orbital servicing as one connected system — and puts real autonomy behind every stage of the mission.
 - component: columns
   props:
     track: '{track.half}'
@@ -25,7 +25,7 @@ children:
     - component: item_title
       text: Flies through weather that grounds others
     - component: body
-      text: Single-sensor guidance loses the vehicle exactly when conditions turn. Ironhull fuses radar with optical tracking, so ascent and landing stay locked in through wind shear, cloud deck, and night launches — conditions that leave vision-only systems guessing.
+      text: Single-sensor guidance loses the vehicle exactly when conditions turn. SpaceX fuses radar with optical tracking, so ascent and landing stay locked in through wind shear, cloud deck, and night launches — conditions that leave vision-only systems guessing.
   - component: card
     children:
     - component: meta
@@ -41,7 +41,7 @@ children:
     - component: item_title
       text: A real self-flying ascent
     - component: body
-      text: 'Beyond telemetry: switch on the autonomous guidance tier and Ironhull holds a trajectory, re-targets around a weather hold, and reacts to an anomaly on its own — an actual self-flying mode, not just a louder alarm in the control room.'
+      text: 'Beyond telemetry: switch on the autonomous guidance tier and SpaceX holds a trajectory, re-targets around a weather hold, and reacts to an anomaly on its own — an actual self-flying mode, not just a louder alarm in the control room.'
   - component: card
     children:
     - component: meta
