@@ -35,6 +35,8 @@ input[role=\"switch\"]{appearance:none;width:2em;border-radius:1em;box-shadow:in
 input[role=\"switch\"][checked]{background:radial-gradient(circle at 1.5em,Canvas .3em,currentColor .32em)}
 [disabled],label:has(>[disabled]){cursor:not-allowed}
 [data-rw-primitive=\"modal\"]{--rw_scrim:rgb(0 0 0/.5);position:fixed;z-index:1;inset:0;margin:auto;width:fit-content;height:fit-content;max-width:calc(100% - 2em);display:flex;flex-direction:column;outline:100vmax solid var(--rw_scrim)}
+[data-rw-primitive=\"progress\"]{position:relative;overflow:hidden;background:color-mix(in srgb,currentColor 20%,transparent);height:.5em}
+[data-rw-fill]{position:absolute;inset:0 auto 0 0;background:currentColor}
 ";
 
 const LETTER_SPACING: &str = "\\.\\$letterSpacing";

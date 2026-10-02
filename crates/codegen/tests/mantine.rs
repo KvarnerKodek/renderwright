@@ -25,6 +25,20 @@ fn edited(file: &str, edit: impl Fn(String) -> String) -> tempfile::TempDir {
     dir
 }
 
+/// A copy of the fixture with a `progress` component added, naming the Mantine `Progress`
+/// component, and registered in the manifest.
+fn with_progress_component() -> tempfile::TempDir {
+    let dir = edited("spec.yaml", |text| {
+        text.replacen("components:\n- button", "components:\n- progress\n- button", 1)
+    });
+    fs::write(
+        dir.path().join("components/progress.yaml"),
+        "primitive: progress\nmantine:\n  component: Progress\n  defaultProps:\n    size: sm\n",
+    )
+    .unwrap();
+    dir
+}
+
 fn generated() -> Generated {
     mantine(&fixture(), true).unwrap()
 }
@@ -200,6 +214,14 @@ fn every_variable_a_component_rule_uses_is_declared() {
         }
     }
     assert_eq!(kinds, [true; 4], "props, variant, state and combined rules");
+}
+
+#[test]
+fn a_progress_primitive_component_maps_to_mantines_progress() {
+    let dir = with_progress_component();
+    let theme = mantine(dir.path(), true).unwrap().theme;
+    assert!(theme.contains("import { Button, Card, Progress, createTheme } from '@mantine/core'\n"));
+    assert!(theme.contains("    Progress: Progress.extend({ defaultProps: { size: 'sm' } }),\n"));
 }
 
 #[test]

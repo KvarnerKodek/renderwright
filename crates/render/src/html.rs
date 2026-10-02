@@ -324,6 +324,16 @@ fn node_html(body: &mut Body, spec: &Spec, node: &Node) {
                 None => attrs.push(("aria-hidden", "true".to_owned())),
             }
         }
+        "progress" => {
+            attrs.extend([
+                ("role", "progressbar".to_owned()),
+                ("aria-valuemin", "0".to_owned()),
+                ("aria-valuemax", "100".to_owned()),
+            ]);
+            if let Some(value) = props.get("value") {
+                attrs.push(("aria-valuenow", scalar(value)));
+            }
+        }
         "button" | "link" => {
             attrs.extend(named(&[("href", "href")]));
             if flag(&props, "disabled") {
@@ -419,6 +429,9 @@ fn node_html(body: &mut Body, spec: &Spec, node: &Node) {
             esc(&shown.unwrap_or_default())
         )
         .unwrap();
+    } else if primitive == "progress" {
+        let value = props.get("value").and_then(|v| count("value", v)).unwrap_or(0);
+        write!(body.html, "<div data-rw-fill style=\"width:{value}%\"></div>").unwrap();
     } else if let Some(text) = &node.text {
         body.html.push_str(&esc(text));
     }

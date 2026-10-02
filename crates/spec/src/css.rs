@@ -185,6 +185,7 @@ pub fn declarations(
                 let letter = format!("var({})", spacing(path));
                 return vec![("font", used), ("letter-spacing", letter)];
             }
+            "borderLeft" => return vec![("border-left", format!("2px solid {used}"))],
             _ => return Vec::new(),
         };
         return vec![(property, used)];

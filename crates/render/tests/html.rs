@@ -133,6 +133,11 @@ const BASE: &[&str] = &[
     "fit-content",
     "calc(100% - 2em)",
     "100vmax solid var(--rw_scrim)",
+    "relative",
+    "hidden",
+    "color-mix(in srgb,currentColor 20%,transparent)",
+    "absolute",
+    "0 auto 0 0",
 ];
 
 /// Values that are not design values: the base stylesheet's, layout keywords and column counts.
@@ -146,6 +151,7 @@ fn structural() -> BTreeSet<String> {
     values.extend((*min..=*max).map(|n| format!("repeat({n},minmax(0,1fr))")));
     values.insert("var()".into());
     values.insert("repeat(auto-fit,minmax(min(var(),100%),1fr))".into());
+    values.insert("2px solid var()".into());
     values
 }
 
@@ -473,7 +479,8 @@ fn every_design_prop_becomes_css() {
          letter-spacing:var(--rw-font\\.body\\.\\$letterSpacing);box-shadow:var(--rw-lift);\
          border:var(--rw-line);opacity:var(--rw-half);\
          grid-template-columns:repeat(auto-fit,minmax(min(var(--rw-size\\.s),100%),1fr));\
-         --rw_scrim:var(--rw-base\\.link);width:var(--rw-size\\.s)}"
+         --rw_scrim:var(--rw-base\\.link);width:var(--rw-size\\.s);\
+         border-left:2px solid var(--rw-base\\.link)}"
     );
 }
 
@@ -644,6 +651,68 @@ fn media_with_children_lays_them_over_the_image() {
         "<div data-rw-component=\"media\" data-rw-primitive=\"media\" data-rw-tokens=\"{&quot;scrim&quot;:&quot;color.bg&quot;}\" \
          style=\"--rw_scrim:var(--rw-color\\.bg)\"><img src=\"poster.png\" alt=\"Poster\"><div data-rw-overlay>\
          <p data-rw-component=\"text\" data-rw-primitive=\"text\">Over</p></div></div>\n</body>\n</html>\n"
+    );
+}
+
+#[test]
+fn a_left_border_token_renders_only_on_the_node_that_sets_it() {
+    let mut spec = minimal();
+    let node = |id: &str, props: Props| Node {
+        id: Some(id.into()),
+        component: "card".into(),
+        variant: None,
+        state: None,
+        text: None,
+        props,
+        at: Default::default(),
+        children: Vec::new(),
+    };
+    let body = vec![
+        node("active", props(&[("borderLeft", "{color.accent}")])),
+        node("inactive", Props::new()),
+    ];
+    spec.screens.insert("kit".into(), Screen { title: "Kit".into(), body });
+    assert_eq!(validate(&spec), vec![]);
+    let doc = html(&spec, &cell(screen("kit"), "mobile", "light")).unwrap();
+    assert_token_only(&doc, &spec.themes["light"]);
+    let body = doc.split_once("<body data-rw-screen=\"kit\">\n").unwrap().1;
+    let (active, inactive) = body.split_once('\n').unwrap();
+    assert!(active.contains("data-rw-id=\"active\""));
+    assert!(active.contains("style=\"border-left:2px solid var(--rw-color\\.accent)\""));
+    assert!(inactive.contains("data-rw-id=\"inactive\""));
+    assert!(!inactive.contains("border-left"));
+}
+
+#[test]
+fn a_progress_node_carries_its_value_into_its_fill() {
+    let mut spec = minimal();
+    let mut value = Props::new();
+    value.insert("value".into(), Scalar::Int(60));
+    let node = Node {
+        id: None,
+        component: "progress".into(),
+        variant: None,
+        state: None,
+        text: None,
+        props: value,
+        at: Default::default(),
+        children: Vec::new(),
+    };
+    spec.screens.insert(
+        "kit".into(),
+        Screen {
+            title: "Kit".into(),
+            body: vec![node],
+        },
+    );
+    assert_eq!(validate(&spec), vec![]);
+    let doc = html(&spec, &cell(screen("kit"), "mobile", "light")).unwrap();
+    let body = doc.split_once("<body data-rw-screen=\"kit\">\n").unwrap().1;
+    assert_eq!(
+        body,
+        "<div data-rw-component=\"progress\" data-rw-primitive=\"progress\" role=\"progressbar\" \
+         aria-valuemin=\"0\" aria-valuemax=\"100\" aria-valuenow=\"60\">\
+         <div data-rw-fill style=\"width:60%\"></div></div>\n</body>\n</html>\n"
     );
 }
 

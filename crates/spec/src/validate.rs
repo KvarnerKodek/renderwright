@@ -30,6 +30,7 @@ pub const DESIGN_PROPS: &[(&str, TokenType)] = &[
     ("track", TokenType::Dimension),
     ("scrim", TokenType::Color),
     ("width", TokenType::Dimension),
+    ("borderLeft", TokenType::Color),
 ];
 
 /// Keywords `width` accepts besides a dimension token.
@@ -49,7 +50,11 @@ pub const LAYOUT_PROPS: &[(&str, &[&str])] = &[
 ];
 
 /// Whole-number properties and their inclusive range.
-pub const COUNT_PROPS: &[(&str, i64, i64)] = &[("level", 1, 6), ("columns", 1, 12)];
+pub const COUNT_PROPS: &[(&str, i64, i64)] = &[
+    ("level", 1, 6),
+    ("columns", 1, 12),
+    ("value", 0, 100),
+];
 
 /// Properties that carry content rather than design, so they may hold literals.
 pub const CONTENT_PROPS: &[&str] = &["src", "alt", "href", "type", "name", "placeholder", "label"];

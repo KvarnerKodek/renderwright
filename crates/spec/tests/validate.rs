@@ -120,7 +120,7 @@ fn unknown_primitive() {
         "components/card.yaml",
         "primitive: stack",
         "primitive: carousel",
-        "components/card.yaml:primitive: expected a primitive (stack, grid, text, heading, button, link, input, card, media, nav, badge, table, row, cell, tabs, tab, code, icon, select, checkbox, switch, textarea, modal), found `carousel`",
+        "components/card.yaml:primitive: expected a primitive (stack, grid, text, heading, button, link, input, card, media, nav, badge, table, row, cell, tabs, tab, code, icon, select, checkbox, switch, textarea, modal, progress), found `carousel`",
     );
 }
 
@@ -364,6 +364,26 @@ fn count_out_of_range() {
         "level: 1",
         "level: 7",
         "screens/home.yaml:body[0].children[0].props.level: expected a whole number from 1 to 6, found literal `7`",
+    );
+}
+
+#[test]
+fn progress_value_out_of_range() {
+    rejects(
+        "screens/home.yaml",
+        CTA,
+        &format!("{CTA}  - component: progress\n    props:\n      value: 101\n"),
+        "screens/home.yaml:body[0].children[2].props.value: expected a whole number from 0 to 100, found literal `101`",
+    );
+}
+
+#[test]
+fn literal_border_left_colour() {
+    rejects(
+        "screens/home.yaml",
+        CTA,
+        &format!("{CTA}  - component: card\n    props:\n      borderLeft: '#fff'\n"),
+        "screens/home.yaml:body[0].children[2].props.borderLeft: expected a {token} reference to a color token, found literal `#fff`",
     );
 }
 
