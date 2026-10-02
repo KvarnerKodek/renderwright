@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { CellRef } from "../src/api";
-import { choose, options, screens } from "../src/cells";
+import { choose, options } from "../src/cells";
 
 const cells: CellRef[] = [];
 for (const [variant, state] of [
@@ -18,24 +18,6 @@ for (const breakpoint of ["desktop", "mobile"]) {
     cells.push({ component: "card", breakpoint, theme }, { screen: "home", breakpoint, theme });
   }
 }
-
-describe("screens", () => {
-  it("lists every screen of the served spec", () => {
-    const served: CellRef[] = [
-      { component: "button", variant: "primary", breakpoint: "desktop", theme: "dark" },
-      { screen: "www", breakpoint: "desktop", theme: "dark" },
-      { screen: "www", breakpoint: "mobile", theme: "light" },
-      { screen: "design", breakpoint: "desktop", theme: "dark" },
-      { screen: "biases", breakpoint: "desktop", theme: "dark" },
-      { screen: "biases", breakpoint: "mobile", theme: "light" },
-    ];
-    expect(screens(served)).toEqual(["www", "design", "biases"]);
-  });
-
-  it("is empty when the spec has no screens", () => {
-    expect(screens(cells.filter((c) => c.component))).toEqual([]);
-  });
-});
 
 describe("options", () => {
   it("lists every target and what the chosen one renders in", () => {

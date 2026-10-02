@@ -1,9 +1,8 @@
 import "./style.css";
 import * as api from "./api";
 import { type Board, type Frame, type Placed, cellKey, defaultSize, frames, layout, live, near } from "./board";
-import { choose, screens } from "./cells";
 import { SHEET_PADDING, SWATCH, type Sheet, dimension, families, fontFamily, sheetSize, sheets } from "./tokens";
-import { STEP, actual, fit, focus, panBy, wheelFactor, zoomAt, type Size, type View } from "./view";
+import { STEP, actual, fit, panBy, wheelFactor, zoomAt, type Size, type View } from "./view";
 
 const THUMB_WIDTH = 480;
 const THUMB_WORKERS = 2;
@@ -14,7 +13,6 @@ const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as 
 const form = $<HTMLFormElement>("load");
 const path = $<HTMLInputElement>("path");
 const themeSelect = $<HTMLSelectElement>("theme");
-const screenSelect = $<HTMLSelectElement>("screen");
 const viewport = $<HTMLElement>("viewport");
 const stage = $<HTMLElement>("stage");
 const grab = $<HTMLElement>("grab");
@@ -288,9 +286,6 @@ async function open(dir: string) {
   themeSelect.hidden = themes.length < 2;
   theme = themes.includes(theme) ? theme : themes[0];
   themeSelect.value = theme;
-  const screenNames = screens(cells);
-  screenSelect.replaceChildren(new Option("Jump to screen…", ""), ...screenNames.map((s) => new Option(s, s)));
-  screenSelect.hidden = screenNames.length === 0;
   await arrange(mine);
 }
 
@@ -318,14 +313,6 @@ form.addEventListener("submit", (e) => {
 themeSelect.addEventListener("change", () => {
   theme = themeSelect.value;
   arrange(++opens).catch(report);
-});
-screenSelect.addEventListener("change", () => {
-  const name = screenSelect.value;
-  screenSelect.value = "";
-  if (!name) return;
-  const cell = choose(loaded!.cells, { target: `screen:${name}`, theme });
-  const frame = cell && board.frames.find((f) => f.key === cellKey(cell));
-  if (frame) show(focus(frame, viewportSize()));
 });
 
 const centre = () => [viewport.clientWidth / 2, viewport.clientHeight / 2] as const;

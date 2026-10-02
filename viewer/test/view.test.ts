@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { MARGIN, MAX_SCALE, MIN_SCALE, actual, fit, focus, panBy, toContent, wheelFactor, zoomAt, type View } from "../src/view";
+import { MARGIN, MAX_SCALE, MIN_SCALE, actual, fit, panBy, toContent, wheelFactor, zoomAt, type View } from "../src/view";
 
 const start: View = { x: 40, y: -120, scale: 0.5 };
 
@@ -64,23 +64,5 @@ describe("fit", () => {
 
   it("at actual size centres the page", () => {
     expect(actual({ width: 1280, height: 4000 }, viewport)).toEqual({ x: -40, y: MARGIN, scale: 1 });
-  });
-});
-
-describe("focus", () => {
-  const viewport = { width: 1200, height: 700 };
-
-  it("scales a box placed away from the origin the same as fit would", () => {
-    const box = { x: 5000, y: 2000, width: 390, height: 844 };
-    const view = focus(box, viewport);
-    expect(view.scale).toBe(fit({ width: box.width, height: box.height }, viewport).scale);
-  });
-
-  it("puts the box's top-left where fit would put the origin", () => {
-    const box = { x: 5000, y: 2000, width: 390, height: 844 };
-    const view = focus(box, viewport);
-    const fitView = fit({ width: box.width, height: box.height }, viewport);
-    expect(box.x * view.scale + view.x).toBeCloseTo(fitView.x, 9);
-    expect(box.y * view.scale + view.y).toBeCloseTo(fitView.y, 9);
   });
 });

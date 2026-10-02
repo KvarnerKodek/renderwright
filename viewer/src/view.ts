@@ -40,9 +40,3 @@ export function fit(content: Size, viewport: Size): View {
 export function actual(content: Size, viewport: Size): View {
   return { x: (viewport.width - content.width) / 2, y: MARGIN, scale: 1 };
 }
-
-/** Fits one box of the content, at (`box.x`, `box.y`) in content space, into the viewport. */
-export function focus(box: { x: number; y: number; width: number; height: number }, viewport: Size): View {
-  const { x, y, scale } = fit({ width: box.width, height: box.height }, viewport);
-  return { x: x - box.x * scale, y: y - box.y * scale, scale };
-}
