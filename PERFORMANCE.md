@@ -32,10 +32,10 @@ launch, load, validation, diff and HTML generation on their own. Each figure is 
 
 ```sh
 cargo build --release -j2 -p renderwright-render --bin bench
-RENDERWRIGHT_CHROME=$(tools/chromium.sh) ./target/release/bench examples/seatropy --breakpoints desktop,mobile --theme dark --repeat 5 --format json
+RENDERWRIGHT_CHROME=$(tools/chromium.sh) ./target/release/bench examples/spacex --breakpoints desktop,mobile --theme dark --repeat 5 --format json
 ```
 
-Before is the base commit 8ee7f92; after is HEAD. Both are examples/seatropy, screen home, dark theme, desktop and mobile at once, 5 repeats, release build. `load_ms` is measured after an edit each repeat (not a repeated unedited read), since that is what an agent's loop actually pays for; a repeated unedited read instead hits the in-process parse cache (`crates/spec/src/io.rs`) and reads far faster.
+Before is the base commit 8ee7f92; after is HEAD. Both figures were measured on examples/seatropy, screen home, dark theme, desktop and mobile at once, 5 repeats, release build, since renamed to examples/spacex. `load_ms` is measured after an edit each repeat (not a repeated unedited read), since that is what an agent's loop actually pays for; a repeated unedited read instead hits the in-process parse cache (`crates/spec/src/io.rs`) and reads far faster.
 
 | Step | Before (ms) | After (ms) | Speed-up |
 |---|---:|---:|---:|
