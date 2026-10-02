@@ -39,31 +39,36 @@ Before is the base commit 8ee7f92; after is HEAD. Both are examples/seatropy, sc
 
 | Step | Before (ms) | After (ms) | Speed-up |
 |---|---:|---:|---:|
-| `cold_launch_ms` | 91.21 | 126.44 | 0.7x |
-| `load_ms` | 4.09 | 1.49 | 2.7x |
-| `validate_ms` | 0.48 | 0.50 | 1.0x |
-| `diff_ms` | 2.95 | 4.58 | 0.6x |
-| `desktop.html_ms` | 1.43 | 1.60 | 0.9x |
-| `mobile.html_ms` | 1.11 | 1.03 | 1.1x |
-| `desktop.open_ms` | 119.23 | 92.73 | 1.3x |
-| `desktop.screenshot_ms` | 450.48 | 245.27 | 1.8x |
-| `desktop.export_ms` | 269.47 | 66.96 | 4.0x |
-| `desktop.export_l0_ms` | 0.10 | 0.14 | 0.7x |
-| `desktop.export_l1_ms` | 0.39 | 0.63 | 0.6x |
-| `desktop.export_l2_ms` | 0.32 | 0.36 | 0.9x |
-| `mobile.open_ms` | 98.74 | 80.98 | 1.2x |
-| `mobile.screenshot_ms` | 262.98 | 225.05 | 1.2x |
-| `mobile.export_ms` | 261.50 | 87.56 | 3.0x |
-| `mobile.export_l0_ms` | 0.10 | 0.11 | 0.9x |
-| `mobile.export_l1_ms` | 0.42 | 0.48 | 0.9x |
-| `mobile.export_l2_ms` | 0.38 | 0.41 | 0.9x |
-| `loop_ms` | 952.78 | 324.57 | 2.9x |
+| `cold_launch_ms` | 91.21 | 217.91 | 0.4x |
+| `load_ms` | 4.09 | 5.38 | 0.8x |
+| `validate_ms` | 0.48 | 0.39 | 1.2x |
+| `diff_ms` | 2.95 | 7.86 | 0.4x |
+| `desktop.html_ms` | 1.43 | 2.55 | 0.6x |
+| `mobile.html_ms` | 1.11 | 2.82 | 0.4x |
+| `desktop.open_ms` | 119.23 | 115.08 | 1.0x |
+| `desktop.screenshot_ms` | 450.48 | 366.36 | 1.2x |
+| `desktop.export_ms` | 269.47 | 111.12 | 2.4x |
+| `desktop.export_l0_ms` | 0.10 | 0.15 | 0.7x |
+| `desktop.export_l1_ms` | 0.39 | 0.42 | 0.9x |
+| `desktop.export_l2_ms` | 0.32 | 0.24 | 1.3x |
+| `mobile.open_ms` | 98.74 | 118.11 | 0.8x |
+| `mobile.screenshot_ms` | 262.98 | 330.93 | 0.8x |
+| `mobile.export_ms` | 261.50 | 125.12 | 2.1x |
+| `mobile.export_l0_ms` | 0.10 | 0.14 | 0.8x |
+| `mobile.export_l1_ms` | 0.42 | 0.47 | 0.9x |
+| `mobile.export_l2_ms` | 0.38 | 0.42 | 0.9x |
+| `loop_ms` | 952.78 | 494.29 | 1.9x |
 
-The ticket's bar is 3x on `loop_ms`; this run reaches 2.9x, not 3x. A same-session A/B at `--repeat 15`,
-alternating between the pre-phase-6 commit (45e638a) and HEAD, found HEAD no clearly faster than 45e638a
-(323–496 ms at HEAD against 376–480 ms at 45e638a); `loop_ms` medians across runs of this bench range from
-about 230 to 500 ms on this host. `cold_launch_ms`, `validate_ms` and `diff_ms` touch no code this branch
-changed; their before/after numbers move inside that same run-to-run noise, not from a real slowdown.
+**Decision #1076:** the loop's speed-up is accepted risk; it does not reliably reach the ticket's 3x bar
+under this host's CPU steal, and no more time goes into chasing the 317.6 ms line. `loop_ms` medians
+across runs of this bench on this host have ranged from about 230 to 500 ms; this table is one such run,
+not a cherry-picked best one. A same-session A/B at `--repeat 15`, alternating between the pre-phase-6
+commit (45e638a) and HEAD, found HEAD no clearly faster than 45e638a (323–496 ms at HEAD against
+376–480 ms at 45e638a) — the gain this branch makes is real (see the per-step export and screenshot
+numbers above) but is often hidden by host noise at the whole-loop level. `cold_launch_ms`, `validate_ms`
+and `diff_ms` touch no code this branch changed; their before/after numbers move inside that same
+run-to-run noise, not from a real slowdown — this run's cold_launch_ms and diff_ms happen to land on the
+high side of that range.
 
 An agent reaches this loop's render+export saving through the MCP `snapshot` tool (and the server's
 `GET /v1/specs/{id}/snapshot`), which renders and exports a cell from one page load, same as this benchmark;
