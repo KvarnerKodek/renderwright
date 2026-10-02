@@ -26,6 +26,13 @@ div[data-rw-primitive=\"media\"]>img{width:100%;height:100%;object-fit:cover}
 
 const LETTER_SPACING: &str = "\\.\\$letterSpacing";
 const FONT_SIZE: &str = "\\.\\$fontSize";
+/// The font size's bare number (no unit), so `fluid` can scale a `cqi` length by it: dividing
+/// one length by another to get that number is not supported in `calc()`.
+const FONT_SIZE_NUMBER: &str = "\\.\\$fontSizeNumber";
+/// Smallest fraction of a token's size a `fluid` element shrinks to.
+const FLUID_MIN_FRACTION: f64 = 0.3;
+/// Container width, in px, at which a `fluid` element reaches its token's full size.
+const FLUID_TARGET_WIDTH: f64 = 1400.0;
 
 /// The custom property holding the token at `path`.
 pub(crate) fn var_name(path: &str) -> String {
@@ -78,7 +85,15 @@ fn token_vars(token: &ResolvedToken) -> Vec<(String, String)> {
             vars.push((name.clone() + LETTER_SPACING, spacing));
         }
         if let Some(size) = token.value.get("fontSize").and_then(measure) {
-            vars.push((name + FONT_SIZE, size));
+            vars.push((name.clone() + FONT_SIZE, size));
+        }
+        if let Some(n) = token
+            .value
+            .get("fontSize")
+            .and_then(|v| v.get("value"))
+            .and_then(number)
+        {
+            vars.push((name + FONT_SIZE_NUMBER, n));
         }
     }
     vars
@@ -252,8 +267,17 @@ pub(crate) fn declarations(prop: &str, value: &Scalar) -> Vec<(&'static str, Str
             "fluid" => {
                 let spacing = format!("var({}{LETTER_SPACING})", var_name(path));
                 let size = format!("var({}{FONT_SIZE})", var_name(path));
+                let size_number = format!("var({}{FONT_SIZE_NUMBER})", var_name(path));
+                // Reaches the token's full size at a FLUID_TARGET_WIDTH-wide container, growing
+                // from a FLUID_MIN_FRACTION floor. `size_number * slope` is a plain number (`calc`
+                // cannot divide one length by another to get it back from `size`), so multiplying
+                // it by `1cqi` scales the added length with the token regardless of its own
+                // magnitude (a flat `Ncqi` addend would reach 1.0 at a different width for every
+                // token size).
+                let slope = (1.0 - FLUID_MIN_FRACTION) * 100.0 / FLUID_TARGET_WIDTH;
                 let fluid = format!(
-                    "clamp(calc({size} * 0.3), calc({size} * 0.3 + 1cqi), {size})"
+                    "clamp(calc({size} * {FLUID_MIN_FRACTION}), \
+                     calc({size} * {FLUID_MIN_FRACTION} + {size_number} * {slope} * 1cqi), {size})"
                 );
                 return vec![
                     ("font", var),

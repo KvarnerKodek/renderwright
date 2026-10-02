@@ -332,3 +332,36 @@ async fn responsive_fluid_type_and_icons_render_with_no_issues_across_breakpoint
     }
     browser.close().await;
 }
+
+#[tokio::test(flavor = "multi_thread")]
+async fn fluid_type_reaches_close_to_its_token_size_in_a_wide_container() {
+    let browser = browser().await;
+    let edits = [
+        (
+            "components/card.yaml",
+            "radius: '{radius.md}'",
+            "radius: '{radius.md}'\n  container: true",
+        ),
+        (
+            "screens/home.yaml",
+            "component: heading",
+            "id: fluid-heading\n    component: heading",
+        ),
+        (
+            "screens/home.yaml",
+            "level: 1",
+            "level: 1\n      fluid: '{type.display}'",
+        ),
+    ];
+    let tree = export(&browser, &edits, &home("desktop")).await;
+    let heading = tree.find("fluid-heading").expect("no #fluid-heading node");
+    let token_size = 48.0;
+    assert!(
+        heading.font_size >= token_size * 0.85,
+        "a fluid heading should reach close to its {token_size}px token size in a desktop-wide \
+         container, got {}px",
+        heading.font_size
+    );
+    browser.close().await;
+}
+

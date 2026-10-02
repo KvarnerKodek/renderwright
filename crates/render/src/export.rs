@@ -82,6 +82,7 @@ pub(crate) const SCRIPT: &str = r#"(() => {
       text: text(el).replace(/\s+/g, " ").trim() || null,
       tokens: d.rwTokens ? JSON.parse(d.rwTokens) : {},
       layout: words(s),
+      fontSize: parseFloat(s.fontSize),
       bounds: {x, y, width: Math.round(r.right + scrollX) - x, height: Math.round(r.bottom + scrollY) - y},
       issues: [...contrast(el, s), ...overflow(el, s)],
       children: walk(el),
@@ -206,6 +207,9 @@ pub struct TreeNode {
     pub tokens: IndexMap<String, String>,
     /// Computed layout as words: `flex=row`, `wrap`, `align=center`, `grid=3`…
     pub layout: Vec<String>,
+    /// The resolved `font-size`, in px.
+    #[serde(rename = "fontSize")]
+    pub font_size: f64,
     pub bounds: Bounds,
     pub issues: Vec<Issue>,
     pub children: Vec<TreeNode>,
@@ -557,6 +561,7 @@ mod tests {
                 .map(|(k, v)| ((*k).to_owned(), (*v).to_owned()))
                 .collect(),
             layout: vec![],
+            font_size: 0.0,
             bounds: Bounds {
                 x: 0,
                 y: 0,

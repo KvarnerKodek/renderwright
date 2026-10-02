@@ -122,7 +122,9 @@ fn structural() -> BTreeSet<String> {
     values.extend((*min..=*max).map(|n| format!("repeat({n},minmax(0,1fr))")));
     values.insert("var()".into());
     values.insert("repeat(auto-fit,minmax(min(var(),100%),1fr))".into());
-    values.insert("clamp(calc(var() * 0.3), calc(var() * 0.3 + 1cqi), var())".into());
+    values.insert(
+        "clamp(calc(var() * 0.3), calc(var() * 0.3 + var() * 0.05 * 1cqi), var())".into(),
+    );
     values
 }
 
@@ -140,6 +142,7 @@ fn assert_token_only(doc: &str, theme: &TokenGroup) {
     for (name, _) in &vars {
         let token = name
             .strip_suffix("\\.\\$letterSpacing")
+            .or_else(|| name.strip_suffix("\\.\\$fontSizeNumber"))
             .or_else(|| name.strip_suffix("\\.\\$fontSize"))
             .unwrap_or(name);
         assert!(tokens.contains(token), "{name} is no token");
@@ -418,6 +421,7 @@ fn every_token_type_formats_as_css() {
         ),
         ("--rw-font\\.body\\.\\$letterSpacing", "1px"),
         ("--rw-font\\.body\\.\\$fontSize", "0.5rem"),
+        ("--rw-font\\.body\\.\\$fontSizeNumber", "0.5"),
         ("--rw-ease", "cubic-bezier(0.2,0,0.4,1)"),
         ("--rw-fade", "200ms cubic-bezier(0.2,0,0.4,1) 0s"),
         ("--rw-line", "1px dashed #f4f4f2"),
@@ -454,7 +458,8 @@ fn every_design_prop_becomes_css() {
          letter-spacing:var(--rw-font\\.body\\.\\$letterSpacing);font:var(--rw-font\\.body);\
          letter-spacing:var(--rw-font\\.body\\.\\$letterSpacing);\
          font-size:clamp(calc(var(--rw-font\\.body\\.\\$fontSize) * 0.3), \
-         calc(var(--rw-font\\.body\\.\\$fontSize) * 0.3 + 1cqi), var(--rw-font\\.body\\.\\$fontSize));\
+         calc(var(--rw-font\\.body\\.\\$fontSize) * 0.3 + var(--rw-font\\.body\\.\\$fontSizeNumber) * 0.05 \
+         * 1cqi), var(--rw-font\\.body\\.\\$fontSize));\
          box-shadow:var(--rw-lift);\
          border:var(--rw-line);opacity:var(--rw-half);\
          grid-template-columns:repeat(auto-fit,minmax(min(var(--rw-size\\.s),100%),1fr));\
