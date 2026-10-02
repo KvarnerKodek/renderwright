@@ -85,7 +85,7 @@ async fn breakpoints_snapshotted_at_once_render_in_separate_browser_processes() 
             })
             .count()
     };
-    let spec = load(&example("seatropy")).unwrap();
+    let spec = load(&example("spacex")).unwrap();
     let cells = [home("desktop", "dark"), home("mobile", "dark")];
     let browser = browser().await;
     let mut alone = Vec::new();

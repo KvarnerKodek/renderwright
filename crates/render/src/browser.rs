@@ -631,7 +631,7 @@ mod tests {
     #[tokio::test(flavor = "multi_thread")]
     async fn cells_rendered_at_once_get_a_browser_process_each() {
         let browser = launch().await;
-        let spec = example("seatropy");
+        let spec = example("spacex");
         let cells = [home("desktop"), home("mobile")];
         let snapshots =
             futures::future::join_all(cells.iter().map(|cell| browser.snapshot(&spec, cell, None))).await;
@@ -649,7 +649,7 @@ mod tests {
     #[tokio::test(flavor = "multi_thread")]
     async fn a_tall_page_renders_as_the_browser_captures_it_beyond_the_viewport() {
         let browser = launch().await;
-        let spec = example("seatropy");
+        let spec = example("spacex");
         for breakpoint in ["desktop", "mobile"] {
             let cell = home(breakpoint);
             let shot = browser.render(&spec, &cell).await.unwrap();

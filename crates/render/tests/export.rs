@@ -121,7 +121,7 @@ async fn two_renders_give_identical_trees() {
 #[tokio::test(flavor = "multi_thread")]
 async fn a_snapshot_is_the_render_and_the_export_of_one_page() {
     let browser = browser().await;
-    for name in ["minimal", "seatropy"] {
+    for name in ["minimal", "spacex"] {
         let spec = load(&manifest("../../examples").join(name)).unwrap();
         let cells = match name {
             "minimal" => matrix(&spec),
