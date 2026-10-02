@@ -1,0 +1,25 @@
+primitive: stack
+props:
+  direction: row
+  wrap: wrap
+  align: baseline
+  justify: between
+  gap: '{space.4}'
+children:
+- component: subtitle
+  text: Ready to put a payload in orbit?
+  props:
+    level: 2
+- component: actions
+  children:
+  - component: button
+    variant: secondary
+    text: Talk to manifest
+    props:
+      href: mailto:manifest@ironhull.space
+  - id: footer-cta
+    component: button
+    variant: primary
+    text: Book a launch
+    props:
+      href: mailto:manifest@ironhull.space

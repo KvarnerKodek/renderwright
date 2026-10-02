@@ -1,0 +1,44 @@
+primitive: stack
+props:
+  direction: row
+  wrap: wrap
+  align: center
+  justify: between
+  gap: '{space.6}'
+  padding: '{space.5}'
+  background: '{color.bg}'
+  color: '{color.ink}'
+children:
+- component: brand
+  text: IRONHULL
+  props:
+    href: '#home'
+- id: nav
+  component: nav
+  props:
+    wrap: wrap
+  children:
+  - component: nav_link
+    text: Vehicle
+    props:
+      href: '#product'
+  - component: nav_link
+    text: Capabilities
+    props:
+      href: '#capabilities'
+  - component: nav_link
+    text: Pricing
+    props:
+      href: '#pricing'
+  - component: nav_link
+    text: News
+    props:
+      href: '#news'
+- component: actions
+  children:
+  - id: header-cta
+    component: button
+    variant: primary
+    text: Book a launch
+    props:
+      href: mailto:manifest@ironhull.space

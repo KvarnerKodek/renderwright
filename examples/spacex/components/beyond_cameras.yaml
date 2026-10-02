@@ -1,0 +1,52 @@
+primitive: stack
+props:
+  gap: '{space.12}'
+children:
+- component: columns
+  props:
+    track: '{track.half}'
+  children:
+  - component: copy
+    children:
+    - component: eyebrow
+      text: 02 — Beyond the booster
+    - component: title
+      text: Reusability is yesterday's milestone.
+    - component: lead
+      text: Landing a booster once is a demo. Ironhull runs guidance, autonomous flight and orbital servicing as one connected system — and puts real autonomy behind every stage of the mission.
+- component: columns
+  props:
+    track: '{track.half}'
+  children:
+  - component: card
+    children:
+    - component: meta
+      text: 01 — Any trajectory
+    - component: item_title
+      text: Flies through weather that grounds others
+    - component: body
+      text: Single-sensor guidance loses the vehicle exactly when conditions turn. Ironhull fuses radar with optical tracking, so ascent and landing stay locked in through wind shear, cloud deck, and night launches — conditions that leave vision-only systems guessing.
+  - component: card
+    children:
+    - component: meta
+      text: 02 — Small payloads
+    - component: item_title
+      text: Never wastes a seat on the manifest
+    - component: body
+      text: Smallsats, rideshare cubesats, deployable tethers — the low-mass, easy-to-overlook payloads most launch providers are tuned to deprioritize. Fly a rideshare without staring at a spreadsheet.
+  - component: card
+    children:
+    - component: meta
+      text: 03 — Autonomous tier
+    - component: item_title
+      text: A real self-flying ascent
+    - component: body
+      text: 'Beyond telemetry: switch on the autonomous guidance tier and Ironhull holds a trajectory, re-targets around a weather hold, and reacts to an anomaly on its own — an actual self-flying mode, not just a louder alarm in the control room.'
+  - component: card
+    children:
+    - component: meta
+      text: 04 — Rendezvous
+    - component: item_title
+      text: Docking assistance, in 3D
+    - component: body
+      text: A live spatial view of the vehicle, the station, and the closing gap between them — rendered in 3D, so close-approach rendezvous stops being a guess.

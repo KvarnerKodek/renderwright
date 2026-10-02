@@ -1,0 +1,57 @@
+primitive: stack
+props:
+  gap: '{space.12}'
+children:
+- component: columns
+  props:
+    track: '{track.half}'
+  children:
+  - component: copy
+    children:
+    - component: eyebrow
+      text: 03 — Pricing
+    - component: title
+      text: Book the stage. Fly the mission.
+    - component: lead
+      text: Ironhull sells launch by the slot — the vehicle, the range, and the recovery all come with it, for every mission on the manifest.
+  - component: columns
+    props:
+      gap: '{space.8}'
+    children:
+    - component: feature
+      children:
+      - component: item_title
+        text: One manifest fee
+      - component: body
+        text: A single launch-service price. No recurring ground-segment plan, ever.
+    - component: feature
+      children:
+      - component: item_title
+        text: Works off any range
+      - component: body
+        text: Fully self-contained ground support, so it doesn't matter which coast the pad sits on.
+    - component: feature
+      children:
+      - component: item_title
+        text: Reflight included
+      - component: body
+        text: Booster refurbishment ships for the life of the airframe, at no extra cost.
+    - component: feature
+      children:
+      - component: item_title
+        text: Keeps flying
+      - component: body
+        text: Stop booking new slots and the booster still sits ready on the stand — there's nothing left to pay for.
+- component: columns
+  props:
+    track: '{track.half}'
+  children:
+  - component: copy
+    children:
+    - component: eyebrow
+      text: Two tiers
+    - component: subtitle
+      text: One booster family. Two ways to fly it.
+    - component: lead
+      text: Ridgeline is the core service — full guidance and recovery with a crew at mission control. Autonomous adds self-flying ascent and orbital rendezvous on top.
+- component: tiers

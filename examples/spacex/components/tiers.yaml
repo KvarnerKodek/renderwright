@@ -1,0 +1,75 @@
+primitive: grid
+props:
+  gap: '{space.10}'
+  track: '{track.half}'
+children:
+- id: nightsailor
+  component: tier
+  variant: standard
+  children:
+  - component: split
+    children:
+    - component: item_title
+      text: Ridgeline
+    - component: stack
+      children:
+      - component: price
+        text: €8.4M
+      - component: stat_label
+        text: excl. range fees
+  - component: body
+    text: Keep a crew at the console. See every stage.
+  - component: stack
+    props:
+      gap: '{space.2}'
+    children:
+    - component: body
+      text: · On-vehicle fusion — inertial, GPS and terrain radar
+    - component: body
+      text: · Flies through wind shear, cloud deck, and night launches
+    - component: body
+      text: · Flags small, low-mass rideshare payloads most providers miss
+    - component: body
+      text: · Real-time anomaly warnings, in any condition
+  - component: actions
+    children:
+    - id: nightsailor-cta
+      component: button
+      variant: secondary
+      text: Book a launch
+      props:
+        href: mailto:manifest@ironhull.space
+- id: autonomous
+  component: tier
+  variant: highlighted
+  children:
+  - component: split
+    children:
+    - component: item_title
+      text: Autonomous
+    - component: stack
+      children:
+      - component: price
+        text: €11.2M
+      - component: stat_label
+        text: excl. range fees
+  - component: body
+    text: Let the stack fly itself.
+  - component: stack
+    props:
+      gap: '{space.2}'
+    children:
+    - component: body
+      text: · Everything in Ridgeline
+    - component: body
+      text: · Self-flying tier — holds trajectory, re-targets, reacts on its own
+    - component: body
+      text: · Rendezvous assistance with a live 3D spatial view
+  - component: actions
+    children:
+    - id: autonomous-cta
+      component: button
+      variant: primary
+      text: Book a launch
+      props:
+        href: mailto:manifest@ironhull.space

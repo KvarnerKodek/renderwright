@@ -1,0 +1,42 @@
+primitive: stack
+props:
+  gap: '{space.12}'
+children:
+- component: columns
+  props:
+    track: '{track.half}'
+  children:
+  - component: copy
+    children:
+    - component: eyebrow
+      text: 01 — The vehicle
+    - component: title
+      text: A booster built to fly again tomorrow.
+    - component: lead
+      text: Ironhull is a two-stage stack and a landing system designed around one idea — every booster that leaves the pad comes home, gets inspected overnight, and flies again within days.
+- component: columns
+  children:
+  - component: feature
+    children:
+    - component: item_title
+      text: Nine-engine first stage
+    - component: body
+      text: Nine liquid-fuel engines, throttled independently, so the stack can shut down any one of them mid-ascent and still reach orbit.
+  - component: feature
+    children:
+    - component: item_title
+      text: Propulsive landing
+    - component: body
+      text: No parachutes, no barges of foam — the first stage flies itself back down and lands upright on its own engines.
+  - component: feature
+    children:
+    - component: item_title
+      text: Guidance, fused on board
+    - component: body
+      text: Inertial sensors, GPS and terrain radar are fused into one flight solution on the vehicle itself — no ground loop in the control path.
+  - component: feature
+    children:
+    - component: item_title
+      text: Flight-proven airframe
+    - component: body
+      text: A grid-fin, titanium-shielded stage rated for repeat re-entry — built to take the same heat load mission after mission.

@@ -1,0 +1,55 @@
+primitive: stack
+props:
+  gap: '{space.10}'
+  padding: '{space.6}'
+  border: '{border.line}'
+children:
+- component: cta
+- component: columns
+  props:
+    track: '{track.card}'
+  children:
+  - component: feature
+    children:
+    - component: brand
+      text: IRONHULL
+      props:
+        href: '#home'
+    - component: meta
+      text: reusable boosters · orbital launch · deep-space cargo
+  - component: feature
+    children:
+    - component: eyebrow
+      text: Sections
+    - component: nav
+      props:
+        direction: column
+        align: start
+        gap: '{space.3}'
+      children:
+      - component: nav_link
+        text: Vehicle
+        props:
+          href: '#product'
+      - component: nav_link
+        text: Capabilities
+        props:
+          href: '#capabilities'
+      - component: nav_link
+        text: Pricing
+        props:
+          href: '#pricing'
+      - component: nav_link
+        text: News
+        props:
+          href: '#news'
+  - component: feature
+    children:
+    - component: eyebrow
+      text: Contact
+    - component: nav_link
+      text: manifest@ironhull.space
+      props:
+        href: mailto:manifest@ironhull.space
+- component: meta
+  text: © 2026 Ironhull Aerospace

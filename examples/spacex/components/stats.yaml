@@ -1,0 +1,32 @@
+primitive: grid
+props:
+  gap: '{space.6}'
+  track: '{track.stat}'
+  padding: '{space.6}'
+children:
+- component: stat
+  children:
+  - component: stat_value
+    text: 22.5 t
+  - component: stat_label
+    text: payload to orbit
+- component: stat
+  children:
+  - component: stat_value
+    text: day·night·weather hold
+    props:
+      typography: '{type.heading}'
+  - component: stat_label
+    text: all conditions
+- component: stat
+  children:
+  - component: stat_value
+    text: '19'
+  - component: stat_label
+    text: reflights on one booster
+- component: stat
+  children:
+  - component: stat_value
+    text: 24/7
+  - component: stat_label
+    text: watch on the range

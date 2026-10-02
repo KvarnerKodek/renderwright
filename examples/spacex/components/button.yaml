@@ -1,0 +1,37 @@
+primitive: button
+props:
+  padding: '{space.3}'
+  radius: '{radius.full}'
+  typography: '{type.label}'
+  case: uppercase
+variants:
+  primary:
+    background: '{color.accent}'
+    color: '{color.on-accent}'
+    border: '{border.accent}'
+  secondary:
+    background: '{color.clear}'
+    color: '{color.ink-dim}'
+    border: '{border.line}'
+  ghost:
+    background: '{color.clear}'
+    color: '{color.ink-dim}'
+    border: '{border.none}'
+states:
+  default: {}
+  hover: {}
+  focus:
+    shadow: '{shadow.focus}'
+  disabled:
+    opacity: '{opacity.disabled}'
+variant_states:
+  primary:
+    hover:
+      opacity: '{opacity.hover}'
+  secondary:
+    hover:
+      border: '{border.accent}'
+      color: '{color.accent}'
+  ghost:
+    hover:
+      color: '{color.ink}'

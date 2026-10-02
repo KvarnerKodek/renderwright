@@ -1,0 +1,50 @@
+name: spacex
+breakpoints:
+  desktop:
+    width: 1280
+    height: 800
+  mobile:
+    width: 390
+    height: 844
+themes:
+- dark
+page: page
+components:
+- page
+- main
+- cta
+- copy
+- columns
+- actions
+- split
+- feature
+- footer
+- header
+- brand
+- nav
+- nav_link
+- button
+- eyebrow
+- title
+- subtitle
+- lead
+- body
+- meta
+- stat
+- stat_value
+- stat_label
+- card
+- item_title
+- tier
+- price
+- news_item
+- hero_media
+- hero_copy
+- stats
+- hardware
+- beyond_cameras
+- pricing
+- news
+- tiers
+screens:
+- home

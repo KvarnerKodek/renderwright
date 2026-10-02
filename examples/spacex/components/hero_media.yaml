@@ -1,0 +1,32 @@
+primitive: media
+props:
+  src: data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUAAScy0lUAAAAASUVORK5CYII=
+  alt: 'Ironhull''s live guidance view: a booster, an upper stage and the horizon tracked during descent'
+  background: '{color.black}'
+  scrim: '{color.shade}'
+children:
+- id: hero-copy
+  component: hero_copy
+  children:
+  - component: eyebrow
+    text: reusable boosters · orbital guidance · deep-space cargo
+  - id: hero-title
+    component: title
+    text: Reusable launch that sees the whole flight.
+    props:
+      level: 1
+  - component: lead
+    text: A nine-engine stage and a landing system, fused on board into a live map of everything around the vehicle.
+  - component: actions
+    children:
+    - id: hero-cta
+      component: button
+      variant: primary
+      text: Book a launch
+      props:
+        href: mailto:manifest@ironhull.space
+    - component: button
+      variant: secondary
+      text: See the vehicle
+      props:
+        href: '#product'
