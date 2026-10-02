@@ -1,4 +1,0 @@
-primitive: stack
-props:
-  background: '{color.bg}'
-  color: '{color.ink}'

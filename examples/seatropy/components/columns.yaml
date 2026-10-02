@@ -1,4 +1,0 @@
-primitive: grid
-props:
-  gap: '{space.10}'
-  track: '{track.card}'

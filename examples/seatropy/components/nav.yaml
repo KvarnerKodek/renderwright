@@ -1,3 +1,0 @@
-primitive: nav
-props:
-  gap: '{space.8}'

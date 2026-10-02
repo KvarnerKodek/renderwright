@@ -1,5 +1,0 @@
-primitive: text
-props:
-  typography: '{type.eyebrow}'
-  case: uppercase
-  color: '{color.ink-dim}'

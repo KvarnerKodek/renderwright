@@ -1,4 +1,0 @@
-primitive: text
-props:
-  typography: '{type.small}'
-  color: '{color.ink-dim}'

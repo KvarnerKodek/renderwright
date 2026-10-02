@@ -1,5 +1,0 @@
-primitive: text
-props:
-  typography: '{type.micro}'
-  case: uppercase
-  color: '{color.ink-dim}'

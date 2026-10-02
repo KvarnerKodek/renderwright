@@ -1,5 +1,0 @@
-primitive: heading
-props:
-  level: 2
-  typography: '{type.display}'
-  color: '{color.ink}'

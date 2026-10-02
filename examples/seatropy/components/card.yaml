@@ -1,9 +1,0 @@
-primitive: card
-props:
-  gap: '{space.4}'
-  padding: '{space.7}'
-  border: '{border.line}'
-states:
-  default: {}
-  hover:
-    border: '{border.accent}'

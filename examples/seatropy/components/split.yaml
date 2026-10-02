@@ -1,7 +1,0 @@
-primitive: stack
-props:
-  direction: row
-  wrap: wrap
-  align: baseline
-  justify: between
-  gap: '{space.4}'

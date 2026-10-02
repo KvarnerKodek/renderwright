@@ -1,5 +1,0 @@
-primitive: card
-props:
-  gap: '{space.3}'
-  padding: '{space.6}'
-  border: '{border.line}'

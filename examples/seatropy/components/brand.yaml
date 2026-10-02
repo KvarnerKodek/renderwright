@@ -1,4 +1,0 @@
-primitive: link
-props:
-  typography: '{type.brand}'
-  color: '{color.ink}'
