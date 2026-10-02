@@ -68,6 +68,22 @@ describe("frames", () => {
   });
 });
 
+describe("a spec with several site screens", () => {
+  const siteNames = ["www", "design", "map", "channel", "biases", "data"];
+  const siteSpec: Spec = {
+    ...spec,
+    screens: Object.fromEntries(siteNames.map((name) => [name, { title: name, body: [node("header")] }])),
+  };
+  const siteCells: CellRef[] = siteNames.map((screen) => ({ screen, breakpoint: "desktop", theme: "dark" }));
+
+  it("lists every seatropy site screen", () => {
+    const list = frames(siteSpec, siteCells, "dark", []);
+    const pages = list.filter((f) => f.region === "Pages");
+    expect(pages.map((f) => f.group)).toEqual(siteNames);
+    for (const f of pages) expect(f.cell).toBeDefined();
+  });
+});
+
 describe("layout", () => {
   const board = layout(frames(spec, cells, "dark", ["colors", "type"]), (f) => (f.cell ? sized(f) : { width: 600, height: 400 }));
 
