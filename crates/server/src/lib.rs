@@ -596,16 +596,31 @@ fn valid(state: &AppState, id: &str) -> Result<Arc<Spec>> {
         .get_mut(id)
         .ok_or_else(|| fail(StatusCode::NOT_FOUND, format!("no spec `{id}`")))?;
     entry.used = tick;
-    let diagnostics = match &entry.validated {
-        Some(diagnostics) => diagnostics.clone(),
-        None => {
-            let diagnostics: Arc<[Diagnostic]> = spec::validate(&entry.spec).into();
-            entry.validated = Some(diagnostics.clone());
-            diagnostics
-        }
-    };
+    if let Some(diagnostics) = &entry.validated {
+        let diagnostics = diagnostics.clone();
+        let spec = entry.spec.clone();
+        drop(specs);
+        return if diagnostics.is_empty() {
+            Ok(spec)
+        } else {
+            Err(spec::Error::Invalid(diagnostics.to_vec()).into())
+        };
+    }
+    let spec = entry.spec.clone();
+    drop(specs);
+
+    let diagnostics: Arc<[Diagnostic]> = spec::validate(&spec).into();
+
+    let mut specs = state.specs.write().unwrap();
+    if let Some(entry) = specs.get_mut(id)
+        && Arc::ptr_eq(&entry.spec, &spec)
+    {
+        entry.validated = Some(diagnostics.clone());
+    }
+    drop(specs);
+
     if diagnostics.is_empty() {
-        Ok(entry.spec.clone())
+        Ok(spec)
     } else {
         Err(spec::Error::Invalid(diagnostics.to_vec()).into())
     }

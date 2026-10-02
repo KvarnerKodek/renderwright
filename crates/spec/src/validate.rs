@@ -103,17 +103,21 @@ const TYPOGRAPHY: &[Field] = &[
     ("lineHeight", Some(TokenType::Number), true),
 ];
 
-static CALLS: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+thread_local! {
+    static CALLS: std::cell::Cell<u64> = const { std::cell::Cell::new(0) };
+}
 
-/// How many times [`validate`] has run in this process; callers cache its result and use
-/// this to assert they didn't run it again for nothing.
+/// How many times [`validate`] has run on this thread; callers cache its result and use
+/// this to assert they didn't run it again for nothing. Thread-local so tests running
+/// concurrently on other threads (Rust's test harness, or another `#[tokio::test]`'s
+/// current-thread runtime) don't skew each other's count.
 pub fn validate_calls() -> u64 {
-    CALLS.load(std::sync::atomic::Ordering::Relaxed)
+    CALLS.with(|c| c.get())
 }
 
 /// Semantic checks over a structurally sound spec; empty when the spec is valid.
 pub fn validate(spec: &Spec) -> Vec<Diagnostic> {
-    CALLS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+    CALLS.with(|c| c.set(c.get() + 1));
     let mut v = Validator {
         spec,
         out: Vec::new(),
