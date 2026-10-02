@@ -665,7 +665,7 @@ fn valid(state: &AppState, id: &str) -> Result<Arc<Spec>> {
     drop(specs);
 
     if diagnostics.is_empty() {
-        Ok(entry.spec.clone())
+        Ok(spec)
     } else {
         Err(spec::Error::Invalid(diagnostics.to_vec()).into())
     }
