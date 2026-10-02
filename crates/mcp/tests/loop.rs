@@ -228,8 +228,8 @@ fn files(dir: &Path) -> Vec<(PathBuf, Vec<u8>)> {
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn an_agent_fixes_a_contrast_issue_over_mcp_alone() {
     let root = tempfile::tempdir().unwrap();
-    let source = workspace().join("examples/seatropy");
-    copy_dir(&source, &root.path().join("seatropy"));
+    let source = workspace().join("examples/spacex");
+    copy_dir(&source, &root.path().join("spacex"));
     let (_api, url) = start_api(root.path()).await;
 
     let mut mcp = tokio::process::Command::new(env!("CARGO_BIN_EXE_renderwright-mcp"));
@@ -252,8 +252,8 @@ async fn an_agent_fixes_a_contrast_issue_over_mcp_alone() {
         ]
     );
 
-    let id = load(&client, "seatropy").await;
-    let pristine = load(&client, "seatropy").await;
+    let id = load(&client, "spacex").await;
+    let pristine = load(&client, "spacex").await;
     let cell = first_screen(&client, &id).await;
     assert!(!export(&client, &id, &cell).await.contains("contrast"));
     let primary = ok(&client, "get", json!({ "id": id, "pointer": PRIMARY })).await;
