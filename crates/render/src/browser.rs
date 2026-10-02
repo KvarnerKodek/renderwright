@@ -589,22 +589,92 @@ async fn block(
 mod tests {
     use super::*;
 
-    #[tokio::test(flavor = "multi_thread")]
-    async fn failed_exports_leave_no_tabs_open() {
-        use chromiumoxide::cdp::browser_protocol::target::GetTargetsParams;
+    async fn launch() -> Browser {
         let root = Path::new(env!("CARGO_MANIFEST_DIR"));
         let chrome = std::process::Command::new(root.join("../../tools/chromium.sh"))
             .output()
             .unwrap();
-        let browser = Browser::launch(String::from_utf8(chrome.stdout).unwrap().trim())
+        Browser::launch(String::from_utf8(chrome.stdout).unwrap().trim())
             .await
-            .unwrap();
-        let spec = renderwright_spec::load(&root.join("../../examples/minimal")).unwrap();
-        let cell = Cell {
+            .unwrap()
+    }
+
+    fn example(name: &str) -> Spec {
+        let root = Path::new(env!("CARGO_MANIFEST_DIR"));
+        renderwright_spec::load(&root.join("../../examples").join(name)).unwrap()
+    }
+
+    fn home(breakpoint: &str) -> Cell {
+        Cell {
             target: crate::Target::Screen("home".to_owned()),
-            breakpoint: "desktop".to_owned(),
+            breakpoint: breakpoint.to_owned(),
             theme: "dark".to_owned(),
-        };
+        }
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn cells_rendered_at_once_get_a_browser_process_each() {
+        let browser = launch().await;
+        let spec = example("seatropy");
+        let cells = [home("desktop"), home("mobile")];
+        let snapshots =
+            futures::future::join_all(cells.iter().map(|cell| browser.snapshot(&spec, cell))).await;
+        let processes = browser.processes.lock().unwrap().len();
+        browser.close().await;
+        assert!(snapshots.iter().all(Result::is_ok));
+        let cpus = std::thread::available_parallelism().map_or(1, |n| n.get());
+        assert_eq!(processes, (cpus / 2).clamp(1, 2));
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn a_tall_page_renders_as_the_browser_captures_it_beyond_the_viewport() {
+        let browser = launch().await;
+        let spec = example("seatropy");
+        for breakpoint in ["desktop", "mobile"] {
+            let cell = home(breakpoint);
+            let shot = browser.render(&spec, &cell).await.unwrap();
+            let size = &spec.breakpoints[breakpoint];
+            let pooled = browser.checkout().await.unwrap();
+            let html = rendered(&crate::html(&spec, &cell).unwrap());
+            let height = open(&pooled.page, &html, size.width, size.height)
+                .await
+                .unwrap();
+            let beyond = pooled
+                .page
+                .execute(
+                    CaptureScreenshotParams::builder()
+                        .capture_beyond_viewport(true)
+                        .optimize_for_speed(true)
+                        .clip(Viewport {
+                            x: 0.0,
+                            y: 0.0,
+                            width: size.width.into(),
+                            height,
+                            scale: 1.0,
+                        })
+                        .build(),
+                )
+                .await
+                .unwrap();
+            browser.checkin(pooled, None).await;
+            assert!(
+                height > size.height.into(),
+                "{cell}: the page is taller than its viewport"
+            );
+            assert!(
+                shot.png == STANDARD.decode(&beyond.result.data).unwrap(),
+                "{cell}: the render is the browser's own capture beyond the viewport"
+            );
+        }
+        browser.close().await;
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn failed_exports_leave_no_tabs_open() {
+        use chromiumoxide::cdp::browser_protocol::target::GetTargetsParams;
+        let browser = launch().await;
+        let spec = example("minimal");
+        let cell = home("desktop");
         let pages = || async {
             let processes = browser.processes.lock().unwrap().clone();
             let mut pages = 0;
