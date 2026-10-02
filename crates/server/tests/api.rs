@@ -23,6 +23,10 @@ fn minimal() -> PathBuf {
     manifest("../../examples/minimal")
 }
 
+fn spacex() -> PathBuf {
+    manifest("../../examples/spacex")
+}
+
 fn chrome() -> PathBuf {
     let out = std::process::Command::new(manifest("../../tools/chromium.sh"))
         .output()
@@ -875,4 +879,42 @@ async fn save_never_writes_outside_the_root() {
     assert_eq!(files(outside.path()), vec![]);
     assert!(!root.path().join("designs").exists());
     assert_eq!(fs::read_dir(&trap).unwrap().count(), 1);
+}
+
+#[tokio::test]
+async fn the_spacex_example_renders_its_home_screen() {
+    let root = tempfile::tempdir().unwrap();
+    let spec = renderwright_spec::load(&spacex()).unwrap();
+    renderwright_spec::save(&spec, &root.path().join("spacex")).unwrap();
+    let app = app(Config {
+        root: root.path().to_owned(),
+        chrome: Some(chrome()),
+        viewer: None,
+    })
+    .unwrap();
+    let id = load(&app, "spacex").await;
+
+    let sections = [
+        "Book a launch",                      // header / hero: launches
+        "A booster built to fly again",       // hardware: vehicles
+        "payload to orbit",                   // stats
+        "Tenth booster lands on the droneship", // news
+        "© 2026 SpaceX",                      // footer
+    ];
+
+    for breakpoint in ["desktop", "mobile"] {
+        let uri = format!("/v1/specs/{id}/render?screen=home&breakpoint={breakpoint}&theme=dark");
+        let html = get(&app, &format!("{uri}&format=html")).await;
+        assert_eq!(html.status, StatusCode::OK, "{}", breakpoint);
+        let html = String::from_utf8(html.body.to_vec()).unwrap();
+        for text in sections {
+            assert!(html.contains(text), "{breakpoint}: missing {text:?}");
+        }
+
+        let png = get(&app, &uri).await;
+        assert_eq!(png.status, StatusCode::OK, "{}", breakpoint);
+        let out = std::env::temp_dir().join(format!("spacex-home-{breakpoint}.png"));
+        fs::write(&out, &png.body).unwrap();
+        eprintln!("saved {breakpoint} render to {}", out.display());
+    }
 }
