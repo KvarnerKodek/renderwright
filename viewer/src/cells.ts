@@ -16,6 +16,9 @@ export const targetOf = (cell: CellRef) => (cell.screen ? `screen:${cell.screen}
 const distinct = (values: (string | undefined)[]) =>
   [...new Set(values)].filter((v): v is string => v !== undefined);
 
+/** Every screen the spec renders, in the order its cells first appear. */
+export const screens = (cells: CellRef[]) => distinct(cells.map((c) => c.screen));
+
 /** What can be chosen for `target` among the cells the spec renders. */
 export function options(cells: CellRef[], target: string): Options {
   const mine = cells.filter((c) => targetOf(c) === target);
