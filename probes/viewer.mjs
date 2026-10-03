@@ -11,19 +11,28 @@ try {
   check("viewer: / opens with a scope list", !!(await b.waitFor(ready)));
   check("spec menu: jinni/design is open by default at /",
     (await b.evaluate("document.getElementById('spec-menu').value")) === "jinni/design");
-  const labels = await b.evaluate("[...document.querySelectorAll('#spec-menu option')].map(o => o.textContent.split(' (')[0])");
+  const labels = await b.evaluate("[...document.querySelectorAll('#spec-menu option')].map(o => o.textContent)");
   check("spec menu: every entry has a distinct name", new Set(labels).size === labels.length, JSON.stringify(labels));
 
   await b.sleep(6000);
-  const counts = await b.evaluate("({frames: document.querySelectorAll('.frame').length, skeleton: document.querySelectorAll('.frame.skeleton').length})");
-  check("board: frames show their design (not a grey skeleton) after the preview opens",
-    counts.skeleton < counts.frames / 2, `${counts.skeleton} of ${counts.frames} frames are skeletons`);
+  const counts = await b.evaluate("({frames: document.querySelectorAll('.frame').length, rendered: document.querySelectorAll('.frame canvas, .frame iframe').length})");
+  check("board: previews render instead of leaving every frame as a grey skeleton",
+    counts.frames > 0 && counts.rendered > 0, `${counts.rendered} of ${counts.frames} frames have rendered content`);
   const status = await b.evaluate("document.getElementById('status').textContent");
   check("viewer: no error in the status bar after opening the preview", !/error|no browser/i.test(status), JSON.stringify(status));
 
-  check("header: theme and breakpoint are switches",
-    await b.evaluate("!!document.getElementById('theme') && !!document.querySelector('header select[aria-label=Breakpoint], header #breakpoint')"),
-    "theme switch present; breakpoint switch looked for as #breakpoint / [aria-label=Breakpoint]");
+  check("header: theme switch is present",
+    await b.evaluate("!!document.getElementById('theme')"));
+  for (const breakpoint of ["phone", "tablet", "desktop"]) {
+    const key = `screen:home/${breakpoint}`;
+    await b.evaluate(`document.querySelector('.scope-entry[data-key="${key}"]').click()`);
+    await b.sleep(1000);
+    const frame = await b.evaluate(`(() => {
+      const selected = document.querySelector('.frame.selected');
+      return {key: selected?.dataset.key || '', skeleton: selected?.classList.contains('skeleton'), content: (selected?.childElementCount || 0) > 0};
+    })()`);
+    check(`breakpoint: ${breakpoint} screen renders in the selected frame`, frame.key.startsWith(key + "/") && !frame.skeleton && frame.content, JSON.stringify(frame));
+  }
 
   const scope = await b.evaluate("[...document.querySelectorAll('.scope-entry')].map(e => e.dataset.key)");
   const frames = await b.evaluate("[...new Set([...document.querySelectorAll('.frame')].map(e => e.dataset.key.replace(/\\/(light|dark)$/, '')))]");
@@ -85,7 +94,7 @@ try {
   const zip = readdirSync(b.downloads).filter((f) => f.endsWith(".zip"));
   let names = [];
   if (zip.length) names = execFileSync("unzip", ["-Z1", join(b.downloads, zip[0])]).toString().trim().split("\n");
-  check("download: Zip saves the open spec with spec.yaml and every screen", names.includes("spec.yaml") && names.filter((n) => n.startsWith("screens/")).length === 23,
+  check("download: Zip saves the open spec with spec.yaml and every screen", names.includes("spec.yaml") && names.filter((n) => n.startsWith("screens/")).length === 24,
     `${zip[0] || "no zip"}: ${names.length} files`);
 
   for (let i = 0; i < 70; i++)

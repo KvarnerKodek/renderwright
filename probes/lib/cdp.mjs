@@ -14,7 +14,7 @@ export async function browser({ width = 1400, height = 900 } = {}) {
   const proc = spawn(chrome, [
     "--headless", "--no-sandbox", "--disable-gpu", `--user-data-dir=${profile}`,
     "--remote-debugging-port=0", `--window-size=${width},${height}`, "about:blank",
-  ], { stdio: "ignore" });
+  ], { detached: true, stdio: "ignore" });
   const portFile = join(profile, "DevToolsActivePort");
   for (let i = 0; i < 100 && !existsSync(portFile); i++) await sleep(100);
   const port = readFileSync(portFile, "utf8").split("\n")[0];
@@ -53,7 +53,11 @@ export async function browser({ width = 1400, height = 900 } = {}) {
     return null;
   };
   const goto = async (path) => { await send("Page.navigate", { url: BASE + path }); await sleep(500); };
-  const close = () => { try { ws.close(); } catch {} proc.kill("SIGKILL"); rmSync(profile, { recursive: true, force: true }); };
+  const close = () => {
+    try { ws.close(); } catch {}
+    try { process.kill(-proc.pid, "SIGKILL"); } catch { proc.kill("SIGKILL"); }
+    rmSync(profile, { recursive: true, force: true });
+  };
   return { send, evaluate, waitFor, goto, close, events, downloads, sleep };
 }
 

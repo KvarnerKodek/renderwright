@@ -62,7 +62,12 @@ struct Api(Child);
 
 impl Drop for Api {
     fn drop(&mut self) {
-        let _ = self.0.kill();
+        if self.0.try_wait().ok().flatten().is_some() {
+            return;
+        }
+        let _ = Command::new("kill")
+            .args(["-TERM", &self.0.id().to_string()])
+            .status();
         let _ = self.0.wait();
     }
 }
@@ -100,6 +105,7 @@ async fn start_api(root: &Path) -> (Api, String) {
     let child = Command::new(server_binary())
         .env("RENDERWRIGHT_ROOT", root)
         .env("RENDERWRIGHT_CHROME", chrome())
+        .env("RENDERWRIGHT_ALLOW_SAVE", "1")
         .env("RENDERWRIGHT_ADDR", &addr)
         .spawn()
         .unwrap();

@@ -1045,7 +1045,7 @@ fn form_controls_and_modals_render_their_state() {
         {"component": "select", "text": "Open", "props": {"label": "State", "error": true}},
         {"component": "select", "props": {"placeholder": "Pick one"}},
         {"component": "textarea", "text": "a < b", "props": {"placeholder": "Notes"}},
-        {"component": "button", "text": "Go", "props": {"disabled": true}},
+        {"component": "button", "text": "Go", "props": {"label": "Start a task", "disabled": true}},
         {"component": "button", "text": "Go", "props": {"disabled": true, "href": "/go"}},
         {"component": "input", "props": {"error": true}},
         {"component": "modal", "props": {"label": "Confirm", "background": "{color.bg}"}, "children": [
@@ -1089,7 +1089,7 @@ fn form_controls_and_modals_render_their_state() {
          style=\"background:var(--rw-color\\.bg)\">{}>Sure?</p></div>",
         el("p", "text")
     );
-    let button = " type=\"button\" disabled=\"\">Go</button>";
+    let button = " type=\"button\" aria-label=\"Start a task\" disabled=\"\">Go</button>";
     let link = " href=\"/go\" aria-disabled=\"true\">Go</a>";
     let input = format!("{} aria-invalid=\"true\">", el("input", "input"));
     let lit = "input[role=\"switch\"][checked]{background:radial-gradient(circle at 1.5em,Canvas .3em,currentColor .32em)}";

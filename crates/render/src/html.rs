@@ -306,6 +306,7 @@ fn node_html(body: &mut Body, spec: &Spec, node: &Node) {
     match primitive {
         "button" if tag == "button" => {
             attrs.push(("type", "button".to_owned()));
+            attrs.extend(named(&[("aria-label", "label")]));
             attrs.extend(control_flags(&props));
         }
         "cell" if tag == "th" => {
@@ -337,6 +338,7 @@ fn node_html(body: &mut Body, spec: &Spec, node: &Node) {
         }
         "button" | "link" => {
             attrs.extend(named(&[("href", "href")]));
+            attrs.extend(named(&[("aria-label", "label")]));
             if flag(&props, "disabled") {
                 attrs.push(("aria-disabled", "true".to_owned()));
             }
