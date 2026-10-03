@@ -19,6 +19,7 @@ use renderwright_spec::Spec;
 use tokio::task::JoinHandle;
 
 use crate::export::{self, Export, Tree, TreeNode};
+use crate::import::{self, Capture};
 use crate::matrix::Cell;
 
 /// The longest one screen may take to render after a spec change, on the machine in PERFORMANCE.md.
@@ -75,8 +76,10 @@ const ARGS: &[&str] = &[
     "--disable-threaded-animation",
     "--disable-threaded-scrolling",
     "--disable-checker-imaging",
-    "--host-resolver-rules=MAP * ~NOTFOUND",
 ];
+
+/// Keeps a render's browser off the network: no host name resolves.
+const OFFLINE: &str = "--host-resolver-rules=MAP * ~NOTFOUND";
 
 #[derive(Debug, thiserror::Error)]
 pub enum BrowserError {
@@ -182,7 +185,7 @@ struct Process {
 }
 
 impl Process {
-    async fn launch(chrome: &Path) -> Result<Self, BrowserError> {
+    async fn launch(chrome: &Path, offline: bool) -> Result<Self, BrowserError> {
         static LAUNCHES: AtomicUsize = AtomicUsize::new(0);
         let profile = std::env::temp_dir().join(format!(
             "renderwright-{}-{}",
@@ -194,7 +197,7 @@ impl Process {
             .user_data_dir(&profile)
             .no_sandbox()
             .viewport(None)
-            .args(ARGS.iter().copied())
+            .args(ARGS.iter().copied().chain(offline.then_some(OFFLINE)))
             .build()
             .map_err(|e| BrowserError::Launch(chrome.to_owned(), e))?;
         let (browser, mut handler) = chromiumoxide::Browser::launch(config)
@@ -237,7 +240,7 @@ pub struct Browser {
 impl Browser {
     pub async fn launch(chrome: impl AsRef<Path>) -> Result<Self, BrowserError> {
         let chrome = chrome.as_ref();
-        let process = Process::launch(chrome).await?;
+        let process = Process::launch(chrome, true).await?;
         Ok(Self {
             chrome: chrome.to_owned(),
             processes: Mutex::new(vec![Arc::new(process)]),
@@ -415,7 +418,7 @@ impl Browser {
         let process = match least {
             Some(p) if p.pages.load(Ordering::Relaxed) == 0 || !self.room_for_another() => p,
             _ => {
-                let p = Arc::new(Process::launch(&self.chrome).await?);
+                let p = Arc::new(Process::launch(&self.chrome, true).await?);
                 self.processes.lock().unwrap().push(p.clone());
                 p
             }
@@ -514,6 +517,37 @@ impl Browser {
             }
         }
     }
+}
+
+/// The page at `url` walked for [`draft`](crate::draft) in a `width`×`height` viewport, loaded
+/// as a visitor's browser would: from the network, in its own browser process, unlike a render.
+pub async fn capture(
+    chrome: impl AsRef<Path>,
+    url: &str,
+    width: u32,
+    height: u32,
+) -> Result<Capture, BrowserError> {
+    let process = Process::launch(chrome.as_ref(), false).await?;
+    let walked = async {
+        let page = process.browser.new_page("about:blank").await?;
+        resize(&page, width, height.into()).await?;
+        page.execute(
+            SetEmulatedMediaParams::builder()
+                .features(vec![MediaFeature::new("prefers-color-scheme", "light")])
+                .build(),
+        )
+        .await?;
+        page.goto(url).await?;
+        Ok::<_, BrowserError>(
+            page.evaluate(import::SCRIPT)
+                .await?
+                .into_value()
+                .map_err(|e| CdpError::msg(e.to_string()))?,
+        )
+    }
+    .await;
+    process.close().await;
+    walked
 }
 
 /// Writes `document` into `page` directly (no network round trip) and returns its content

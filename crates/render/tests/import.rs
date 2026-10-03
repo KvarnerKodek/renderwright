@@ -1,6 +1,6 @@
 use std::path::Path;
 
-use renderwright_render::{Browser, Capture, Cell, Target, cluster, draft};
+use renderwright_render::{Browser, Capture, Cell, Target, capture, cluster, draft};
 use renderwright_spec::{Breakpoint, Node, Spec, load, save, validate};
 use serde_json::{Value, json};
 
@@ -9,15 +9,14 @@ const DESKTOP: Breakpoint = Breakpoint {
     height: 800,
 };
 
-async fn browser() -> Browser {
+fn chrome() -> String {
     let chrome = std::process::Command::new(
         Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tools/chromium.sh"),
     )
     .output()
     .unwrap();
     assert!(chrome.status.success(), "tools/chromium.sh failed");
-    let chrome = String::from_utf8(chrome.stdout).unwrap();
-    Browser::launch(chrome.trim()).await.unwrap()
+    String::from_utf8(chrome.stdout).unwrap().trim().to_owned()
 }
 
 fn text(content: &str, size: &str, weight: &str, line: &str, color: &str) -> Value {
@@ -129,7 +128,10 @@ fn worked_example_drafts_value_named_tokens_and_signature_components() {
         spec.breakpoints.iter().collect::<Vec<_>>(),
         [(&"desktop".to_owned(), &DESKTOP)]
     );
-    assert_eq!(spec.components.keys().collect::<Vec<_>>(), ["page", "button-1"]);
+    assert_eq!(
+        spec.components.keys().collect::<Vec<_>>(),
+        ["page", "button-1"]
+    );
     assert_eq!(
         serde_json::to_value(&spec.components["page"]).unwrap(),
         json!({"primitive": "stack", "props": {"background": "{color.ffffff}"}})
@@ -160,7 +162,14 @@ fn worked_example_drafts_value_named_tokens_and_signature_components() {
     third.sort();
     assert_eq!(
         third,
-        ["background", "color", "href", "padding", "radius", "typography"]
+        [
+            "background",
+            "color",
+            "href",
+            "padding",
+            "radius",
+            "typography"
+        ]
     );
     assert_same_props(&spec, &screen.body, &flat, &flat.screens["home"].body);
 }
@@ -169,8 +178,12 @@ fn worked_example_drafts_value_named_tokens_and_signature_components() {
 fn type_tokens_differing_in_family_or_line_height_take_a_suffix_in_document_order() {
     let mut capture = worked_example();
     let children = &mut capture.body.children;
-    children[3].style.insert("line-height".into(), "normal".into());
-    children[1].style.insert("font-family".into(), "\"Open Sans\", sans-serif".into());
+    children[3]
+        .style
+        .insert("line-height".into(), "normal".into());
+    children[1]
+        .style
+        .insert("font-family".into(), "\"Open Sans\", sans-serif".into());
     let spec = draft(&capture, "example", "home", "desktop", DESKTOP);
     let theme = serde_json::to_value(&spec.themes["light"]).unwrap();
     let types = theme["type"].as_object().unwrap();
@@ -178,7 +191,10 @@ fn type_tokens_differing_in_family_or_line_height_take_a_suffix_in_document_orde
         types.keys().collect::<Vec<_>>(),
         ["$type", "16-400", "16-400-2", "16-400-3", "32-700"]
     );
-    assert_eq!(types["16-400"]["$value"]["fontFamily"], json!(["Open Sans", "sans-serif"]));
+    assert_eq!(
+        types["16-400"]["$value"]["fontFamily"],
+        json!(["Open Sans", "sans-serif"])
+    );
     assert_eq!(types["16-400-2"]["$value"]["fontFamily"], json!("Inter"));
     assert_eq!(types["16-400-3"]["$value"]["lineHeight"], json!(1.2));
     assert!(validate(&spec).is_empty(), "{:?}", validate(&spec));
@@ -188,8 +204,9 @@ fn type_tokens_differing_in_family_or_line_height_take_a_suffix_in_document_orde
 async fn imports_fixture_page_into_spec() {
     let page = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/import.html");
     let url = format!("file://{}", page.canonicalize().unwrap().display());
-    let browser = browser().await;
-    let capture = browser.capture(&url, DESKTOP.width, DESKTOP.height).await.unwrap();
+    let capture = capture(chrome(), &url, DESKTOP.width, DESKTOP.height)
+        .await
+        .unwrap();
     let flat = draft(&capture, "fixture", "home", "desktop", DESKTOP);
     let spec = cluster(flat.clone());
     let dir = tempfile::tempdir().unwrap();
@@ -203,7 +220,14 @@ async fn imports_fixture_page_into_spec() {
     let components: Vec<_> = loaded.components.keys().map(String::as_str).collect();
     assert_eq!(
         components,
-        ["page", "link-1", "text-1", "button-1", "stack-1", "heading-1"],
+        [
+            "page",
+            "link-1",
+            "text-1",
+            "button-1",
+            "stack-1",
+            "heading-1"
+        ],
         "{body:#}"
     );
     assert_eq!(body.as_array().unwrap().len(), 3, "{body:#}");
@@ -267,6 +291,7 @@ async fn imports_fixture_page_into_spec() {
         breakpoint: "desktop".to_owned(),
         theme: "light".to_owned(),
     };
+    let browser = Browser::launch(chrome()).await.unwrap();
     let shot = browser.render(&loaded, &cell).await;
     browser.close().await;
     assert!(!shot.unwrap().png.is_empty(), "the drafted screen renders");
