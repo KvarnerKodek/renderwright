@@ -200,7 +200,7 @@
         ],
         "responses": {
           "200": {
-            "description": "The spec's JSON form: name, breakpoints, themes (DTCG token groups), components and screens",
+            "description": "The spec's JSON form: name, breakpoints, themes (DTCG token groups, each already layered over `base`), components and screens",
             "content": {
               "application/json": {
                 "schema": {}

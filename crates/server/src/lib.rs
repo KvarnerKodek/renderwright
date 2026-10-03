@@ -329,12 +329,24 @@ async fn load(state: Shared, Json(at): Json<Location>) -> Result<(StatusCode, Js
 }
 
 #[utoipa::path(get, path = "/v1/specs/{id}", params(("id" = String, Path)), responses(
-    (status = OK, body = Value, description = "The spec's JSON form: name, breakpoints, themes (DTCG token groups), components and screens"),
+    (status = OK, body = Value, description = "The spec's JSON form: name, breakpoints, themes (DTCG token groups, each already layered over `base`), components and screens"),
     (status = NOT_FOUND, body = Errors),
 ))]
 async fn get_spec(state: Shared, UrlPath(id): UrlPath<String>) -> Result<Json<Value>> {
     let spec = find(&state, &id)?;
-    Ok(Json(serde_json::to_value(&*spec).expect("a spec serialises")))
+    Ok(Json(spec_json(&spec)))
+}
+
+/// A spec's JSON form, with every theme already layered over `base` the way render and
+/// validate see it, so a consumer (the viewer's scope sidebar) never has to merge it itself.
+fn spec_json(spec: &Spec) -> Value {
+    let mut value = serde_json::to_value(spec).expect("a spec serialises");
+    let themes = value["themes"].as_object_mut().expect("themes is an object");
+    for name in spec.themes.keys() {
+        let merged = spec.theme(name).expect("every theme name in themes.keys() resolves");
+        themes[name] = serde_json::to_value(&*merged).expect("a token group serialises");
+    }
+    value
 }
 
 #[utoipa::path(patch, path = "/v1/specs/{id}", params(("id" = String, Path)), request_body(content = Vec<Value>, description = "An RFC 6902 JSON Patch over the spec's JSON form"), responses(
