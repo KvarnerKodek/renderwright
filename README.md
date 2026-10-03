@@ -48,6 +48,19 @@ to the next one's:
 `full`. A breakpoint the manifest does not name fails validation. A node's `at` wins over its
 component's rules, its variants and states included.
 
+## Selecting a child
+
+A node that lists no children of its own renders its component's. `select` names the id of one
+of those direct children, which then takes the `active` variant; the others render as written:
+
+```yaml
+- component: project_tabs
+  select: tab-plan
+```
+
+A `select` on a node with its own children, one naming no direct child, or one whose child's
+component defines no `active` variant fails validation.
+
 ## Generating styling
 
 ```

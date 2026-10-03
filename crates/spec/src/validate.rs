@@ -9,7 +9,8 @@ use crate::diagnostic::{Diagnostic, describe, expected, join};
 use crate::icons::ICONS;
 use crate::io::{MANIFEST, component_path, screen_path, theme_path};
 use crate::model::{
-    Component, NESTED_PRIMITIVES, Node, PRIMITIVES, Props, Scalar, Screen, Spec, VOID_PRIMITIVES,
+    ACTIVE, Component, NESTED_PRIMITIVES, Node, PRIMITIVES, Props, Scalar, Screen, Spec,
+    VOID_PRIMITIVES,
 };
 use crate::tokens::{
     Token, TokenGroup, TokenNode, TokenType, Unresolved, alias, resolve, token_ref,
@@ -50,11 +51,8 @@ pub const LAYOUT_PROPS: &[(&str, &[&str])] = &[
 ];
 
 /// Whole-number properties and their inclusive range.
-pub const COUNT_PROPS: &[(&str, i64, i64)] = &[
-    ("level", 1, 6),
-    ("columns", 1, 12),
-    ("value", 0, 100),
-];
+pub const COUNT_PROPS: &[(&str, i64, i64)] =
+    &[("level", 1, 6), ("columns", 1, 12), ("value", 0, 100)];
 
 /// Properties that carry content rather than design, so they may hold literals.
 pub const CONTENT_PROPS: &[&str] = &["src", "alt", "href", "type", "name", "placeholder", "label"];
@@ -729,6 +727,7 @@ impl Validator<'_> {
                 ),
             ),
         }
+        self.select(file, &join(path, "select"), node);
         self.props(file, &join(path, "props"), &node.props);
         self.at(file, &join(path, "at"), &node.at);
         for (i, child) in node.children.iter().enumerate() {
@@ -802,7 +801,7 @@ impl Validator<'_> {
             let cyclic =
                 node.children.is_empty() && holds_itself(self.spec, &node.component).is_some();
             let body = if cyclic {
-                &[][..]
+                Cow::Borrowed(&[][..])
             } else {
                 self.spec.children(node)
             };
@@ -811,7 +810,43 @@ impl Validator<'_> {
             } else {
                 at
             };
-            self.body_ids(file, &at, body, ids);
+            self.body_ids(file, &at, &body, ids);
+        }
+    }
+
+    /// A `select` names the id of one direct child of the component's own children, and that
+    /// child's component defines the `active` variant.
+    fn select(&mut self, file: &Path, at: &str, node: &Node) {
+        let Some(select) = &node.select else { return };
+        let found = format!("`{select}`");
+        if !node.children.is_empty() {
+            let want = "no `select` on a node that lists its own children";
+            return self.push(file, at.to_owned(), expected(want, found));
+        }
+        let defaults = self
+            .spec
+            .components
+            .get(&node.component)
+            .map_or(&[][..], |c| &c.children[..]);
+        let Some(child) = defaults.iter().find(|c| c.id.as_ref() == Some(select)) else {
+            let ids: Vec<_> = defaults.iter().filter_map(|c| c.id.as_deref()).collect();
+            let want = if ids.is_empty() {
+                format!("no `select` (`{}` has no child with an id)", node.component)
+            } else {
+                format!("one of {}", ids.join(", "))
+            };
+            return self.push(file, at.to_owned(), expected(want, found));
+        };
+        let defines = |c: &Component| c.variants.contains_key(ACTIVE);
+        if !self
+            .spec
+            .components
+            .get(&child.component)
+            .is_some_and(defines)
+        {
+            let want = format!("a child whose component defines the `{ACTIVE}` variant");
+            let found = format!("{found}, a `{}`", child.component);
+            self.push(file, at.to_owned(), expected(want, found));
         }
     }
 

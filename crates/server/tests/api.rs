@@ -961,11 +961,11 @@ async fn the_spacex_example_renders_its_home_screen() {
     let id = load(&app, "spacex").await;
 
     let sections = [
-        "Book a launch",                            // header / hero: launches
-        "Two stages and a landing system",          // hardware: vehicles
-        "to low orbit",                             // stats
-        "Booster completes its tenth flight",       // news
-        "© 2026 SpaceX",                            // footer
+        "Book a launch",                      // header / hero: launches
+        "Two stages and a landing system",    // hardware: vehicles
+        "to low orbit",                       // stats
+        "Booster completes its tenth flight", // news
+        "© 2026 SpaceX",                      // footer
     ];
 
     for breakpoint in ["desktop", "mobile"] {

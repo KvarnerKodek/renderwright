@@ -552,6 +552,7 @@ fn node_props_style_the_node_and_primitives_map_to_elements() {
         variant: None,
         state: None,
         text: text.map(str::to_owned),
+        select: None,
         props,
         at: Default::default(),
         children: Vec::new(),
@@ -620,6 +621,7 @@ fn media_with_children_lays_them_over_the_image() {
         variant: None,
         state: None,
         text: Some("Over".into()),
+        select: None,
         props: Props::new(),
         at: Default::default(),
         children: Vec::new(),
@@ -627,6 +629,7 @@ fn media_with_children_lays_them_over_the_image() {
     let media = Node {
         component: "media".into(),
         text: Some("Poster".into()),
+        select: None,
         props: props(&[("src", "poster.png"), ("scrim", "{color.bg}")]),
         children: vec![text.clone()],
         ..text
@@ -663,6 +666,7 @@ fn a_left_border_token_renders_only_on_the_node_that_sets_it() {
         variant: None,
         state: None,
         text: None,
+        select: None,
         props,
         at: Default::default(),
         children: Vec::new(),
@@ -671,7 +675,13 @@ fn a_left_border_token_renders_only_on_the_node_that_sets_it() {
         node("active", props(&[("borderLeft", "{color.accent}")])),
         node("inactive", Props::new()),
     ];
-    spec.screens.insert("kit".into(), Screen { title: "Kit".into(), body });
+    spec.screens.insert(
+        "kit".into(),
+        Screen {
+            title: "Kit".into(),
+            body,
+        },
+    );
     assert_eq!(validate(&spec), vec![]);
     let doc = html(&spec, &cell(screen("kit"), "mobile", "light")).unwrap();
     assert_token_only(&doc, &spec.themes["light"]);
@@ -694,6 +704,7 @@ fn a_progress_node_carries_its_value_into_its_fill() {
         variant: None,
         state: None,
         text: None,
+        select: None,
         props: value,
         at: Default::default(),
         children: Vec::new(),
@@ -811,6 +822,7 @@ fn responsive(at: &[(&str, &str, i64)]) -> Spec {
         variant: None,
         state: None,
         text: None,
+        select: None,
         props: base,
         at: overrides,
         children: Vec::new(),
@@ -939,6 +951,7 @@ fn node_overrides_are_as_specific_as_the_variant_and_state_they_follow() {
         variant: Some("primary".into()),
         state: Some("disabled".into()),
         text: Some("Go".into()),
+        select: None,
         props: props(&[("background", "{color.ink}")]),
         at: [("mobile".to_owned(), props(&[("background", "{color.bg}")]))].into(),
         children: Vec::new(),

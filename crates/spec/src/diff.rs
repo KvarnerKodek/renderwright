@@ -53,12 +53,12 @@ pub fn diff(old: &Spec, new: &Spec) -> Vec<String> {
     out
 }
 
-/// A node's children as rendered, or none when its component holds itself.
+/// A node's children as written, or none when its component holds itself; a `select` is a field of its node.
 fn rendered<'a>(spec: &'a Spec, node: &'a Node) -> &'a [Node] {
     if node.children.is_empty() && crate::validate::holds_itself(spec, &node.component).is_some() {
         return &[];
     }
-    spec.children(node)
+    spec.listed(node)
 }
 
 fn entity(out: &mut Vec<String>, path: &str, old: &Entity, new: &Entity) {
@@ -405,6 +405,7 @@ fn node_fields(spec: &Spec, node: &Node) -> IndexMap<String, String> {
     f.extend(node.variant.clone().map(|v| ("variant".into(), v)));
     f.extend(node.state.clone().map(|s| ("state".into(), s)));
     f.extend(node.text.as_deref().map(|t| ("text".into(), quote(t))));
+    f.extend(node.select.clone().map(|s| ("select".into(), s)));
     f.extend(props(&spec.props(node)));
     for (breakpoint, p) in &node.at {
         f.extend(props(p).map(|(k, v)| (format!("at.{breakpoint}.{k}"), v)));

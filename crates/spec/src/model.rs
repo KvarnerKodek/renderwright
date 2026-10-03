@@ -56,8 +56,24 @@ impl Spec {
         props
     }
 
-    /// A node's children as rendered: its own, else its component's.
-    pub fn children<'a>(&'a self, node: &'a Node) -> &'a [Node] {
+    /// A node's children as rendered: its own, else its component's, with the child its
+    /// `select` names given the `active` variant.
+    pub fn children<'a>(&'a self, node: &'a Node) -> Cow<'a, [Node]> {
+        let listed = self.listed(node);
+        let Some(select) = node.select.as_ref().filter(|_| node.children.is_empty()) else {
+            return Cow::Borrowed(listed);
+        };
+        let mut children = listed.to_vec();
+        for child in &mut children {
+            if child.id.as_ref() == Some(select) {
+                child.variant = Some(ACTIVE.to_owned());
+            }
+        }
+        Cow::Owned(children)
+    }
+
+    /// A node's children as written: its own, else its component's, before any `select`.
+    pub(crate) fn listed<'a>(&'a self, node: &'a Node) -> &'a [Node] {
         match self.components.get(&node.component) {
             Some(component) if node.children.is_empty() => &component.children,
             _ => &node.children,
@@ -112,6 +128,9 @@ pub const PRIMITIVES: &[&str] = &[
     "table", "row", "cell", "tabs", "tab", "code", "icon", "select", "checkbox", "switch",
     "textarea", "modal", "progress",
 ];
+
+/// The variant a node's `select` gives the child it names.
+pub const ACTIVE: &str = "active";
 
 /// Primitives that hold no children.
 pub const VOID_PRIMITIVES: &[&str] = &[
@@ -214,6 +233,10 @@ pub struct Node {
     pub state: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub text: Option<String>,
+    /// The id of the component's child that takes the `active` variant, when the node lists
+    /// no children of its own.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub select: Option<String>,
     #[serde(default, skip_serializing_if = "IndexMap::is_empty")]
     pub props: Props,
     /// Props that replace these within one breakpoint's width band.

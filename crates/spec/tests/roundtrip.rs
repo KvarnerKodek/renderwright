@@ -377,6 +377,7 @@ fn to_node((id, component, variant, state, text, props): NodeFields, children: V
         variant,
         state,
         text,
+        select: None,
         props,
         at: IndexMap::new(),
         children,

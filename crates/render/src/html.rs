@@ -66,6 +66,7 @@ pub fn html(spec: &Spec, cell: &Cell) -> Result<String, Error> {
                 variant: variant.clone(),
                 state: state.clone(),
                 text: component.children.is_empty().then(|| name.clone()),
+                select: None,
                 props: Props::new(),
                 at: Default::default(),
                 children: Vec::new(),
@@ -430,8 +431,15 @@ fn node_html(body: &mut Body, spec: &Spec, node: &Node) {
         )
         .unwrap();
     } else if primitive == "progress" {
-        let value = props.get("value").and_then(|v| count("value", v)).unwrap_or(0);
-        write!(body.html, "<div data-rw-fill style=\"width:{value}%\"></div>").unwrap();
+        let value = props
+            .get("value")
+            .and_then(|v| count("value", v))
+            .unwrap_or(0);
+        write!(
+            body.html,
+            "<div data-rw-fill style=\"width:{value}%\"></div>"
+        )
+        .unwrap();
     } else if let Some(text) = &node.text {
         body.html.push_str(&esc(text));
     }
@@ -453,7 +461,7 @@ fn node_html(body: &mut Body, spec: &Spec, node: &Node) {
             }
         }
     } else {
-        for child in children {
+        for child in children.iter() {
             node_html(body, spec, child);
         }
     }

@@ -16,6 +16,7 @@ fn button(spec: &Spec, variant: &str, state: &str) -> Vec<(String, String)> {
         variant: Some(variant.into()),
         state: Some(state.into()),
         text: None,
+        select: None,
         props: Props::new(),
         at: Default::default(),
         children: Vec::new(),
