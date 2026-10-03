@@ -10,9 +10,12 @@ fi
 npm --prefix viewer run build
 CARGO_PROFILE_RELEASE_DEBUG=0 cargo build --locked --release -p renderwright-server
 
-mkdir -p "$root/jinni" "$root/renderwright/examples"
-rsync -a --delete ../jinni/design/ "$root/jinni/design/"
+mkdir -p "$root/renderwright/examples"
 rsync -a --delete examples/ "$root/renderwright/examples/"
+if [ -d ../jinni/design ]; then
+  mkdir -p "$root/jinni"
+  rsync -a --delete ../jinni/design/ "$root/jinni/design/"
+fi
 
 export RENDERWRIGHT_ROOT="$root"
 export RENDERWRIGHT_CHROME="$(tools/chromium.sh)"
