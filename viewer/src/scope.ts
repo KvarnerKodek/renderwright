@@ -1,9 +1,15 @@
-import type { Board, Placed, Region } from "./board";
+import { type Board, type Frame, type Placed, type Region, cellKey } from "./board";
 import { clampScale, type Size, type View } from "./view";
 
 export type ScopeFrame = { key: string; title: string };
 export type ScopeGroup = { group: string; frames: ScopeFrame[] };
 export type ScopeRegion = { region: Region; count: number; groups: ScopeGroup[] };
+
+/** The theme-free name a link gives `frame`, so it names the same frame in every theme. */
+export const frameId = (frame: Frame) => (frame.cell ? cellKey({ ...frame.cell, theme: "" }) : frame.key);
+
+/** The frame of `board` that `id` names, if any. */
+export const findFrame = (board: Board, id: string) => board.frames.find((f) => frameId(f) === id);
 
 /** The board's frames grouped by region then group, each counted; token sheets keep their sheet frames. */
 export function scopeOf(board: Board): ScopeRegion[] {
@@ -14,7 +20,7 @@ export function scopeOf(board: Board): ScopeRegion[] {
     const groupNames = [...new Set(mine.map((f) => f.group))];
     const groups = groupNames.map((group) => ({
       group,
-      frames: mine.filter((f) => f.group === group).map((f) => ({ key: f.key, title: f.title })),
+      frames: mine.filter((f) => f.group === group).map((f) => ({ key: frameId(f), title: f.title })),
     }));
     out.push({ region, count: mine.length, groups });
   }
@@ -43,11 +49,17 @@ export function initialFrame(params: URLSearchParams): string | undefined {
   return params.get("frame") ?? undefined;
 }
 
-/** The query string `current` becomes once it selects `key`, or clears `frame` when `key` is undefined. */
-export function withFrame(current: string, key: string | undefined): string {
+/** The `&theme=` a link names when `themes` has it, else the first theme. */
+export function initialTheme(params: URLSearchParams, themes: string[]): string {
+  const named = params.get("theme");
+  return named !== null && themes.includes(named) ? named : themes[0];
+}
+
+/** The query string `current` becomes once `name` is `value`, or without `name` when `value` is undefined. */
+export function withParam(current: string, name: string, value: string | undefined): string {
   const params = new URLSearchParams(current);
-  if (key === undefined) params.delete("frame");
-  else params.set("frame", key);
+  if (value === undefined) params.delete(name);
+  else params.set(name, value);
   return `?${params}`;
 }
 

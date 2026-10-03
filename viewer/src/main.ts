@@ -2,7 +2,7 @@ import "./style.css";
 import * as api from "./api";
 import { type Board, type Frame, type Placed, cellKey, defaultSize, frames, layout, live, near } from "./board";
 import { entries, initialSpec, label, withSpec } from "./menu";
-import { filterScope, fitFrame, initialFrame, scopeOf, withFrame } from "./scope";
+import { filterScope, findFrame, fitFrame, initialFrame, initialTheme, scopeOf, withParam } from "./scope";
 import { SHEET_PADDING, SWATCH, type Sheet, dimension, families, fontFamily, sheetSize, sheets } from "./tokens";
 import { STEP, actual, fit, panBy, wheelFactor, zoomAt, type Size, type View } from "./view";
 
@@ -34,7 +34,6 @@ let board: Board = { frames: [], regions: [], size: { width: 0, height: 0 } };
 let view: View = { x: 0, y: 0, scale: 1 };
 let opens = 0;
 let selected: string | undefined;
-let wantedFrame: string | undefined;
 const sizes = new Map<string, Size>();
 const htmls = new Map<string, Promise<string>>();
 const thumbs = new Map<string, HTMLCanvasElement>();
@@ -128,8 +127,9 @@ function applySelection() {
   for (const node of stage.querySelectorAll<HTMLElement>(".frame.selected, .frame-title.selected")) {
     node.classList.remove("selected");
   }
-  if (selected === undefined) return;
-  for (const node of stage.querySelectorAll<HTMLElement>(`[data-key="${CSS.escape(selected)}"]`)) {
+  const frame = selected === undefined ? undefined : findFrame(board, selected);
+  if (!frame) return;
+  for (const node of stage.querySelectorAll<HTMLElement>(`[data-key="${CSS.escape(frame.key)}"]`)) {
     node.classList.add("selected");
   }
 }
@@ -163,20 +163,16 @@ function renderScope() {
   }
 }
 
-function selectFrame(key: string, push = true) {
-  const frame = board.frames.find((f) => f.key === key);
-  if (!frame) {
-    wantedFrame = key;
-    return;
-  }
-  wantedFrame = undefined;
-  selected = key;
+/** Selects, highlights and fits the frame `id` names, and links it; without such a frame, fits the board and unlinks it. */
+function selectFrame(id: string | undefined) {
+  const frame = id === undefined ? undefined : findFrame(board, id);
+  selected = frame && id;
   applySelection();
   for (const button of scopeTree.querySelectorAll<HTMLButtonElement>(".scope-entry")) {
-    button.classList.toggle("selected", button.dataset.key === key);
+    button.classList.toggle("selected", button.dataset.key === selected);
   }
-  if (push) history.replaceState(null, "", withFrame(location.search, key));
-  show(fitFrame(frame, viewportSize()));
+  history.replaceState(null, "", withParam(location.search, "frame", selected));
+  show(frame ? fitFrame(frame, viewportSize()) : fit(board.size, viewportSize()));
 }
 
 const el = (tag: string, className: string, text?: string) => {
@@ -345,12 +341,12 @@ async function open(dir: string) {
   sizes.clear();
   thumbs.clear();
   wanted.clear();
-  selected = undefined;
   const themes = Object.keys(spec.themes);
   themeSelect.replaceChildren(...themes.map((t) => new Option(t, t)));
   themeSelect.hidden = themes.length < 2;
-  theme = themes.includes(theme) ? theme : themes[0];
+  theme = initialTheme(new URLSearchParams(location.search), themes);
   themeSelect.value = theme;
+  history.replaceState(null, "", withParam(location.search, "theme", theme));
   await arrange(mine);
 }
 
@@ -368,20 +364,19 @@ async function arrange(mine: number) {
   if (mine !== opens) return;
   build();
   renderScope();
-  const resume = wantedFrame ?? (selected && board.frames.some((f) => f.key === selected) ? selected : undefined);
-  if (resume !== undefined) selectFrame(resume, false);
-  else show(fit(board.size, viewportSize()));
+  selectFrame(selected);
   say("");
 }
 
 specMenu.addEventListener("change", () => {
   const dir = specMenu.value;
-  wantedFrame = undefined;
-  history.replaceState(null, "", withFrame(withSpec(location.search, dir), undefined));
+  selected = undefined;
+  history.replaceState(null, "", withSpec(location.search, dir));
   open(dir).catch(report);
 });
 themeSelect.addEventListener("change", () => {
   theme = themeSelect.value;
+  history.replaceState(null, "", withParam(location.search, "theme", theme));
   arrange(++opens).catch(report);
 });
 scopeFilter.addEventListener("input", renderScope);
@@ -437,7 +432,7 @@ async function init() {
   if (dir === undefined) return say("No specs under the root");
   specMenu.value = dir;
   history.replaceState(null, "", withSpec(location.search, dir));
-  wantedFrame = initialFrame(new URLSearchParams(location.search));
+  selected = initialFrame(new URLSearchParams(location.search));
   await open(dir);
 }
 
