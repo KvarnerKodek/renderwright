@@ -105,7 +105,10 @@ async fn zip_holds_exactly_the_spec_files_named_by_the_manifest() {
         .map(|p| p.to_string_lossy().replace('\\', "/"))
         .collect();
     let got = zip_entries(&reply.body);
-    assert_eq!(got, want, "zip entries must be exactly the manifest's files");
+    assert_eq!(
+        got, want,
+        "zip entries must be exactly the manifest's files"
+    );
     assert!(
         !got.contains("README.md"),
         "a stray file beside the spec must not be zipped"

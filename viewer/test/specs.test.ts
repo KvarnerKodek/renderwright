@@ -53,7 +53,11 @@ describe("entries", () => {
 
 describe("label", () => {
   it("names a listed spec by its name and path", () => {
-    expect(label("jinni/design", specs)).toBe("jinni (jinni/design)");
+    expect(label("jinni/design", specs)).toBe("jinni");
+  });
+
+  it("adds the path when names collide", () => {
+    expect(label("jinni/design", [...specs, { path: "jinni/other", name: "jinni" }])).toBe("jinni (jinni/design)");
   });
 
   it("falls back to the path alone for a spec the listing does not carry", () => {

@@ -576,7 +576,8 @@ async fn a_snapshot_carries_the_same_png_and_text_as_separate_render_and_export(
     let png = STANDARD.decode(body["png"].as_str().unwrap()).unwrap();
     assert_eq!(png, render.body.to_vec(), "same PNG as a standalone render");
     assert_eq!(
-        body["text"], export.json()["text"],
+        body["text"],
+        export.json()["text"],
         "same outline as a standalone export"
     );
 }
@@ -989,11 +990,11 @@ async fn the_spacex_example_renders_its_home_screen() {
     let id = load(&app, "spacex").await;
 
     let sections = [
-        "Book a launch",                            // header / hero: launches
-        "Two stages and a landing system",          // hardware: vehicles
-        "to low orbit",                             // stats
-        "Booster completes its tenth flight",       // news
-        "© 2026 SpaceX",                            // footer
+        "Book a launch",                      // header / hero: launches
+        "Two stages and a landing system",    // hardware: vehicles
+        "to low orbit",                       // stats
+        "Booster completes its tenth flight", // news
+        "© 2026 SpaceX",                      // footer
     ];
 
     for breakpoint in ["desktop", "mobile"] {

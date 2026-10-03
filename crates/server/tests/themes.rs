@@ -48,13 +48,13 @@ fn server(root: PathBuf) -> Router {
 }
 
 async fn load(app: &Router, path: &str) -> String {
-    let (status, body) = post(
-        app,
-        "/v1/specs",
-        serde_json::json!({ "path": path }),
-    )
-    .await;
-    assert_eq!(status, StatusCode::CREATED, "{}", String::from_utf8_lossy(&body));
+    let (status, body) = post(app, "/v1/specs", serde_json::json!({ "path": path })).await;
+    assert_eq!(
+        status,
+        StatusCode::CREATED,
+        "{}",
+        String::from_utf8_lossy(&body)
+    );
     let json: Value = serde_json::from_slice(&body).unwrap();
     json["id"].as_str().unwrap().to_string()
 }
@@ -103,7 +103,13 @@ async fn jinni_design_themes_carry_their_base_layer_and_sheet_types() {
     assert_eq!(status, StatusCode::OK);
     let spec: Value = serde_json::from_slice(&body).unwrap();
 
-    for theme in spec["themes"].as_object().unwrap().keys().cloned().collect::<Vec<_>>() {
+    for theme in spec["themes"]
+        .as_object()
+        .unwrap()
+        .keys()
+        .cloned()
+        .collect::<Vec<_>>()
+    {
         let group = &spec["themes"][&theme];
         assert_eq!(
             group["color"]["$type"], "color",

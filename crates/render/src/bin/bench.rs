@@ -68,7 +68,7 @@ fn median(samples: &[f64]) -> f64 {
     let mut sorted = samples.to_vec();
     sorted.sort_by(|a, b| a.partial_cmp(b).unwrap());
     let mid = sorted.len() / 2;
-    if sorted.len() % 2 == 0 {
+    if sorted.len().is_multiple_of(2) {
         (sorted[mid - 1] + sorted[mid]) / 2.0
     } else {
         sorted[mid]
@@ -128,7 +128,8 @@ async fn main() {
 
     // Disk load and validation, each repeat against a fresh edit so the in-process parse
     // cache (crates/spec/src/io.rs) cannot serve it: an agent's load always follows an edit.
-    let load_dir = std::env::temp_dir().join(format!("renderwright-bench-load-{}", std::process::id()));
+    let load_dir =
+        std::env::temp_dir().join(format!("renderwright-bench-load-{}", std::process::id()));
     let (mut load_ms, mut validate_ms) = (Vec::with_capacity(args.repeat), Vec::new());
     for i in 0..args.repeat {
         spec::save(&edited(&base, &screen, i), &load_dir).unwrap_or_else(|e| panic!("{e}"));

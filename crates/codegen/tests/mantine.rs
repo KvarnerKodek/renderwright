@@ -29,7 +29,11 @@ fn edited(file: &str, edit: impl Fn(String) -> String) -> tempfile::TempDir {
 /// component, and registered in the manifest.
 fn with_progress_component() -> tempfile::TempDir {
     let dir = edited("spec.yaml", |text| {
-        text.replacen("components:\n- button", "components:\n- progress\n- button", 1)
+        text.replacen(
+            "components:\n- button",
+            "components:\n- progress\n- button",
+            1,
+        )
     });
     fs::write(
         dir.path().join("components/progress.yaml"),
@@ -220,7 +224,9 @@ fn every_variable_a_component_rule_uses_is_declared() {
 fn a_progress_primitive_component_maps_to_mantines_progress() {
     let dir = with_progress_component();
     let theme = mantine(dir.path(), true).unwrap().theme;
-    assert!(theme.contains("import { Button, Card, Progress, createTheme } from '@mantine/core'\n"));
+    assert!(
+        theme.contains("import { Button, Card, Progress, createTheme } from '@mantine/core'\n")
+    );
     assert!(theme.contains("    Progress: Progress.extend({ defaultProps: { size: 'sm' } }),\n"));
 }
 

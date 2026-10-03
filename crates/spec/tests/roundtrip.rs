@@ -144,7 +144,9 @@ fn load_reflects_an_edit_made_since_the_last_load() {
         .keys()
         .find(|n| *n != name)
         .expect("fixture needs at least two components");
-    let other_path = dir.path().join(renderwright_spec::component_path(other_name));
+    let other_path = dir
+        .path()
+        .join(renderwright_spec::component_path(other_name));
     let parses_of_other_before = renderwright_spec::parses_of(&other_path);
 
     let original = fs::read_to_string(&component_path).unwrap();

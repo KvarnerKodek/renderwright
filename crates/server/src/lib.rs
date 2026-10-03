@@ -301,6 +301,7 @@ async fn specs(state: Shared) -> Json<Vec<SpecEntry>> {
 #[utoipa::path(post, path = "/v1/specs", request_body = Location, responses(
     (status = CREATED, body = Loaded),
     (status = BAD_REQUEST, body = Errors, description = "The path is not under the root"),
+    (status = FORBIDDEN, body = Errors, description = "Saving is disabled unless RENDERWRIGHT_ALLOW_SAVE is set"),
     (status = NOT_FOUND, body = Errors),
     (status = UNPROCESSABLE_ENTITY, body = Errors, description = "The spec is invalid"),
 ))]
@@ -346,9 +347,13 @@ async fn get_spec(state: Shared, UrlPath(id): UrlPath<String>) -> Result<Json<Va
 /// validate see it, so a consumer (the viewer's scope sidebar) never has to merge it itself.
 fn spec_json(spec: &Spec) -> Value {
     let mut value = serde_json::to_value(spec).expect("a spec serialises");
-    let themes = value["themes"].as_object_mut().expect("themes is an object");
+    let themes = value["themes"]
+        .as_object_mut()
+        .expect("themes is an object");
     for name in spec.themes.keys() {
-        let merged = spec.theme(name).expect("every theme name in themes.keys() resolves");
+        let merged = spec
+            .theme(name)
+            .expect("every theme name in themes.keys() resolves");
         themes[name] = serde_json::to_value(&*merged).expect("a token group serialises");
     }
     value
@@ -675,8 +680,11 @@ async fn snapshot(
     let spec = valid(&state, &id)?;
     let cell = cell.cell()?;
     let (spec, cell, crop) = (&spec, &cell, query.crop.as_deref());
-    let snapshot =
-        with_browser(&state, |b| async move { b.snapshot(spec, cell, crop).await }).await?;
+    let snapshot = with_browser(
+        &state,
+        |b| async move { b.snapshot(spec, cell, crop).await },
+    )
+    .await?;
     let (text, issues) = outline(&snapshot.tree, query)?;
     Ok(Json(SnapshotBody {
         png: STANDARD.encode(snapshot.shot.png),
@@ -758,11 +766,9 @@ async fn zip(state: Shared, UrlPath(id): UrlPath<String>) -> Result<Response> {
     for file in spec::inputs(&manifest) {
         let path = dir.join(&file);
         resolves_inside(&dir, &state.root, &path)?;
-        let bytes = std::fs::read(&path).map_err(|source| {
-            spec::Error::Io {
-                path: path.clone(),
-                source,
-            }
+        let bytes = std::fs::read(&path).map_err(|source| spec::Error::Io {
+            path: path.clone(),
+            source,
         })?;
         let name = file.to_string_lossy().replace('\\', "/");
         writer
@@ -885,7 +891,8 @@ where
 /// `path` under `root`, refusing anything that is absolute, climbs out, or resolves outside it.
 fn inside(root: &Path, path: &str) -> Result<PathBuf> {
     let relative = Path::new(path);
-    let hidden = |c: &Component| matches!(c, Component::Normal(n) if n.to_string_lossy().starts_with('.'));
+    let hidden =
+        |c: &Component| matches!(c, Component::Normal(n) if n.to_string_lossy().starts_with('.'));
     if !relative
         .components()
         .all(|c| matches!(c, Component::Normal(_) | Component::CurDir) && !hidden(&c))
@@ -941,7 +948,9 @@ fn real_prefix(path: &Path) -> PathBuf {
         .ancestors()
         .find(|p| p.symlink_metadata().is_ok())
         .expect("the root exists");
-    existing.canonicalize().unwrap_or_else(|_| existing.to_path_buf())
+    existing
+        .canonicalize()
+        .unwrap_or_else(|_| existing.to_path_buf())
 }
 
 fn outside(path: &str) -> ApiError {

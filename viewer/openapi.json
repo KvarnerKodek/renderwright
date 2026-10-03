@@ -163,6 +163,16 @@
               }
             }
           },
+          "403": {
+            "description": "Saving is disabled unless RENDERWRIGHT_ALLOW_SAVE is set",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Errors"
+                }
+              }
+            }
+          },
           "404": {
             "content": {
               "application/json": {

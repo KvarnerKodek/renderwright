@@ -451,18 +451,16 @@ fn read_yaml<T: DeserializeOwned + Clone + Send + Sync + 'static>(
     file: &Path,
 ) -> Result<T, Error> {
     cached(&dir.join(file), |text| {
-        serde_path_to_error::deserialize(serde_yaml_ng::Deserializer::from_str(text)).map_err(
-            |e| {
-                let path = e.path().to_string();
-                let location = e.inner().location();
-                let path = match (path.as_str(), location) {
-                    (".", Some(l)) => format!("{}:{}", l.line(), l.column()),
-                    (".", None) => String::new(),
-                    _ => path,
-                };
-                invalid(file, path, from_serde(&e.inner().to_string()))
-            },
-        )
+        serde_path_to_error::deserialize(serde_yaml_ng::Deserializer::from_str(text)).map_err(|e| {
+            let path = e.path().to_string();
+            let location = e.inner().location();
+            let path = match (path.as_str(), location) {
+                (".", Some(l)) => format!("{}:{}", l.line(), l.column()),
+                (".", None) => String::new(),
+                _ => path,
+            };
+            invalid(file, path, from_serde(&e.inner().to_string()))
+        })
     })
 }
 

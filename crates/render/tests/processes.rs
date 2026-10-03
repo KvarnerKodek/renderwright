@@ -3,6 +3,39 @@ use std::path::{Path, PathBuf};
 use renderwright_render::{Browser, Cell, Target};
 use renderwright_spec::load;
 
+fn processes(marker: &str) -> Vec<u32> {
+    std::fs::read_dir("/proc")
+        .unwrap()
+        .filter_map(|entry| {
+            let entry = entry.ok()?;
+            let pid = entry.file_name().to_string_lossy().parse().ok()?;
+            let args = std::fs::read(entry.path().join("cmdline")).ok()?;
+            String::from_utf8_lossy(&args)
+                .contains(marker)
+                .then_some(pid)
+        })
+        .collect()
+}
+
+#[tokio::test]
+async fn closing_the_browser_kills_its_headless_process_tree() {
+    let marker = format!("renderwright-{}-", std::process::id());
+    let browser = browser().await;
+    browser
+        .render_html("<!doctype html><p>process cleanup</p>", 120, 80)
+        .await
+        .unwrap();
+    assert!(
+        !processes(&marker).is_empty(),
+        "the headless process must start"
+    );
+    drop(browser);
+    assert!(
+        processes(&marker).is_empty(),
+        "headless processes remain after close"
+    );
+}
+
 fn example(name: &str) -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("../../examples")

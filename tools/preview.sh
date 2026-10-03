@@ -1,0 +1,21 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+cd "$(dirname "$0")/.."
+root=${RENDERWRIGHT_ROOT:-"$HOME/.local/share/renderwright/specs"}
+
+if [ ! -d viewer/node_modules ]; then
+  npm --prefix viewer ci --no-audit --no-fund
+fi
+npm --prefix viewer run build
+cargo build --locked --release -p renderwright-server
+
+mkdir -p "$root/jinni" "$root/renderwright/examples"
+rsync -a --delete ../jinni/design/ "$root/jinni/design/"
+rsync -a --delete examples/ "$root/renderwright/examples/"
+
+export RENDERWRIGHT_ROOT="$root"
+export RENDERWRIGHT_CHROME="$(tools/chromium.sh)"
+export RENDERWRIGHT_VIEWER="$PWD/viewer/dist"
+unset RENDERWRIGHT_ALLOW_SAVE
+exec target/release/renderwright-server

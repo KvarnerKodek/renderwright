@@ -19,7 +19,10 @@ export function entries(specs: SpecEntry[], dir: string | undefined): SpecEntry[
 /** `dir`, labelled by its spec's name when the listing carries one. */
 export function label(dir: string, specs: SpecEntry[]): string {
   const found = specs.find((s) => s.path === dir);
-  return found ? `${found.name} (${found.path})` : dir;
+  if (!found) return dir;
+  return specs.filter((s) => s.name === found.name).length > 1
+    ? `${found.name} (${found.path})`
+    : found.name;
 }
 
 /** The query string `current` becomes once it selects `dir`. */
