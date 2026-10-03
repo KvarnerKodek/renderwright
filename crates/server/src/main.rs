@@ -9,6 +9,7 @@ async fn main() -> std::io::Result<()> {
         root: env("RENDERWRIGHT_ROOT").unwrap_or_else(|| PathBuf::from(".")),
         chrome: env("RENDERWRIGHT_CHROME"),
         viewer: env("RENDERWRIGHT_VIEWER"),
+        allow_save: std::env::var_os("RENDERWRIGHT_ALLOW_SAVE").is_some(),
     };
     let addr = std::env::var("RENDERWRIGHT_ADDR").unwrap_or_else(|_| "0.0.0.0:8097".to_owned());
     let listener = tokio::net::TcpListener::bind(&addr).await?;

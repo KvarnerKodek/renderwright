@@ -44,6 +44,7 @@ fn server(chrome: Option<PathBuf>) -> (TempDir, Router) {
         root: root.path().to_owned(),
         chrome,
         viewer: None,
+        allow_save: true,
     })
     .unwrap();
     (root, app)
@@ -310,6 +311,7 @@ async fn the_viewer_is_served_at_the_root_beside_the_api() {
         root: root.path().to_owned(),
         chrome: None,
         viewer: Some(viewer.path().to_owned()),
+        allow_save: false,
     })
     .unwrap();
     let page = get(&app, "/").await;
@@ -897,6 +899,24 @@ fn files(dir: &Path) -> Vec<(PathBuf, Vec<u8>)> {
 }
 
 #[tokio::test]
+async fn save_answers_forbidden_unless_allow_save_is_set() {
+    let root = tempfile::tempdir().unwrap();
+    let spec = renderwright_spec::load(&minimal()).unwrap();
+    renderwright_spec::save(&spec, &root.path().join("minimal")).unwrap();
+    let app = app(Config {
+        root: root.path().to_owned(),
+        chrome: None,
+        viewer: None,
+        allow_save: false,
+    })
+    .unwrap();
+    let id = load(&app, "minimal").await;
+    let reply = save(&app, &id, "designs/copy").await;
+    assert_eq!(reply.status, StatusCode::FORBIDDEN);
+    assert!(!root.path().join("designs/copy").exists());
+}
+
+#[tokio::test]
 async fn save_writes_canonical_files_to_the_chosen_directory() {
     let (root, app) = server(None);
     let id = load(&app, "minimal").await;
@@ -963,6 +983,7 @@ async fn the_spacex_example_renders_its_home_screen() {
         root: root.path().to_owned(),
         chrome: Some(chrome()),
         viewer: None,
+        allow_save: false,
     })
     .unwrap();
     let id = load(&app, "spacex").await;

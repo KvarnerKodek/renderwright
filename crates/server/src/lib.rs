@@ -31,6 +31,9 @@ pub struct Config {
     pub chrome: Option<PathBuf>,
     /// A built viewer served at `/`.
     pub viewer: Option<PathBuf>,
+    /// Whether POST /v1/specs/{id}/save may write to the root at all. Off by default: a
+    /// public server has no business letting any visitor create files under its root.
+    pub allow_save: bool,
 }
 
 /// Loaded specs kept at once; loading one more forgets the one least recently used.
@@ -50,6 +53,7 @@ struct AppState {
     api: OpenApi,
     root: PathBuf,
     chrome: Option<PathBuf>,
+    allow_save: bool,
     browser: Mutex<Option<Arc<Browser>>>,
     specs: RwLock<HashMap<String, CacheEntry>>,
     clock: AtomicU64,
@@ -66,6 +70,7 @@ pub fn app(config: Config) -> std::io::Result<axum::Router> {
         api,
         root,
         chrome: config.chrome,
+        allow_save: config.allow_save,
         browser: Mutex::default(),
         specs: RwLock::default(),
         clock: AtomicU64::new(0),
@@ -301,7 +306,7 @@ async fn specs(state: Shared) -> Json<Vec<SpecEntry>> {
 ))]
 async fn load(state: Shared, Json(at): Json<Location>) -> Result<(StatusCode, Json<Loaded>)> {
     let dir = inside(&state.root, &at.path)?;
-    resolves_inside(&state.root, &dir.join(spec::MANIFEST))?;
+    resolves_inside(&dir, &state.root, &dir.join(spec::MANIFEST))?;
     confine(&state.root, &dir, &spec::read_manifest(&dir)?)?;
     let spec = spec::load(&dir)?;
     let id = state.next.fetch_add(1, Ordering::Relaxed).to_string();
@@ -698,6 +703,12 @@ async fn save(
     UrlPath(id): UrlPath<String>,
     Json(at): Json<Location>,
 ) -> Result<Json<Saved>> {
+    if !state.allow_save {
+        return Err(fail(
+            StatusCode::FORBIDDEN,
+            "save is off: set RENDERWRIGHT_ALLOW_SAVE",
+        ));
+    }
     let spec = valid(&state, &id)?;
     let dir = inside(&state.root, &at.path)?;
     confine(&state.root, &dir, &Manifest::from(&*spec))?;
@@ -746,7 +757,7 @@ async fn zip(state: Shared, UrlPath(id): UrlPath<String>) -> Result<Response> {
         .compression_method(zip::CompressionMethod::Deflated);
     for file in spec::inputs(&manifest) {
         let path = dir.join(&file);
-        resolves_inside(&state.root, &path)?;
+        resolves_inside(&dir, &state.root, &path)?;
         let bytes = std::fs::read(&path).map_err(|source| {
             spec::Error::Io {
                 path: path.clone(),
@@ -882,37 +893,55 @@ fn inside(root: &Path, path: &str) -> Result<PathBuf> {
         return Err(outside(path));
     }
     let dir = root.join(relative);
-    resolves_inside(root, &dir)?;
+    resolves_inside(root, root, &dir)?;
     Ok(dir)
 }
 
-/// Refuses a spec whose files in `dir` resolve outside `root` through a link.
+/// Refuses a spec whose files resolve outside its own `dir` through a link — a spec's files
+/// must stay confined to the directory it was opened from, not merely somewhere under `root`
+/// (which in the preview is the whole home directory). Errors still show paths relative to
+/// `root`, the boundary a person reading them knows.
 fn confine(root: &Path, dir: &Path, manifest: &Manifest) -> Result<()> {
     let files = ["tokens", "components", "screens"]
         .into_iter()
         .map(PathBuf::from)
         .chain(spec::inputs(manifest));
     for file in files {
-        resolves_inside(root, &dir.join(file))?;
+        resolves_inside(dir, root, &dir.join(file))?;
     }
     Ok(())
 }
 
-fn resolves_inside(root: &Path, path: &Path) -> Result<()> {
+/// Refuses `path` unless it resolves inside `check`, following any symlink on the way.
+/// `display_root` is only for the error message, so a check scoped to a spec's own `dir`
+/// still reports paths relative to the server's whole root.
+fn resolves_inside(check: &Path, display_root: &Path, path: &Path) -> Result<()> {
     let shown = || {
-        path.strip_prefix(root)
+        path.strip_prefix(display_root)
             .unwrap_or(path)
             .display()
             .to_string()
     };
+    let real_check = real_prefix(check);
     let existing = path
         .ancestors()
         .find(|p| p.symlink_metadata().is_ok())
         .expect("the root exists");
     match existing.canonicalize() {
-        Ok(real) if real.starts_with(root) => Ok(()),
+        Ok(real) if real.starts_with(&real_check) => Ok(()),
         _ => Err(outside(&shown())),
     }
+}
+
+/// `path`'s nearest existing ancestor, canonicalized — `path` itself when it is canonical
+/// already (an always-existing root), or when it and everything under it is still to be
+/// created, in which case nothing below it can yet be a symlink to resolve.
+fn real_prefix(path: &Path) -> PathBuf {
+    let existing = path
+        .ancestors()
+        .find(|p| p.symlink_metadata().is_ok())
+        .expect("the root exists");
+    existing.canonicalize().unwrap_or_else(|_| existing.to_path_buf())
 }
 
 fn outside(path: &str) -> ApiError {
@@ -936,6 +965,7 @@ mod cache_tests {
             api,
             root: minimal(),
             chrome: None,
+            allow_save: false,
             browser: Mutex::default(),
             specs: RwLock::default(),
             clock: AtomicU64::new(0),

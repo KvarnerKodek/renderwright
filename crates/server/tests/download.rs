@@ -77,6 +77,7 @@ fn server() -> (TempDir, Router) {
         root: root.path().to_owned(),
         chrome: None,
         viewer: None,
+        allow_save: false,
     })
     .unwrap();
     (root, app)

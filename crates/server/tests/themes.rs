@@ -42,6 +42,7 @@ fn server(root: PathBuf) -> Router {
         root,
         chrome: None,
         viewer: None,
+        allow_save: false,
     })
     .unwrap()
 }

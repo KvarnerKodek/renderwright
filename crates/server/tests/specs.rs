@@ -57,6 +57,7 @@ fn server(dirs: &[&str]) -> (TempDir, Router) {
         root: root.path().to_owned(),
         chrome: None,
         viewer: None,
+        allow_save: false,
     })
     .unwrap();
     (root, app)
@@ -75,6 +76,7 @@ async fn specs_lists_and_loads_jinni_design_and_the_bundled_examples() {
         root: root.clone(),
         chrome: None,
         viewer: None,
+        allow_save: false,
     })
     .unwrap();
 
