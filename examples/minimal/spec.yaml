@@ -6,11 +6,15 @@ breakpoints:
   mobile:
     width: 390
     height: 844
+  tablet:
+    width: 834
+    height: 1194
 themes:
 - dark
 - light
 components:
 - button
 - card
+- icon
 screens:
 - home

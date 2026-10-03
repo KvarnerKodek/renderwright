@@ -1,0 +1,4 @@
+primitive: icon
+props:
+  name: star
+  color: '{color.ink}'

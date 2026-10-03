@@ -4,6 +4,7 @@ use std::fmt::Write;
 use renderwright_spec::{Component, Node, Props, Scalar, Spec, VOID_PRIMITIVES, token_ref};
 
 use crate::css::{self, block, count, declarations};
+use crate::icons;
 use crate::matrix::{Cell, Target};
 
 #[derive(Debug, thiserror::Error, PartialEq, Eq)]
@@ -166,6 +167,7 @@ fn node_html(out: &mut String, spec: &Spec, node: &Node) {
         "media" => "div",
         "nav" => "nav",
         "badge" => "span",
+        "icon" => "svg",
         _ => "div",
     };
     write!(out, "<{tag}").unwrap();
@@ -201,6 +203,7 @@ fn node_html(out: &mut String, spec: &Spec, node: &Node) {
     match primitive {
         "button" if tag == "button" => attrs.push(("type", "button".to_owned())),
         "button" | "link" => attrs.extend(named(&[("href", "href")])),
+        "icon" => attrs.push(("viewBox", "0 0 24 24".to_owned())),
         "input" => {
             attrs.extend(named(&[
                 ("type", "type"),
@@ -245,6 +248,8 @@ fn node_html(out: &mut String, spec: &Spec, node: &Node) {
             write!(out, " {name}=\"{}\"", esc(&value)).unwrap();
         }
         out.push_str("><div data-rw-overlay>");
+    } else if primitive == "icon" {
+        out.push_str(icons::path(attr("name").as_deref().unwrap_or("")));
     } else if let Some(text) = &node.text {
         out.push_str(&esc(text));
     }

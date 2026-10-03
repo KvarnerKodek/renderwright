@@ -275,3 +275,60 @@ async fn overlap() {
     );
     browser.close().await;
 }
+
+#[tokio::test(flavor = "multi_thread")]
+async fn responsive_fluid_type_and_icons_render_with_no_issues_across_breakpoints() {
+    let browser = browser().await;
+    let word = "Antidisestablishmentarianism";
+    let heading = "text: Minimal example";
+
+    let big_word = format!("text: {word}");
+    let plain = [
+        (
+            "screens/home.yaml",
+            "level: 1",
+            "level: 1\n      typography: '{type.display}'",
+        ),
+        ("screens/home.yaml", heading, big_word.as_str()),
+    ];
+    let tree = export(&browser, &plain, &home("mobile")).await;
+    assert!(
+        !tree.issues().is_empty(),
+        "a fixed display-size heading overflows a mobile card without fluid scaling: {:?}",
+        lines(&tree)
+    );
+
+    let fluid = [
+        (
+            "components/card.yaml",
+            "radius: '{radius.md}'",
+            "radius: '{radius.md}'\n  container: true",
+        ),
+        (
+            "screens/home.yaml",
+            "level: 1",
+            "level: 1\n      fluid: '{type.display}'",
+        ),
+        ("screens/home.yaml", heading, big_word.as_str()),
+        (
+            "screens/home.yaml",
+            "href: /start",
+            "href: /start\n  - id: mark\n    component: icon\n    props:\n      name: arrow-right",
+        ),
+    ];
+    for breakpoint in ["mobile", "tablet", "desktop"] {
+        for theme in ["dark", "light"] {
+            let cell = Cell {
+                theme: theme.to_owned(),
+                ..home(breakpoint)
+            };
+            let tree = export(&browser, &fluid, &cell).await;
+            assert_eq!(
+                lines(&tree),
+                Vec::<String>::new(),
+                "{cell}: fluid type and the icon slot should leave no issues"
+            );
+        }
+    }
+    browser.close().await;
+}

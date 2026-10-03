@@ -21,9 +21,11 @@ div[data-rw-primitive=\"media\"]>img{width:100%;height:100%;object-fit:cover}
 [data-rw-overlay]{display:flex;flex-direction:column;justify-content:flex-end;background:var(--rw_scrim)}
 [data-rw-primitive=\"button\"],[data-rw-primitive=\"badge\"]{display:inline-flex;align-items:center;justify-content:center}
 [data-rw-primitive=\"button\"]{cursor:pointer;text-decoration:none}
+[data-rw-primitive=\"icon\"]{display:inline-flex;width:1em;height:1em;overflow:visible}
 ";
 
 const LETTER_SPACING: &str = "\\.\\$letterSpacing";
+const FONT_SIZE: &str = "\\.\\$fontSize";
 
 /// The custom property holding the token at `path`.
 pub(crate) fn var_name(path: &str) -> String {
@@ -73,7 +75,10 @@ fn token_vars(token: &ResolvedToken) -> Vec<(String, String)> {
             .get("letterSpacing")
             .map_or(Some("normal".to_owned()), measure);
         if let Some(spacing) = spacing {
-            vars.push((name + LETTER_SPACING, spacing));
+            vars.push((name.clone() + LETTER_SPACING, spacing));
+        }
+        if let Some(size) = token.value.get("fontSize").and_then(measure) {
+            vars.push((name + FONT_SIZE, size));
         }
     }
     vars
@@ -244,6 +249,18 @@ pub(crate) fn declarations(prop: &str, value: &Scalar) -> Vec<(&'static str, Str
                 let spacing = format!("var({}{LETTER_SPACING})", var_name(path));
                 return vec![("font", var), ("letter-spacing", spacing)];
             }
+            "fluid" => {
+                let spacing = format!("var({}{LETTER_SPACING})", var_name(path));
+                let size = format!("var({}{FONT_SIZE})", var_name(path));
+                let fluid = format!(
+                    "clamp(calc({size} * 0.3), calc({size} * 0.3 + 1cqi), {size})"
+                );
+                return vec![
+                    ("font", var),
+                    ("letter-spacing", spacing),
+                    ("font-size", fluid),
+                ];
+            }
             _ => return Vec::new(),
         };
         return vec![(property, var)];
@@ -273,6 +290,8 @@ pub(crate) fn declarations(prop: &str, value: &Scalar) -> Vec<(&'static str, Str
                 format!("repeat({n},minmax(0,1fr))"),
             )
         }),
+        "container" => matches!(value, Scalar::Bool(true))
+            .then(|| ("container-type", "inline-size".to_owned())),
         _ => None,
     }
     .into_iter()

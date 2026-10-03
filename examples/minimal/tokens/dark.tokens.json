@@ -48,6 +48,18 @@
         "fontWeight": 400,
         "lineHeight": 1.5
       }
+    },
+    "display": {
+      "$type": "typography",
+      "$value": {
+        "fontFamily": "Inter",
+        "fontSize": {
+          "value": 48,
+          "unit": "px"
+        },
+        "fontWeight": 700,
+        "lineHeight": 1.1
+      }
     }
   },
   "opacity": {

@@ -705,7 +705,7 @@ async fn matrix_lists_every_cell_as_render_parameters() {
     );
     assert_eq!(
         cells.last().unwrap(),
-        &json!({"screen": "home", "breakpoint": "mobile", "theme": "light"})
+        &json!({"screen": "home", "breakpoint": "tablet", "theme": "light"})
     );
 }
 
