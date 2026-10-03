@@ -8,7 +8,7 @@ if [ ! -d viewer/node_modules ]; then
   npm --prefix viewer ci --no-audit --no-fund
 fi
 npm --prefix viewer run build
-cargo build --locked --release -p renderwright-server
+CARGO_PROFILE_RELEASE_DEBUG=0 cargo build --locked --release -p renderwright-server
 
 mkdir -p "$root/jinni" "$root/renderwright/examples"
 rsync -a --delete ../jinni/design/ "$root/jinni/design/"
