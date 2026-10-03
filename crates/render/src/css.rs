@@ -116,7 +116,14 @@ fn value(kind: TokenType, v: &Value) -> Option<String> {
             _ => shadow(v),
         },
         TokenType::Gradient => {
-            let stops: Option<Vec<_>> = v
+            let (shape, stops) = match v {
+                Value::Object(map) => (
+                    map.get("type").and_then(Value::as_str).unwrap_or("linear"),
+                    map.get("stops")?,
+                ),
+                _ => ("linear", v),
+            };
+            let stops: Option<Vec<_>> = stops
                 .as_array()?
                 .iter()
                 .map(|stop| {
@@ -124,7 +131,12 @@ fn value(kind: TokenType, v: &Value) -> Option<String> {
                     Some(format!("{} {position}%", keyword(stop.get("color")?)?))
                 })
                 .collect();
-            Some(format!("linear-gradient({})", stops?.join(",")))
+            let func = if shape == "radial" {
+                "radial-gradient"
+            } else {
+                "linear-gradient"
+            };
+            Some(format!("{func}({})", stops?.join(",")))
         }
         TokenType::Typography => Some(format!(
             "{} {}/{} {}",
@@ -313,4 +325,15 @@ pub(crate) fn block<'a>(decls: impl IntoIterator<Item = &'a (&'static str, Strin
         .map(|(p, v)| format!("{p}:{v}"))
         .collect::<Vec<_>>()
         .join(";")
+}
+
+/// Appends a node's `css` escape hatch, verbatim, after its computed declarations.
+pub(crate) fn with_raw(mut style: String, raw: Option<&str>) -> String {
+    if let Some(raw) = raw.filter(|r| !r.is_empty()) {
+        if !style.is_empty() {
+            style.push(';');
+        }
+        style.push_str(raw);
+    }
+    style
 }

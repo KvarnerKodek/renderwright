@@ -263,6 +263,7 @@ impl Tokens {
             state: None,
             text: captured.text.clone(),
             props,
+            css: None,
             children,
         })
     }

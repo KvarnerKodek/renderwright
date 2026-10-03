@@ -375,6 +375,7 @@ fn to_node((id, component, variant, state, text, props): NodeFields, children: V
         state,
         text,
         props,
+        css: None,
         children,
     }
 }

@@ -180,7 +180,7 @@ fn unknown_field() {
         "screens/home.yaml",
         "variant: primary",
         "variant: primary\n    colour: red",
-        "screens/home.yaml:body[0].children[1].colour: expected one of `id`, `component`, `variant`, `state`, `text`, `props`, `children`, found field `colour`",
+        "screens/home.yaml:body[0].children[1].colour: expected one of `id`, `component`, `variant`, `state`, `text`, `props`, `css`, `children`, found field `colour`",
     );
 }
 
