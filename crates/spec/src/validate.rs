@@ -308,7 +308,40 @@ impl Validator<'_> {
                     }
                     return;
                 }
-                _ => "a non-empty list of gradient stops",
+                Value::Object(map) if map.contains_key("stops") => {
+                    if let Some(shape) = map.get("type")
+                        && !matches!(shape.as_str(), Some("linear") | Some("radial"))
+                    {
+                        self.push(
+                            &theme.file,
+                            join(path, "type"),
+                            expected("`linear` or `radial`", describe(shape)),
+                        );
+                    }
+                    match map.get("stops") {
+                        Some(Value::Array(stops)) if !stops.is_empty() => {
+                            for (i, stop) in stops.iter().enumerate() {
+                                self.fields(
+                                    theme,
+                                    &format!("{path}.stops[{i}]"),
+                                    kind,
+                                    stop,
+                                    GRADIENT_STOP,
+                                );
+                            }
+                        }
+                        other => self.push(
+                            &theme.file,
+                            join(path, "stops"),
+                            expected(
+                                "a non-empty list of gradient stops",
+                                other.map_or_else(|| "none".to_owned(), describe),
+                            ),
+                        ),
+                    }
+                    return;
+                }
+                _ => "a non-empty list of gradient stops, or {type, stops}",
             },
         };
         self.push(

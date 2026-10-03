@@ -68,6 +68,7 @@ pub fn html(spec: &Spec, cell: &Cell) -> Result<String, Error> {
                 state: state.clone(),
                 text: component.children.is_empty().then(|| name.clone()),
                 props: Props::new(),
+                css: None,
                 children: Vec::new(),
             };
             (name.as_str(), String::new(), Cow::Owned(vec![node]))
@@ -232,8 +233,9 @@ fn node_html(out: &mut String, spec: &Spec, node: &Node) {
         .iter()
         .flat_map(|(k, v)| declarations(k, v))
         .collect();
+    let style = css::with_raw(block(&style), node.css.as_deref());
     if !style.is_empty() {
-        attrs.push(("style", block(&style)));
+        attrs.push(("style", style));
     }
     for (name, value) in attrs {
         write!(out, " {name}=\"{}\"", esc(&value)).unwrap();

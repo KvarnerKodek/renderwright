@@ -531,6 +531,7 @@ fn node_props_style_the_node_and_primitives_map_to_elements() {
         state: None,
         text: text.map(str::to_owned),
         props,
+        css: None,
         children: Vec::new(),
     };
     let mut layout = props(&[
@@ -598,6 +599,7 @@ fn media_with_children_lays_them_over_the_image() {
         state: None,
         text: Some("Over".into()),
         props: Props::new(),
+        css: None,
         children: Vec::new(),
     };
     let media = Node {

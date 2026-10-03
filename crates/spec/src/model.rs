@@ -172,6 +172,11 @@ pub struct Node {
     pub text: Option<String>,
     #[serde(default, skip_serializing_if = "IndexMap::is_empty")]
     pub props: Props,
+    /// Raw CSS declarations rendered into this node's inline style, verbatim: an escape
+    /// hatch for capture the design-token system does not model (an arbitrary
+    /// `background-image`, a `radial-gradient`, …).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub css: Option<String>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub children: Vec<Node>,
 }

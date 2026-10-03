@@ -17,6 +17,7 @@ fn button(spec: &Spec, variant: &str, state: &str) -> Vec<(String, String)> {
         state: Some(state.into()),
         text: None,
         props: Props::new(),
+        css: None,
         children: Vec::new(),
     };
     spec.props(&node)
