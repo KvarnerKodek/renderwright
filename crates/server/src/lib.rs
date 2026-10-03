@@ -38,7 +38,7 @@ pub const MAX_SPECS: u64 = 64;
 
 /// A loaded spec, the tick of its last use, and its validation if it has run since the
 /// spec last changed (`None` once an edit invalidates it).
-struct SpecEntry {
+struct CacheEntry {
     spec: Arc<Spec>,
     used: u64,
     validated: Option<Arc<[Diagnostic]>>,
@@ -49,7 +49,7 @@ struct AppState {
     root: PathBuf,
     chrome: Option<PathBuf>,
     browser: Mutex<Option<Arc<Browser>>>,
-    specs: RwLock<HashMap<String, SpecEntry>>,
+    specs: RwLock<HashMap<String, CacheEntry>>,
     clock: AtomicU64,
     next: AtomicU64,
 }
@@ -314,7 +314,7 @@ async fn load(state: Shared, Json(at): Json<Location>) -> Result<(StatusCode, Js
     }
     specs.insert(
         id.clone(),
-        SpecEntry {
+        CacheEntry {
             spec: Arc::new(spec),
             used: state.tick(),
             validated: None,
@@ -845,7 +845,7 @@ mod cache_tests {
         let spec = spec::load(&minimal()).unwrap();
         state.specs.write().unwrap().insert(
             "1".to_string(),
-            SpecEntry {
+            CacheEntry {
                 spec: Arc::new(spec.clone()),
                 used: 0,
                 validated: None,
