@@ -5,7 +5,8 @@ use renderwright_spec::load;
 
 #[tokio::test(flavor = "multi_thread")]
 async fn the_hero_poster_renders_from_the_spec_alone() {
-    let spec = load(&Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/spacex")).unwrap();
+    let spec =
+        load(&Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/spacex")).unwrap();
     let chrome = std::process::Command::new(
         Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tools/chromium.sh"),
     )
