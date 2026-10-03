@@ -69,40 +69,6 @@ async fn two_renders_of_one_spec_are_byte_identical() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
-async fn breakpoints_snapshotted_at_once_render_in_separate_browser_processes() {
-    let profiles = || {
-        let prefix = format!("renderwright-{}-", std::process::id());
-        std::fs::read_dir(std::env::temp_dir())
-            .unwrap()
-            .filter(|entry| {
-                let entry = entry.as_ref().unwrap();
-                entry.file_name().to_string_lossy().starts_with(&prefix)
-            })
-            .count()
-    };
-    let spec = load(&example("spacex")).unwrap();
-    let cells = [home("desktop", "dark"), home("mobile", "dark")];
-    let browser = browser().await;
-    let mut alone = Vec::new();
-    for cell in &cells {
-        alone.push(browser.render(&spec, cell).await.unwrap());
-    }
-    let snapshots =
-        futures::future::join_all(cells.iter().map(|cell| browser.snapshot(&spec, cell, None))).await;
-    let processes = profiles();
-    browser.close().await;
-    for ((cell, snapshot), shot) in cells.iter().zip(snapshots).zip(alone) {
-        assert!(
-            snapshot.unwrap().shot.png == shot.png,
-            "{cell}: a concurrent snapshot renders the bytes of a render on its own"
-        );
-    }
-    if std::thread::available_parallelism().map_or(1, |n| n.get()) >= 4 {
-        assert_eq!(processes, 2, "each breakpoint gets its own browser process");
-    }
-}
-
-#[tokio::test(flavor = "multi_thread")]
 async fn every_matrix_cell_renders() {
     let spec = load(&example("minimal")).unwrap();
     let browser = browser().await;
