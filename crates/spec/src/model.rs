@@ -58,6 +58,10 @@ pub struct Manifest {
     pub name: String,
     pub breakpoints: IndexMap<String, Breakpoint>,
     pub themes: Vec<String>,
+    /// A sibling directory (e.g. `../brand`) whose `tokens/` holds this spec's themes,
+    /// instead of duplicating them here.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub tokens_from: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub page: Option<String>,
     pub components: Vec<String>,
@@ -70,6 +74,7 @@ impl From<&Spec> for Manifest {
             name: spec.name.clone(),
             breakpoints: spec.breakpoints.clone(),
             themes: spec.themes.keys().cloned().collect(),
+            tokens_from: None,
             page: spec.page.clone(),
             components: spec.components.keys().cloned().collect(),
             screens: spec.screens.keys().cloned().collect(),

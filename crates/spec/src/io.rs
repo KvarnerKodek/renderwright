@@ -67,10 +67,14 @@ pub fn load(dir: &Path) -> Result<Spec, Error> {
 /// Reads a spec checking only its structure, for specs that are not yet valid.
 pub fn read(dir: &Path) -> Result<Spec, Error> {
     let manifest = read_manifest(dir)?;
+    let tokens_dir = match &manifest.tokens_from {
+        Some(from) => dir.join(from),
+        None => dir.to_owned(),
+    };
     Ok(Spec {
         name: manifest.name,
         breakpoints: manifest.breakpoints,
-        themes: read_all(&manifest.themes, |n| read_tokens(dir, &theme_path(n)))?,
+        themes: read_all(&manifest.themes, |n| read_tokens(&tokens_dir, &theme_path(n)))?,
         page: manifest.page,
         components: read_all(&manifest.components, |n| read_yaml(dir, &component_path(n)))?,
         screens: read_all(&manifest.screens, |n| read_yaml(dir, &screen_path(n)))?,
