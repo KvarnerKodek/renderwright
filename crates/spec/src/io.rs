@@ -1,6 +1,11 @@
-use std::collections::HashSet;
+use std::any::Any;
+use std::collections::{HashMap, HashSet};
 use std::fs;
+use std::os::unix::fs::MetadataExt;
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::{Mutex, OnceLock};
+use std::time::{Duration, SystemTime};
 
 use indexmap::IndexMap;
 use serde::Serialize;
@@ -221,30 +226,161 @@ fn read_file(path: &Path) -> Result<String, Error> {
     })
 }
 
-fn read_yaml<T: DeserializeOwned>(dir: &Path, file: &Path) -> Result<T, Error> {
-    let text = read_file(&dir.join(file))?;
-    serde_path_to_error::deserialize(serde_yaml_ng::Deserializer::from_str(&text)).map_err(|e| {
-        let path = e.path().to_string();
-        let location = e.inner().location();
-        let path = match (path.as_str(), location) {
-            (".", Some(l)) => format!("{}:{}", l.line(), l.column()),
-            (".", None) => String::new(),
-            _ => path,
-        };
-        invalid(file, path, from_serde(&e.inner().to_string()))
+/// How long after a file's mtime a matching mtime and length still might hide a same-length
+/// edit, on filesystems whose timestamps are this coarse.
+const RACY: Duration = Duration::from_secs(2);
+
+/// Files kept parsed at once; caching one more forgets the one least recently used.
+const MAX_CACHE_FILES: usize = 4096;
+
+struct CacheEntry {
+    mtime: SystemTime,
+    len: u64,
+    ino: u64,
+    ctime: i64,
+    checked: SystemTime,
+    text: String,
+    value: Box<dyn Any + Send + Sync>,
+    parses: u64,
+    used: u64,
+}
+
+fn cache() -> &'static Mutex<HashMap<PathBuf, CacheEntry>> {
+    static CACHE: OnceLock<Mutex<HashMap<PathBuf, CacheEntry>>> = OnceLock::new();
+    CACHE.get_or_init(|| Mutex::new(HashMap::new()))
+}
+
+/// The next tick of the cache's own clock, so entries can be ordered by last use.
+fn tick() -> u64 {
+    static NEXT: AtomicU64 = AtomicU64::new(0);
+    NEXT.fetch_add(1, Ordering::Relaxed)
+}
+
+/// Inserts `entry`, forgetting the least recently used file first if that would hold more
+/// than [`MAX_CACHE_FILES`] at once.
+fn insert(canonical: PathBuf, entry: CacheEntry) {
+    let mut cache = cache().lock().unwrap();
+    cache.insert(canonical, entry);
+    if cache.len() > MAX_CACHE_FILES
+        && let Some(oldest) = cache
+            .iter()
+            .min_by_key(|(_, entry)| entry.used)
+            .map(|(path, _)| path.clone())
+    {
+        cache.remove(&oldest);
+    }
+}
+
+/// How many times this process has read and parsed `path` (as opposed to served it
+/// from cache) since startup; for tests that check the cache is actually used. Only built
+/// for tests: no caller outside them reads it.
+#[cfg(feature = "test-util")]
+pub fn parses_of(path: &Path) -> u64 {
+    let canonical = fs::canonicalize(path).unwrap_or_else(|_| path.to_owned());
+    cache()
+        .lock()
+        .unwrap()
+        .get(&canonical)
+        .map_or(0, |entry| entry.parses)
+}
+
+/// Reads and parses `path` through `parse`, reusing a cached, already-parsed value of type
+/// `T` when the file's mtime, length, inode and ctime have not changed since the last call in
+/// this process, or, while the mtime is too recent to trust, when its text has not changed.
+/// Inode and ctime catch a file replaced in place (e.g. `cp -p`) with the same mtime and length
+/// as the one cached, which would otherwise serve the old file's stale parse.
+fn cached<T, F>(path: &Path, parse: F) -> Result<T, Error>
+where
+    T: Clone + Send + Sync + 'static,
+    F: FnOnce(&str) -> Result<T, Error>,
+{
+    let canonical = fs::canonicalize(path).unwrap_or_else(|_| path.to_owned());
+    let io = |source| Error::Io {
+        path: path.to_owned(),
+        source,
+    };
+    let checked = SystemTime::now();
+    let metadata = fs::metadata(path).map_err(io)?;
+    let mtime = metadata.modified().map_err(io)?;
+    let len = metadata.len();
+    let ino = metadata.ino();
+    let ctime = metadata.ctime();
+
+    {
+        let mut cache = cache().lock().unwrap();
+        if let Some(entry) = cache.get_mut(&canonical)
+            && entry.mtime == mtime
+            && entry.len == len
+            && entry.ino == ino
+            && entry.ctime == ctime
+            && mtime + RACY <= entry.checked
+        {
+            entry.used = tick();
+            if let Some(value) = entry.value.downcast_ref::<T>() {
+                return Ok(value.clone());
+            }
+        }
+    }
+
+    let text = read_file(path)?;
+    let (unchanged, parses) = match cache().lock().unwrap().get(&canonical) {
+        Some(entry) if entry.text == text => {
+            (entry.value.downcast_ref::<T>().cloned(), entry.parses)
+        }
+        entry => (None, entry.map_or(0, |entry| entry.parses)),
+    };
+    let (value, parses) = match unchanged {
+        Some(value) => (value, parses),
+        None => (parse(&text)?, parses + 1),
+    };
+    insert(
+        canonical,
+        CacheEntry {
+            mtime,
+            len,
+            ino,
+            ctime,
+            checked,
+            text,
+            value: Box::new(value.clone()),
+            parses,
+            used: tick(),
+        },
+    );
+    Ok(value)
+}
+
+fn read_yaml<T: DeserializeOwned + Clone + Send + Sync + 'static>(
+    dir: &Path,
+    file: &Path,
+) -> Result<T, Error> {
+    cached(&dir.join(file), |text| {
+        serde_path_to_error::deserialize(serde_yaml_ng::Deserializer::from_str(text)).map_err(
+            |e| {
+                let path = e.path().to_string();
+                let location = e.inner().location();
+                let path = match (path.as_str(), location) {
+                    (".", Some(l)) => format!("{}:{}", l.line(), l.column()),
+                    (".", None) => String::new(),
+                    _ => path,
+                };
+                invalid(file, path, from_serde(&e.inner().to_string()))
+            },
+        )
     })
 }
 
 fn read_tokens(dir: &Path, file: &Path) -> Result<TokenGroup, Error> {
-    let text = read_file(&dir.join(file))?;
-    let value = serde_json::from_str(&text).map_err(|e| {
-        invalid(
-            file,
-            format!("{}:{}", e.line(), e.column()),
-            from_serde(&e.to_string()),
-        )
-    })?;
-    group_from_value(value).map_err(|(path, message)| invalid(file, path, message))
+    cached(&dir.join(file), |text| {
+        let value = serde_json::from_str(text).map_err(|e| {
+            invalid(
+                file,
+                format!("{}:{}", e.line(), e.column()),
+                from_serde(&e.to_string()),
+            )
+        })?;
+        group_from_value(value).map_err(|(path, message)| invalid(file, path, message))
+    })
 }
 
 fn invalid(file: &Path, path: String, message: String) -> Error {
@@ -280,4 +416,23 @@ fn write(path: &Path, contents: String) -> Result<(), Error> {
         fs::create_dir_all(parent).map_err(io)?;
     }
     fs::write(path, contents).map_err(io)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_cache_forgets_the_least_recently_used_file_past_the_limit() {
+        let dir = tempfile::tempdir().unwrap();
+        for i in 0..MAX_CACHE_FILES + 8 {
+            let path = dir.path().join(format!("f{i}.txt"));
+            fs::write(&path, i.to_string()).unwrap();
+            cached::<String, _>(&path, |text| Ok(text.to_owned())).unwrap();
+        }
+        assert!(
+            cache().lock().unwrap().len() <= MAX_CACHE_FILES,
+            "the cache grew past its {MAX_CACHE_FILES}-file cap"
+        );
+    }
 }

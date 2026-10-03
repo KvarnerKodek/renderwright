@@ -26,8 +26,11 @@ async fn the_hero_poster_renders_from_the_spec_alone() {
     let export = browser.export(&spec, &cell, None).await.unwrap();
     browser.close().await;
 
-    let blocked: Vec<_> = shot.requests.iter().filter(|r| !r.served).collect();
-    assert!(blocked.is_empty(), "blocked requests: {blocked:?}");
+    assert!(
+        shot.requests.is_empty(),
+        "blocked requests: {:?}",
+        shot.requests
+    );
     let hero = export.tree.find("home").expect("no hero node #home");
     assert_eq!(
         (hero.bounds.width, hero.bounds.height),

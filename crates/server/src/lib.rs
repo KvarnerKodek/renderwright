@@ -11,8 +11,10 @@ use axum::middleware::{self, Next};
 use axum::response::{IntoResponse, Response};
 use base64::Engine;
 use base64::engine::general_purpose::STANDARD;
-use renderwright_render::{Browser, BrowserError, Cell, FONTS, FONTS_PATH, Level, Scope, Target};
-use renderwright_spec::{self as spec, Manifest, Spec};
+use renderwright_render::{
+    Browser, BrowserError, Cell, FONTS, FONTS_PATH, Level, Scope, Target, Tree,
+};
+use renderwright_spec::{self as spec, Diagnostic, Manifest, Spec};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use tokio::sync::Mutex;
@@ -34,13 +36,20 @@ pub struct Config {
 /// Loaded specs kept at once; loading one more forgets the one least recently used.
 pub const MAX_SPECS: u64 = 64;
 
+/// A loaded spec, the tick of its last use, and its validation if it has run since the
+/// spec last changed (`None` once an edit invalidates it).
+struct SpecEntry {
+    spec: Arc<Spec>,
+    used: u64,
+    validated: Option<Arc<[Diagnostic]>>,
+}
+
 struct AppState {
     api: OpenApi,
     root: PathBuf,
     chrome: Option<PathBuf>,
     browser: Mutex<Option<Arc<Browser>>>,
-    /// Each spec with the tick of its last use.
-    specs: RwLock<HashMap<String, (Spec, u64)>>,
+    specs: RwLock<HashMap<String, SpecEntry>>,
     clock: AtomicU64,
     next: AtomicU64,
 }
@@ -110,7 +119,7 @@ pub fn documented_only<S: Clone + Send + Sync + 'static>(
 #[openapi(info(
     title = "renderwright",
     version = "1",
-    description = "Design specs: load, edit, validate, render, export, diff and save"
+    description = "Design specs: load, edit, validate, render, export, snapshot, diff and save"
 ))]
 struct Document;
 
@@ -127,6 +136,7 @@ fn router() -> OpenApiRouter<Arc<AppState>> {
         .routes(routes!(matrix))
         .routes(routes!(render))
         .routes(routes!(export))
+        .routes(routes!(snapshot))
         .routes(routes!(save))
         .routes(routes!(diff))
 }
@@ -236,12 +246,19 @@ async fn load(state: Shared, Json(at): Json<Location>) -> Result<(StatusCode, Js
     if specs.len() as u64 >= MAX_SPECS
         && let Some(stale) = specs
             .iter()
-            .min_by_key(|(_, (_, used))| *used)
+            .min_by_key(|(_, entry)| entry.used)
             .map(|(k, _)| k.clone())
     {
         specs.remove(&stale);
     }
-    specs.insert(id.clone(), (spec, state.tick()));
+    specs.insert(
+        id.clone(),
+        SpecEntry {
+            spec: Arc::new(spec),
+            used: state.tick(),
+            validated: None,
+        },
+    );
     drop(specs);
     Ok((StatusCode::CREATED, Json(Loaded { id, name })))
 }
@@ -252,7 +269,7 @@ async fn load(state: Shared, Json(at): Json<Location>) -> Result<(StatusCode, Js
 ))]
 async fn get_spec(state: Shared, UrlPath(id): UrlPath<String>) -> Result<Json<Value>> {
     let spec = find(&state, &id)?;
-    Ok(Json(serde_json::to_value(spec).expect("a spec serialises")))
+    Ok(Json(serde_json::to_value(&*spec).expect("a spec serialises")))
 }
 
 #[utoipa::path(patch, path = "/v1/specs/{id}", params(("id" = String, Path)), request_body(content = Vec<Value>, description = "An RFC 6902 JSON Patch over the spec's JSON form"), responses(
@@ -267,13 +284,14 @@ async fn edit(
 ) -> Result<Json<Value>> {
     let tick = state.tick();
     let mut specs = state.specs.write().unwrap();
-    let (spec, used) = specs
+    let entry = specs
         .get_mut(&id)
         .ok_or_else(|| fail(StatusCode::NOT_FOUND, format!("no spec `{id}`")))?;
-    *used = tick;
-    let mut value = serde_json::to_value(&*spec).expect("a spec serialises");
+    entry.used = tick;
+    let mut value = serde_json::to_value(&*entry.spec).expect("a spec serialises");
     json_patch::patch(&mut value, &patch).map_err(|e| fail(StatusCode::UNPROCESSABLE_ENTITY, e))?;
-    *spec = spec::from_value(value.clone())?;
+    entry.spec = Arc::new(spec::from_value(value.clone())?);
+    entry.validated = None;
     Ok(Json(value))
 }
 
@@ -289,7 +307,7 @@ pub struct Validation {
     (status = NOT_FOUND, body = Errors),
 ))]
 async fn validate(state: Shared, UrlPath(id): UrlPath<String>) -> Result<Json<Validation>> {
-    let errors: Vec<String> = spec::validate(&find(&state, &id)?)
+    let errors: Vec<String> = spec::validate(&*find(&state, &id)?)
         .iter()
         .map(ToString::to_string)
         .collect();
@@ -483,6 +501,16 @@ async fn export(
     let cell = cell.cell()?;
     let (spec, cell, crop) = (&spec, &cell, query.crop.as_deref());
     let export = with_browser(&state, |b| async move { b.export(spec, cell, crop).await }).await?;
+    let (text, issues) = outline(&export.tree, query)?;
+    Ok(Json(ExportBody {
+        text,
+        issues,
+        crop: export.crop.map(|png| STANDARD.encode(png)),
+    }))
+}
+
+/// The compact outline `query` asks for, plus its issues, from one exported tree.
+fn outline(tree: &Tree, query: ExportQuery) -> Result<(String, Vec<String>)> {
     let scope = Scope {
         node: query.node,
         component: query.matching,
@@ -492,18 +520,50 @@ async fn export(
         issues_only: query.issues_only,
     };
     let missing = || BrowserError::NoNode(scope.node.clone().unwrap_or_default());
-    let text = export
-        .tree
-        .outline(query.level, &scope)
-        .ok_or_else(missing)?;
-    let issues = renderwright_render::issues(export.tree.roots(&scope).ok_or_else(missing)?);
-    Ok(Json(ExportBody {
+    let text = tree.outline(query.level, &scope).ok_or_else(missing)?;
+    let issues = renderwright_render::issues(tree.roots(&scope).ok_or_else(missing)?)
+        .into_iter()
+        .map(|(node, issue)| format!("{}: {issue}", node.label()))
+        .collect();
+    Ok((text, issues))
+}
+
+#[derive(Serialize, Deserialize, ToSchema)]
+pub struct SnapshotBody {
+    /// The base64 PNG of the full cell, from the same page load the outline below was walked on.
+    pub png: String,
+    /// The compact outline of the requested scope, ending with its measured issues.
+    pub text: String,
+    /// One `label: issue` per measured issue in the scope.
+    pub issues: Vec<String>,
+    /// The base64 PNG of the node named by `crop`.
+    pub crop: Option<String>,
+}
+
+#[utoipa::path(get, path = "/v1/specs/{id}/snapshot", params(("id" = String, Path), CellRef, ExportQuery), responses(
+    (status = OK, body = SnapshotBody, description = "The render and the export of one cell, from one page load"),
+    (status = BAD_REQUEST, body = Errors),
+    (status = NOT_FOUND, body = Errors),
+    (status = UNPROCESSABLE_ENTITY, body = Errors, description = "The spec is invalid"),
+    (status = SERVICE_UNAVAILABLE, body = Errors, description = "No browser is configured"),
+))]
+async fn snapshot(
+    state: Shared,
+    UrlPath(id): UrlPath<String>,
+    Query(cell): Query<CellRef>,
+    Query(query): Query<ExportQuery>,
+) -> Result<Json<SnapshotBody>> {
+    let spec = valid(&state, &id)?;
+    let cell = cell.cell()?;
+    let (spec, cell, crop) = (&spec, &cell, query.crop.as_deref());
+    let snapshot =
+        with_browser(&state, |b| async move { b.snapshot(spec, cell, crop).await }).await?;
+    let (text, issues) = outline(&snapshot.tree, query)?;
+    Ok(Json(SnapshotBody {
+        png: STANDARD.encode(snapshot.shot.png),
         text,
-        issues: issues
-            .into_iter()
-            .map(|(node, issue)| format!("{}: {issue}", node.label()))
-            .collect(),
-        crop: export.crop.map(|png| STANDARD.encode(png)),
+        issues,
+        crop: snapshot.crop.map(|png| STANDARD.encode(png)),
     }))
 }
 
@@ -526,7 +586,7 @@ async fn save(
 ) -> Result<Json<Saved>> {
     let spec = valid(&state, &id)?;
     let dir = inside(&state.root, &at.path)?;
-    confine(&state.root, &dir, &Manifest::from(&spec))?;
+    confine(&state.root, &dir, &Manifest::from(&*spec))?;
     spec::save(&spec, &dir)?;
     Ok(Json(Saved { path: at.path }))
 }
@@ -557,14 +617,14 @@ async fn diff(state: Shared, Query(q): Query<DiffQuery>) -> Result<Json<DiffBody
     }))
 }
 
-fn find(state: &AppState, id: &str) -> Result<Spec> {
+fn find(state: &AppState, id: &str) -> Result<Arc<Spec>> {
     let tick = state.tick();
     let mut specs = state.specs.write().unwrap();
-    let (spec, used) = specs
+    let entry = specs
         .get_mut(id)
         .ok_or_else(|| fail(StatusCode::NOT_FOUND, format!("no spec `{id}`")))?;
-    *used = tick;
-    Ok(spec.clone())
+    entry.used = tick;
+    Ok(entry.spec.clone())
 }
 
 impl AppState {
@@ -573,13 +633,41 @@ impl AppState {
     }
 }
 
-fn valid(state: &AppState, id: &str) -> Result<Spec> {
-    let spec = find(state, id)?;
-    let diagnostics = spec::validate(&spec);
+/// The spec, validated: cached from the last validation since its last edit, or run fresh.
+fn valid(state: &AppState, id: &str) -> Result<Arc<Spec>> {
+    let tick = state.tick();
+    let mut specs = state.specs.write().unwrap();
+    let entry = specs
+        .get_mut(id)
+        .ok_or_else(|| fail(StatusCode::NOT_FOUND, format!("no spec `{id}`")))?;
+    entry.used = tick;
+    if let Some(diagnostics) = &entry.validated {
+        let diagnostics = diagnostics.clone();
+        let spec = entry.spec.clone();
+        drop(specs);
+        return if diagnostics.is_empty() {
+            Ok(spec)
+        } else {
+            Err(spec::Error::Invalid(diagnostics.to_vec()).into())
+        };
+    }
+    let spec = entry.spec.clone();
+    drop(specs);
+
+    let diagnostics: Arc<[Diagnostic]> = spec::validate(&spec).into();
+
+    let mut specs = state.specs.write().unwrap();
+    if let Some(entry) = specs.get_mut(id)
+        && Arc::ptr_eq(&entry.spec, &spec)
+    {
+        entry.validated = Some(diagnostics.clone());
+    }
+    drop(specs);
+
     if diagnostics.is_empty() {
         Ok(spec)
     } else {
-        Err(spec::Error::Invalid(diagnostics).into())
+        Err(spec::Error::Invalid(diagnostics.to_vec()).into())
     }
 }
 
@@ -669,4 +757,62 @@ fn outside(path: &str) -> ApiError {
         StatusCode::BAD_REQUEST,
         format!("`{path}` is not a directory under the root"),
     )
+}
+
+#[cfg(test)]
+mod cache_tests {
+    use super::*;
+
+    fn minimal() -> PathBuf {
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/minimal")
+    }
+
+    fn state() -> AppState {
+        let (_, api) = router().split_for_parts();
+        AppState {
+            api,
+            root: minimal(),
+            chrome: None,
+            browser: Mutex::default(),
+            specs: RwLock::default(),
+            clock: AtomicU64::new(0),
+            next: AtomicU64::new(1),
+        }
+    }
+
+    #[test]
+    fn valid_reuses_cached_diagnostics_until_the_spec_is_edited() {
+        let state = state();
+        let spec = spec::load(&minimal()).unwrap();
+        state.specs.write().unwrap().insert(
+            "1".to_string(),
+            SpecEntry {
+                spec: Arc::new(spec.clone()),
+                used: 0,
+                validated: None,
+            },
+        );
+
+        valid(&state, "1").unwrap();
+        let first = state.specs.read().unwrap()["1"].validated.clone().unwrap();
+        valid(&state, "1").unwrap();
+        let second = state.specs.read().unwrap()["1"].validated.clone().unwrap();
+        assert!(
+            Arc::ptr_eq(&first, &second),
+            "an unedited spec must be served from the cached validation, not revalidated"
+        );
+
+        let mut specs = state.specs.write().unwrap();
+        let entry = specs.get_mut("1").unwrap();
+        entry.spec = Arc::new(spec);
+        entry.validated = None;
+        drop(specs);
+
+        valid(&state, "1").unwrap();
+        let third = state.specs.read().unwrap()["1"].validated.clone().unwrap();
+        assert!(
+            !Arc::ptr_eq(&first, &third),
+            "an edit must force the spec to be revalidated"
+        );
+    }
 }

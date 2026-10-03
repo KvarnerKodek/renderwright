@@ -1,6 +1,7 @@
 use std::collections::BTreeMap;
 use std::fs;
 use std::path::{Path, PathBuf};
+use std::time::{Duration, SystemTime};
 
 use indexmap::IndexMap;
 use proptest::prelude::*;
@@ -110,6 +111,95 @@ fn saving_over_a_spec_removes_what_it_no_longer_lists() {
             .exists()
     );
     assert_eq!(files(out.path()), files(fresh.path()));
+}
+
+#[test]
+fn load_reflects_an_edit_made_since_the_last_load() {
+    let example = &examples()[0];
+    let dir = tempfile::tempdir().unwrap();
+    for (path, bytes) in files(example) {
+        let dest = dir.path().join(&path);
+        fs::create_dir_all(dest.parent().unwrap()).unwrap();
+        fs::write(&dest, bytes).unwrap();
+        // Back-date the fixture past the cache's racy window, so the unedited file's second
+        // load below goes through the metadata-only (mtime+len) fast path, not the text compare.
+        let aged = SystemTime::now() - Duration::from_secs(10);
+        fs::File::options()
+            .write(true)
+            .open(&dest)
+            .unwrap()
+            .set_modified(aged)
+            .unwrap();
+    }
+
+    let before = load(dir.path()).unwrap();
+
+    let (name, component) = before.components.iter().next().unwrap();
+    let component_path = dir.path().join(renderwright_spec::component_path(name));
+    let other_name = before
+        .components
+        .keys()
+        .find(|n| *n != name)
+        .expect("fixture needs at least two components");
+    let other_path = dir.path().join(renderwright_spec::component_path(other_name));
+    let parses_of_other_before = renderwright_spec::parses_of(&other_path);
+
+    let original = fs::read_to_string(&component_path).unwrap();
+    let edited = original.replacen("padding", "margin", 1);
+    assert_ne!(original, edited, "fixture has no `padding` to edit");
+    fs::write(&component_path, &edited).unwrap();
+
+    let after = load(dir.path()).unwrap();
+    assert_ne!(
+        &after.components[name], component,
+        "load() served the cached, pre-edit component"
+    );
+    assert!(
+        after.components[name].props.contains_key("margin"),
+        "edited file should be re-read, not served from cache"
+    );
+    assert_eq!(
+        after.components[other_name], before.components[other_name],
+        "unedited file should still be served unchanged"
+    );
+    assert_eq!(
+        renderwright_spec::parses_of(&other_path),
+        parses_of_other_before,
+        "unedited file must be served from cache, not re-parsed"
+    );
+}
+
+#[test]
+fn load_reflects_a_same_length_edit_within_one_timestamp_tick() {
+    let example = &examples()[0];
+    let dir = tempfile::tempdir().unwrap();
+    for (path, bytes) in files(example) {
+        let dest = dir.path().join(&path);
+        fs::create_dir_all(dest.parent().unwrap()).unwrap();
+        fs::write(dest, bytes).unwrap();
+    }
+
+    let before = load(dir.path()).unwrap();
+    let name = before.components.keys().next().unwrap();
+    let path = dir.path().join(renderwright_spec::component_path(name));
+    let mtime = fs::metadata(&path).unwrap().modified().unwrap();
+
+    let original = fs::read_to_string(&path).unwrap();
+    let edited = original.replacen("padding", "Padding", 1);
+    assert_ne!(original, edited, "fixture has no `padding` to edit");
+    fs::write(&path, &edited).unwrap();
+    fs::File::options()
+        .write(true)
+        .open(&path)
+        .unwrap()
+        .set_modified(mtime)
+        .unwrap();
+
+    let after = load(dir.path()).unwrap();
+    assert!(
+        after.components[name].props.contains_key("Padding"),
+        "a same-length edit with an unchanged mtime was served from cache"
+    );
 }
 
 fn name() -> impl Strategy<Value = String> {

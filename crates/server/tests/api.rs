@@ -210,6 +210,13 @@ async fn every_route_answers_and_every_answering_route_is_documented() {
             StatusCode::OK,
         ),
         (
+            Method::GET,
+            "/v1/specs/{id}/snapshot",
+            format!("/v1/specs/{id}/snapshot?{HOME}"),
+            None,
+            StatusCode::OK,
+        ),
+        (
             Method::POST,
             "/v1/specs/{id}/save",
             format!("/v1/specs/{id}/save"),
@@ -541,6 +548,24 @@ async fn a_render_after_the_browser_died_relaunches_it() {
 }
 
 #[tokio::test]
+async fn a_snapshot_carries_the_same_png_and_text_as_separate_render_and_export() {
+    let (_root, app) = server(Some(chrome()));
+    let id = load(&app, "minimal").await;
+    let render = get(&app, &format!("/v1/specs/{id}/render?{HOME}")).await;
+    let export = get(&app, &format!("/v1/specs/{id}/export?{HOME}")).await;
+    let snapshot = get(&app, &format!("/v1/specs/{id}/snapshot?{HOME}")).await;
+    assert_eq!(snapshot.status, StatusCode::OK, "{:?}", snapshot.body);
+
+    let body = snapshot.json();
+    let png = STANDARD.decode(body["png"].as_str().unwrap()).unwrap();
+    assert_eq!(png, render.body.to_vec(), "same PNG as a standalone render");
+    assert_eq!(
+        body["text"], export.json()["text"],
+        "same outline as a standalone export"
+    );
+}
+
+#[tokio::test]
 async fn the_document_lists_both_render_formats() {
     let (_root, app) = server(None);
     let api = get(&app, "/v1/openapi.json").await.json();
@@ -681,6 +706,40 @@ async fn matrix_lists_every_cell_as_render_parameters() {
     assert_eq!(
         cells.last().unwrap(),
         &json!({"screen": "home", "breakpoint": "mobile", "theme": "light"})
+    );
+}
+
+#[tokio::test]
+async fn an_unchanged_spec_is_validated_once() {
+    let (_root, app) = server(Some(chrome()));
+    let id = load(&app, "minimal").await;
+    let before = renderwright_spec::validate_calls();
+
+    get(&app, &format!("/v1/specs/{id}/render?{HOME}&format=html")).await;
+    let after_first = renderwright_spec::validate_calls();
+    assert_eq!(after_first - before, 1, "the first render must validate");
+
+    get(&app, &format!("/v1/specs/{id}/export?{HOME}")).await;
+    let after_second = renderwright_spec::validate_calls();
+    assert_eq!(
+        after_second, after_first,
+        "an unchanged spec must not be validated again"
+    );
+
+    let variant = "/screens/home/body/0/children/1/variant";
+    patch(
+        &app,
+        &id,
+        json!([{"op": "replace", "path": variant, "value": "secondary"}]),
+    )
+    .await;
+
+    get(&app, &format!("/v1/specs/{id}/render?{HOME}&format=html")).await;
+    let after_edit = renderwright_spec::validate_calls();
+    assert_eq!(
+        after_edit - after_second,
+        1,
+        "an edited spec must be validated again, exactly once"
     );
 }
 

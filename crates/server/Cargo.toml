@@ -20,5 +20,6 @@ utoipa-axum = "0.3"
 
 [dev-dependencies]
 http-body-util = "0.1.5"
+renderwright-spec = { path = "../spec", features = ["test-util"] }
 tempfile = "3.27"
 tower = { version = "0.5.3", features = ["util"] }

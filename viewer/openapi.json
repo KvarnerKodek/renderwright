@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "renderwright",
-    "description": "Design specs: load, edit, validate, render, export, diff and save",
+    "description": "Design specs: load, edit, validate, render, export, snapshot, diff and save",
     "version": "1"
   },
   "paths": {
@@ -676,6 +676,193 @@
         }
       }
     },
+    "/v1/specs/{id}/snapshot": {
+      "get": {
+        "operationId": "snapshot",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "screen",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "component",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "variant",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "state",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "breakpoint",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "theme",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "level",
+            "in": "query",
+            "description": "L0 outline, L1 adds layout, tokens and state, L2 adds boxes.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "example": "L1"
+          },
+          {
+            "name": "crop",
+            "in": "query",
+            "description": "A node id whose PNG to include.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "node",
+            "in": "query",
+            "description": "Only the subtree of the node with this id.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "match",
+            "in": "query",
+            "description": "Only the nodes whose component or primitive this is, each with its subtree.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "match_variant",
+            "in": "query",
+            "description": "With `match`, only the matches in this variant.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "match_state",
+            "in": "query",
+            "description": "With `match`, only the matches in this state.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "depth",
+            "in": "query",
+            "description": "Only this many levels of nodes; a node with hidden children ends in `+N`.",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          {
+            "name": "issues_only",
+            "in": "query",
+            "description": "Only the measured issues.",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The render and the export of one cell, from one page load",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SnapshotBody"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Errors"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Errors"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The spec is invalid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Errors"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "No browser is configured",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Errors"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/specs/{id}/validate": {
       "get": {
         "operationId": "validate",
@@ -858,6 +1045,38 @@
           "path": {
             "type": "string",
             "description": "The directory written, relative to the root."
+          }
+        }
+      },
+      "SnapshotBody": {
+        "type": "object",
+        "required": [
+          "png",
+          "text",
+          "issues"
+        ],
+        "properties": {
+          "crop": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The base64 PNG of the node named by `crop`."
+          },
+          "issues": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "One `label: issue` per measured issue in the scope."
+          },
+          "png": {
+            "type": "string",
+            "description": "The base64 PNG of the full cell, from the same page load the outline below was walked on."
+          },
+          "text": {
+            "type": "string",
+            "description": "The compact outline of the requested scope, ending with its measured issues."
           }
         }
       },

@@ -106,6 +106,30 @@ struct Export {
     issues_only: Option<bool>,
 }
 
+#[derive(Deserialize, JsonSchema)]
+struct Snapshot {
+    id: String,
+    #[serde(flatten)]
+    cell: Cell,
+    /// L0 outline (default), L1 adds layout, tokens and state, L2 adds boxes.
+    level: Option<String>,
+    /// A node id whose cropped PNG to include, besides the full-cell PNG.
+    crop: Option<String>,
+    /// Only the subtree of the node with this id.
+    node: Option<String>,
+    /// Only the nodes whose component or primitive this is, each with its subtree.
+    #[serde(rename = "match")]
+    matching: Option<String>,
+    /// With `match`, only the matches in this variant.
+    match_variant: Option<String>,
+    /// With `match`, only the matches in this state.
+    match_state: Option<String>,
+    /// Only this many levels of nodes; a node with hidden children ends in `+N`.
+    depth: Option<usize>,
+    /// Only the measured issues.
+    issues_only: Option<bool>,
+}
+
 #[derive(Serialize, Deserialize, JsonSchema)]
 struct Diff {
     /// The id of the spec before.
@@ -140,6 +164,13 @@ struct Query<'a> {
 
 #[derive(Deserialize)]
 struct ExportBody {
+    text: String,
+    crop: Option<String>,
+}
+
+#[derive(Deserialize)]
+struct SnapshotBody {
+    png: String,
     text: String,
     crop: Option<String>,
 }
@@ -264,6 +295,33 @@ impl Renderwright {
         let reply = self.send(self.http.get(url).query(&query)).await?;
         let body: ExportBody = reply.json().await.map_err(|e| e.to_string())?;
         let mut content = vec![ContentBlock::text(body.text)];
+        content.extend(body.crop.map(|png| ContentBlock::image(png, "image/png")));
+        Ok(CallToolResult::success(content))
+    }
+
+    #[tool(
+        description = "Render one cell as a full-page PNG and export its component tree in the same page load, so an edit-then-look loop pays for navigation and fonts once; scope the export like `export`"
+    )]
+    async fn snapshot(&self, Parameters(p): Parameters<Snapshot>) -> Reply {
+        let query = Query {
+            cell: &p.cell,
+            format: None,
+            level: p.level.as_deref(),
+            crop: p.crop.as_deref(),
+            node: p.node.as_deref(),
+            matching: p.matching.as_deref(),
+            match_variant: p.match_variant.as_deref(),
+            match_state: p.match_state.as_deref(),
+            depth: p.depth,
+            issues_only: p.issues_only,
+        };
+        let url = self.url(&format!("/v1/specs/{}/snapshot", p.id));
+        let reply = self.send(self.http.get(url).query(&query)).await?;
+        let body: SnapshotBody = reply.json().await.map_err(|e| e.to_string())?;
+        let mut content = vec![
+            ContentBlock::image(body.png, "image/png"),
+            ContentBlock::text(body.text),
+        ];
         content.extend(body.crop.map(|png| ContentBlock::image(png, "image/png")));
         Ok(CallToolResult::success(content))
     }
