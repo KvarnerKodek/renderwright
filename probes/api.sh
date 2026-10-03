@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # The /v1 API as the preview exposes it (RENDERWRIGHT_ROOT=$HOME, no ACL): bad input, trust boundary, load.
 set -u
+cd "$(dirname "$0")/.."
 R=${PREVIEW:-http://localhost:8097}
 T=rwprobe-tmp
 fails=0
@@ -50,10 +51,10 @@ code=$(curl -sS -o /dev/null -w '%{http_code}' -XPOST "$R/v1/specs/$mid/save" -H
 [ "$code" != 200 ] && pass "save refuses to create new directories anywhere under \$HOME" || fail "save creates directories anywhere under \$HOME" "-> $code; $(find "$HOME/$T/new" -type f | wc -l) files written"
 
 pid=$(pgrep -f 'target/(debug|release)/renderwright-server' | head -1)
-rss0=$(awk '/VmRSS/{print $2}' /proc/$pid/status)
-for i in $(seq 200); do curl -fsS -o /dev/null -XPOST $R/v1/specs -H 'content-type: application/json' -d '{"path":"jinni/design"}'; done
-rss1=$(awk '/VmRSS/{print $2}' /proc/$pid/status)
+loads() { for i in $(seq $1); do curl -fsS -o /dev/null -XPOST $R/v1/specs -H 'content-type: application/json' -d '{"path":"jinni/design"}'; done; }
+loads 300; rss0=$(awk '/VmRSS/{print $2}' /proc/$pid/status)
+loads 600; rss1=$(awk '/VmRSS/{print $2}' /proc/$pid/status)
 grow=$(( (rss1 - rss0) / 1024 ))
-[ $grow -lt 20 ] && pass "200 page loads of the viewer hold under 20 MB" || fail "every load of a spec is kept forever: 200 loads of jinni/design grew the server by ${grow} MB" "RSS ${rss0} kB -> ${rss1} kB; ids now reach $(curl -fsS -XPOST $R/v1/specs -H 'content-type: application/json' -d '{"path":"jinni/design"}' | jq -r .id)"
+[ $grow -lt 10 ] && pass "memory stays bounded under repeated loads: +${grow} MB over 600 loads after warm-up" || fail "memory grows with every load" "RSS ${rss0} kB -> ${rss1} kB over 600 loads"
 
 exit $((fails > 0))
