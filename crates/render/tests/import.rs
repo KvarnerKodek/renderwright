@@ -1,5 +1,6 @@
 use std::path::Path;
 
+use base64::{Engine, engine::general_purpose::STANDARD};
 use renderwright_render::{Browser, Capture, Cell, Target, capture, cluster, draft};
 use renderwright_spec::{Breakpoint, Node, Spec, load, save, validate};
 use serde_json::{Value, json};
@@ -295,4 +296,112 @@ async fn imports_fixture_page_into_spec() {
     let shot = browser.render(&loaded, &cell).await;
     browser.close().await;
     assert!(!shot.unwrap().png.is_empty(), "the drafted screen renders");
+}
+
+fn data_uri(mime: &str, file: &Path) -> String {
+    format!("data:{mime};base64,{}", STANDARD.encode(std::fs::read(file).unwrap()))
+}
+
+/// How many pixels of a PNG are exactly `rgb`.
+fn count(png_bytes: &[u8], rgb: [u8; 3]) -> usize {
+    let mut decoder = png::Decoder::new(std::io::Cursor::new(png_bytes));
+    decoder.set_transformations(png::Transformations::normalize_to_color8());
+    let mut reader = decoder.read_info().unwrap();
+    let mut pixels = vec![0; reader.output_buffer_size().unwrap()];
+    let info = reader.next_frame(&mut pixels).unwrap();
+    pixels[..info.buffer_size()]
+        .chunks(info.color_type.samples())
+        .filter(|p| p[..3] == rgb)
+        .count()
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn classifies_nav_and_resolves_image_assets() {
+    let fixtures = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures");
+    let url = format!(
+        "file://{}",
+        fixtures.join("import_assets.html").canonicalize().unwrap().display()
+    );
+    let capture = capture(chrome(), &url, DESKTOP.width, DESKTOP.height)
+        .await
+        .unwrap();
+    let flat = draft(&capture, "assets", "home", "desktop", DESKTOP);
+    let spec = cluster(flat.clone());
+    let dir = tempfile::tempdir().unwrap();
+    save(&spec, dir.path()).unwrap();
+    let loaded = load(dir.path()).unwrap_or_else(|e| panic!("{e}"));
+    assert!(validate(&loaded).is_empty());
+    assert_same_props(&loaded, &loaded.screens["home"].body, &flat, &flat.screens["home"].body);
+
+    let mut body = serde_json::to_value(&loaded.screens["home"].body).unwrap();
+    let components: Vec<_> = loaded.components.keys().map(String::as_str).collect();
+    assert_eq!(components, ["page", "link-1", "button-1"], "{body:#}");
+    assert_eq!(body.as_array().unwrap().len(), 4, "{body:#}");
+
+    let logo = body[0]["children"][0]["children"][0]["props"]["src"].take();
+    let logo = logo.as_str().unwrap();
+    let svg = STANDARD
+        .decode(logo.strip_prefix("data:image/svg+xml;base64,").expect(logo))
+        .unwrap();
+    assert!(String::from_utf8(svg).unwrap().contains("<circle"));
+    let link = |text: &str, href: &str| {
+        json!({"component": "link-1", "text": text, "props": {"href": href}})
+    };
+    assert_eq!(
+        body[0],
+        json!({"component": "stack", "props": {
+            "padding": "{space.16}", "direction": "row", "justify": "between", "align": "center",
+        }, "children": [
+            {"component": "link", "props": {"href": "/"}, "children": [
+                {"component": "media", "props": {"src": null}},
+            ]},
+            {"component": "nav", "props": {"direction": "column", "align": "stretch"}, "children": [
+                {"component": "stack", "props": {"direction": "row", "gap": "{space.24}"},
+                 "children": [link("Home", "/"), link("About", "/about")]},
+            ]},
+        ]}),
+        "a header holding a nav is not a nav itself, and a list of links keeps its links"
+    );
+
+    let bg = data_uri("image/png", &fixtures.join("assets/bg.png"));
+    assert_eq!(
+        body[1],
+        json!({"component": "stack",
+            "css": format!("background-image:url(\"{bg}\");background-size:cover"),
+            "children": [
+                {"component": "heading", "text": "Hello", "props": {
+                    "level": 1, "color": "{color.111113}", "typography": "{type.32-700}",
+                }},
+                {"component": "stack", "props": {"direction": "row", "wrap": "wrap"}, "children": [
+                    {"component": "button-1", "text": "Buy", "props": {"href": "/a"}},
+                    {"component": "button-1", "text": "Sell", "props": {"href": "/b"}},
+                ]},
+            ]}),
+        "a background image keeps its otherwise bare wrapper, inlined"
+    );
+    let photo = data_uri("image/png", &fixtures.join("assets/photo.png"));
+    assert_eq!(
+        body[2],
+        json!({"component": "media", "props": {"src": photo, "alt": "Photo"}}),
+        "a picture takes the source its browser chose"
+    );
+    assert_eq!(
+        body[3],
+        json!({"component": "stack", "props": {"padding": "{space.16}"}, "children": [
+            {"component": "nav", "children": [link("Terms", "/terms"), link("Privacy", "/privacy")]},
+        ]}),
+        "role=navigation is a nav"
+    );
+
+    let cell = Cell {
+        target: Target::Screen("home".to_owned()),
+        breakpoint: "desktop".to_owned(),
+        theme: "light".to_owned(),
+    };
+    let browser = Browser::launch(chrome()).await.unwrap();
+    let shot = browser.render(&loaded, &cell).await;
+    browser.close().await;
+    let png = shot.unwrap().png;
+    assert!(count(&png, [255, 0, 0]) > 10_000, "the background image renders offline");
+    assert!(count(&png, [0, 0, 255]) >= 40 * 20, "the picture renders offline");
 }

@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Assets</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:#ffffff;font-family:Inter,sans-serif;color:#111113;font-size:16px;line-height:24px}
+header{display:flex;justify-content:space-between;align-items:center;padding:16px}
+header svg{width:32px;height:32px}
+nav ul{display:flex;gap:24px;list-style:none}
+.hero{background-image:url(assets/bg.png);background-size:cover;height:300px}
+h1{font-size:32px;font-weight:700;line-height:40px}
+.cta{background:#0b7a5e;color:#ffffff;padding:8px 16px;border-radius:6px;text-decoration:none}
+picture img{width:200px;height:100px}
+footer{padding:16px}
+</style>
+</head>
+<body>
+<header>
+  <a href="/"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="#0b7a5e"/></svg></a>
+  <nav><ul><li><a href="/">Home</a></li><li><a href="/about">About</a></li></ul></nav>
+</header>
+<section class="hero">
+  <h1>Hello</h1>
+  <div><a class="cta" href="/a">Buy</a> <a class="cta" href="/b">Sell</a></div>
+</section>
+<picture><source srcset="assets/photo.png" type="image/png"><img src="assets/missing.png" alt="Photo"></picture>
+<footer><div role="navigation"><a href="/terms">Terms</a> <a href="/privacy">Privacy</a></div></footer>
+</body>
+</html>
