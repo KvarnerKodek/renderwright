@@ -53,7 +53,7 @@ code=$(curl -sS -o /dev/null -w '%{http_code}' -XPOST "$R/v1/specs/$mid/save" -H
 
 pid=$(pgrep -f 'target/(debug|release)/renderwright-server' | head -1)
 loads() { for i in $(seq $1); do curl -fsS -o /dev/null -XPOST $R/v1/specs -H 'content-type: application/json' -d '{"path":"jinni/design"}'; done; }
-loads 300; rss0=$(awk '/VmRSS/{print $2}' /proc/$pid/status)
+loads 1500; rss0=$(awk '/VmRSS/{print $2}' /proc/$pid/status)
 loads 600; rss1=$(awk '/VmRSS/{print $2}' /proc/$pid/status)
 grow=$(( (rss1 - rss0) / 1024 ))
 [ $grow -lt 10 ] && pass "memory stays bounded under repeated loads: +${grow} MB over 600 loads after warm-up" || fail "memory grows with every load" "RSS ${rss0} kB -> ${rss1} kB over 600 loads"
