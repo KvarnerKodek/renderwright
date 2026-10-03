@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Fixture home</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:#ffffff;font-family:Inter,sans-serif;color:#111113}
+header{display:flex;justify-content:space-between;align-items:center;padding:16px}
+header a{font-size:16px;line-height:24px}
+h1{font-size:32px;font-weight:700;line-height:40px}
+p{font-size:16px;line-height:24px}
+.cta{background:#0b7a5e;color:#ffffff;padding:8px 16px;border-radius:6px;font-size:16px;line-height:24px;text-decoration:none}
+.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;padding:16px}
+.card{background:#f4f4f5;padding:16px;border-radius:6px;display:flex;flex-direction:column;gap:8px}
+.card h2{font-size:20px;font-weight:600;line-height:28px}
+img{width:200px;height:100px}
+</style>
+</head>
+<body>
+<header><a href="/">Home</a><a href="/about">About</a></header>
+<main>
+  <div><h1>Hello</h1></div>
+  <p>Body copy with <strong>bold</strong> words.</p>
+  <a class="cta" href="/a">Buy</a>
+  <a class="cta" href="/b">Sell</a>
+  <img src="hero.png" alt="Hero">
+</main>
+<section class="cards">
+  <div class="card"><h2>One</h2><p>First</p></div>
+  <div class="card"><h2>Two</h2><p>Second</p></div>
+  <div class="card"><h2>Three</h2><p>Third</p></div>
+</section>
+<div style="display:none">Hidden</div>
+<script>document.title = document.title;</script>
+</body>
+</html>
