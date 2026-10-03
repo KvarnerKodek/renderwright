@@ -109,6 +109,21 @@ main {
   background: repeating-linear-gradient(135deg, #f2f2f2 0 16px, #ebebeb 16px 32px);
 }
 
+.frame.rendering {
+  background: repeating-linear-gradient(135deg, #e6f0ff 0 16px, #d8e8ff 16px 32px);
+}
+
+.frame.failed {
+  background: #fdecea;
+}
+
+.frame-failed {
+  padding: calc(8px * var(--inv));
+  font-size: calc(12px * var(--inv));
+  color: #a4302a;
+  white-space: pre-wrap;
+}
+
 .frame.selected {
   box-shadow: 0 0 0 calc(2px * var(--inv)) var(--select);
 }

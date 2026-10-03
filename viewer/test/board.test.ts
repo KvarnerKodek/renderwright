@@ -1,6 +1,18 @@
 import { describe, expect, it } from "vitest";
 import type { CellRef, Spec } from "../src/api";
-import { COMPONENT_SIZE, FRAME_TITLE, type Frame, type Placed, cellKey, frameAt, frames, layout, live, sections } from "../src/board";
+import {
+  COMPONENT_SIZE,
+  FRAME_TITLE,
+  type Frame,
+  type Placed,
+  cellKey,
+  frameAt,
+  frameMode,
+  frames,
+  layout,
+  live,
+  sections,
+} from "../src/board";
 
 const node = (component: string, children?: Spec["screens"][string]["body"]) => ({ component, children });
 
@@ -105,5 +117,15 @@ describe("layout", () => {
     expect(live(board, { x: 0, y: 0, scale: 0.02 }, viewport)).toEqual([]);
     const close = live(board, { x: -f.x, y: -f.y, scale: 1 }, viewport);
     expect(close[0].key).toBe(f.key);
+  });
+});
+
+describe("frameMode", () => {
+  it("a frame shows a failed or rendering state immediately, never sitting in indefinite skeleton hatching", () => {
+    expect(frameMode({ live: false, thumb: false, failed: false, near: false })).toBe("skeleton");
+    expect(frameMode({ live: false, thumb: false, failed: false, near: true })).toBe("rendering");
+    expect(frameMode({ live: false, thumb: false, failed: true, near: true })).toBe("failed");
+    expect(frameMode({ live: false, thumb: true, failed: false, near: true })).toBe("thumb");
+    expect(frameMode({ live: true, thumb: true, failed: true, near: true })).toBe("live");
   });
 });

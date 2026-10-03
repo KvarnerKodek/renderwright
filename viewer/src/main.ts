@@ -1,6 +1,6 @@
 import "./style.css";
 import * as api from "./api";
-import { type Board, type Frame, type Placed, cellKey, defaultSize, frames, layout, live, near } from "./board";
+import { type Board, type Frame, type Placed, cellKey, defaultSize, frameMode, frames, layout, live, near } from "./board";
 import { SHEET_PADDING, SWATCH, type Sheet, dimension, families, fontFamily, sheetSize, sheets } from "./tokens";
 import { STEP, actual, fit, panBy, wheelFactor, zoomAt, type Size, type View } from "./view";
 
@@ -21,7 +21,7 @@ const scaleOut = $<HTMLOutputElement>("scale");
 const status = $<HTMLOutputElement>("status");
 
 type Loaded = { dir: string; id: string; spec: api.Spec; cells: api.CellRef[] };
-type Shown = { el: HTMLElement; mode: "skeleton" | "thumb" | "live" | "" };
+type Shown = { el: HTMLElement; mode: "skeleton" | "rendering" | "thumb" | "live" | "failed" | "" };
 
 let loaded: Loaded | undefined;
 let theme = "";
@@ -31,6 +31,7 @@ let opens = 0;
 const sizes = new Map<string, Size>();
 const htmls = new Map<string, Promise<string>>();
 const thumbs = new Map<string, HTMLCanvasElement>();
+const failed = new Map<string, string>();
 const wanted = new Set<string>();
 const shown = new Map<string, Shown>();
 
@@ -63,7 +64,7 @@ async function measure(frame: Frame): Promise<Size> {
   });
   const inner = measurer.contentDocument!;
   await inner.fonts.ready;
-  if (frame.page) return { width: bp.width, height: Math.max(bp.height, inner.documentElement.scrollHeight) };
+  if (frame.page) return { width: bp.width, height: inner.documentElement.scrollHeight || bp.height };
   let right = 0;
   let bottom = 0;
   let left = Infinity;
@@ -187,7 +188,7 @@ function show(next: View) {
   }
 }
 
-/** Gives each frame its content: a live document when near and readable, else its thumbnail or a skeleton. */
+/** Gives each frame its content: a live document when near and readable, else its thumbnail, a failure, a rendering state, or a skeleton. */
 function draw() {
   if (!loaded) return;
   const size = viewportSize();
@@ -195,16 +196,24 @@ function draw() {
   const nearKeys = new Set(near(board, view, size).map((f) => f.key));
   for (const f of board.frames.filter((f) => f.cell)) {
     const s = shown.get(f.key)!;
-    const mode = liveKeys.has(f.key) ? "live" : thumbs.has(f.key) ? "thumb" : "skeleton";
-    if (mode === s.mode) continue;
-    s.mode = mode;
-    s.el.classList.toggle("skeleton", mode === "skeleton");
-    if (mode === "live") goLive(f, s.el);
-    else if (mode === "thumb") s.el.replaceChildren(thumbs.get(f.key)!);
-    else s.el.replaceChildren();
-    if (mode === "skeleton" && nearKeys.has(f.key)) want(f);
+    const mode = frameMode({
+      live: liveKeys.has(f.key),
+      thumb: thumbs.has(f.key),
+      failed: failed.has(f.key),
+      near: nearKeys.has(f.key),
+    });
+    if (mode !== s.mode) {
+      s.mode = mode;
+      s.el.classList.toggle("skeleton", mode === "skeleton");
+      s.el.classList.toggle("rendering", mode === "rendering");
+      s.el.classList.toggle("failed", mode === "failed");
+      if (mode === "live") goLive(f, s.el);
+      else if (mode === "thumb") s.el.replaceChildren(thumbs.get(f.key)!);
+      else if (mode === "failed") s.el.replaceChildren(el("div", "frame-failed", failed.get(f.key)!));
+      else s.el.replaceChildren();
+    }
+    if (mode === "rendering") want(f);
   }
-  for (const key of nearKeys) if (!thumbs.has(key)) want(board.frames.find((f) => f.key === key)!);
 }
 
 function goLive(f: Placed, el: HTMLElement) {
@@ -215,15 +224,24 @@ function goLive(f: Placed, el: HTMLElement) {
   frame.style.width = `${bp.width}px`;
   frame.style.height = `${Math.max(f.height, f.page ? 0 : bp.height)}px`;
   const opened = opens;
-  html(f.cell!).then((doc) => {
-    if (opened === opens && shown.get(f.key)?.mode === "live") frame.srcdoc = doc;
-  }, report);
+  html(f.cell!).then(
+    (doc) => {
+      if (opened === opens && shown.get(f.key)?.mode === "live") frame.srcdoc = doc;
+    },
+    (error) => {
+      if (opened !== opens) return;
+      failed.set(f.key, String(error instanceof api.ApiError ? error.errors.join("\n") : error));
+      const s = shown.get(f.key);
+      if (s) s.mode = "";
+      draw();
+    },
+  );
   el.replaceChildren(frame);
 }
 
 let working = 0;
 function want(f: Placed) {
-  if (!f.cell || thumbs.has(f.key) || wanted.has(f.key)) return;
+  if (!f.cell || thumbs.has(f.key) || failed.has(f.key) || wanted.has(f.key)) return;
   wanted.add(f.key);
   pump();
 }
@@ -241,16 +259,25 @@ function pump() {
     working++;
     const opened = opens;
     thumbnail(f)
-      .then((canvas) => {
-        if (opened !== opens) return;
-        thumbs.set(f.key, canvas);
-        const s = shown.get(f.key);
-        if (s && s.mode === "skeleton") {
-          s.mode = "thumb";
-          s.el.classList.remove("skeleton");
-          s.el.replaceChildren(canvas);
-        }
-      }, report)
+      .then(
+        (canvas) => {
+          if (opened !== opens) return;
+          thumbs.set(f.key, canvas);
+          const s = shown.get(f.key);
+          if (s && (s.mode === "skeleton" || s.mode === "rendering")) {
+            s.mode = "thumb";
+            s.el.classList.remove("skeleton", "rendering");
+            s.el.replaceChildren(canvas);
+          }
+        },
+        (error) => {
+          if (opened !== opens) return;
+          failed.set(f.key, error instanceof api.ApiError ? error.errors.join("\n") : String(error));
+          const s = shown.get(f.key);
+          if (s) s.mode = "";
+          draw();
+        },
+      )
       .finally(() => {
         working--;
         pump();
@@ -280,6 +307,7 @@ async function open(dir: string) {
   loaded = { dir, id, spec, cells };
   sizes.clear();
   thumbs.clear();
+  failed.clear();
   wanted.clear();
   const themes = Object.keys(spec.themes);
   themeSelect.replaceChildren(...themes.map((t) => new Option(t, t)));

@@ -180,3 +180,18 @@ export function live(board: Board, view: View, viewport: Size): Placed[] {
 export function frameAt(board: Board, x: number, y: number): Placed | undefined {
   return board.frames.find((f) => x >= f.x && x <= f.x + f.width && y >= f.y - FRAME_TITLE && y <= f.y + f.height);
 }
+
+export type FrameMode = "skeleton" | "rendering" | "thumb" | "live" | "failed";
+
+/**
+ * What a frame shows right now: live or a thumbnail once fetched, a failure as soon as one is
+ * known, otherwise rendering as soon as it is near enough to be worth fetching, so a frame never
+ * sits in indefinite, unexplained hatching.
+ */
+export function frameMode(flags: { live: boolean; thumb: boolean; failed: boolean; near: boolean }): FrameMode {
+  if (flags.live) return "live";
+  if (flags.thumb) return "thumb";
+  if (flags.failed) return "failed";
+  if (flags.near) return "rendering";
+  return "skeleton";
+}
