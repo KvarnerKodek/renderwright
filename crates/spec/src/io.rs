@@ -511,6 +511,13 @@ fn write(path: &Path, contents: String) -> Result<(), Error> {
     if let Some(parent) = path.parent() {
         fs::create_dir_all(parent).map_err(io)?;
     }
+    // A pre-existing symlink at this exact path is never followed: `fs::write` would
+    // otherwise silently overwrite whatever file it points to, spec or not.
+    if let Ok(meta) = fs::symlink_metadata(path)
+        && meta.is_symlink()
+    {
+        fs::remove_file(path).map_err(io)?;
+    }
     fs::write(path, contents).map_err(io)
 }
 

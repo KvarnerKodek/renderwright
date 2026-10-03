@@ -349,6 +349,31 @@ fn spec_json(spec: &Spec) -> Value {
     value
 }
 
+/// No JSON Pointer in a patch may nest this deep: a value this far down costs nothing to
+/// reject by its path alone, before it is ever built, serialised or dropped — all of which
+/// walk a `Value` tree recursively and can overflow the stack on one built deeper than this.
+const MAX_PATCH_DEPTH: usize = 64;
+
+/// No spec may grow past this many bytes of JSON: without a cap, a client can PATCH a cached
+/// spec past any size the 2 MB per-request body limit alone would suggest.
+const MAX_SPEC_BYTES: usize = 8 * 1024 * 1024;
+
+/// The deepest `path`/`from` pointer the patch names, in segments.
+fn patch_depth(patch: &json_patch::Patch) -> usize {
+    patch
+        .iter()
+        .map(|op| match op {
+            json_patch::PatchOperation::Add(o) => o.path.count(),
+            json_patch::PatchOperation::Remove(o) => o.path.count(),
+            json_patch::PatchOperation::Replace(o) => o.path.count(),
+            json_patch::PatchOperation::Move(o) => o.from.count().max(o.path.count()),
+            json_patch::PatchOperation::Copy(o) => o.from.count().max(o.path.count()),
+            json_patch::PatchOperation::Test(o) => o.path.count(),
+        })
+        .max()
+        .unwrap_or(0)
+}
+
 #[utoipa::path(patch, path = "/v1/specs/{id}", params(("id" = String, Path)), request_body(content = Vec<Value>, description = "An RFC 6902 JSON Patch over the spec's JSON form"), responses(
     (status = OK, body = Value, description = "The edited spec; it may still fail validation"),
     (status = NOT_FOUND, body = Errors),
@@ -359,6 +384,12 @@ async fn edit(
     UrlPath(id): UrlPath<String>,
     Json(patch): Json<json_patch::Patch>,
 ) -> Result<Json<Value>> {
+    if patch_depth(&patch) > MAX_PATCH_DEPTH {
+        return Err(fail(
+            StatusCode::UNPROCESSABLE_ENTITY,
+            format!("a patch path may nest at most {MAX_PATCH_DEPTH} levels deep"),
+        ));
+    }
     let tick = state.tick();
     let mut specs = state.specs.write().unwrap();
     let entry = specs
@@ -367,6 +398,12 @@ async fn edit(
     entry.used = tick;
     let mut value = serde_json::to_value(&*entry.spec).expect("a spec serialises");
     json_patch::patch(&mut value, &patch).map_err(|e| fail(StatusCode::UNPROCESSABLE_ENTITY, e))?;
+    if serde_json::to_vec(&value).map(|v| v.len()).unwrap_or(0) > MAX_SPEC_BYTES {
+        return Err(fail(
+            StatusCode::UNPROCESSABLE_ENTITY,
+            format!("a spec may not grow past {MAX_SPEC_BYTES} bytes of JSON"),
+        ));
+    }
     entry.spec = Arc::new(spec::from_value(value.clone())?);
     entry.validated = None;
     Ok(Json(value))
@@ -837,9 +874,10 @@ where
 /// `path` under `root`, refusing anything that is absolute, climbs out, or resolves outside it.
 fn inside(root: &Path, path: &str) -> Result<PathBuf> {
     let relative = Path::new(path);
+    let hidden = |c: &Component| matches!(c, Component::Normal(n) if n.to_string_lossy().starts_with('.'));
     if !relative
         .components()
-        .all(|c| matches!(c, Component::Normal(_) | Component::CurDir))
+        .all(|c| matches!(c, Component::Normal(_) | Component::CurDir) && !hidden(&c))
     {
         return Err(outside(path));
     }
