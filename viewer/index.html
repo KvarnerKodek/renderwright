@@ -19,11 +19,20 @@
       </span>
       <output id="status"></output>
     </header>
-    <main id="viewport">
-      <div id="stage"></div>
-      <div id="grab"></div>
-      <iframe id="measure" title="Measure" sandbox="allow-same-origin" tabindex="-1" aria-hidden="true"></iframe>
-    </main>
+    <div id="content">
+      <aside id="scope-panel">
+        <button id="scope-toggle" title="Scope" aria-expanded="true">Scope</button>
+        <div id="scope-body">
+          <input id="scope-filter" type="search" placeholder="Filter…" aria-label="Filter scope" />
+          <nav id="scope-tree"></nav>
+        </div>
+      </aside>
+      <main id="viewport">
+        <div id="stage"></div>
+        <div id="grab"></div>
+        <iframe id="measure" title="Measure" sandbox="allow-same-origin" tabindex="-1" aria-hidden="true"></iframe>
+      </main>
+    </div>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

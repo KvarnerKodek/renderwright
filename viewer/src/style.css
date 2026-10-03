@@ -62,11 +62,95 @@ button {
   color: #d92d20;
 }
 
+#content {
+  flex: 1;
+  display: flex;
+  min-height: 0;
+}
+
 main {
   position: relative;
   flex: 1;
   overflow: hidden;
   background: #e5e5e5;
+}
+
+#scope-panel {
+  display: flex;
+  flex-direction: column;
+  border-right: 1px solid var(--line);
+  background: #fafafa;
+}
+
+#scope-panel.collapsed #scope-body {
+  display: none;
+}
+
+#scope-toggle {
+  margin: 6px;
+  align-self: flex-start;
+}
+
+#scope-body {
+  display: flex;
+  flex-direction: column;
+  width: 260px;
+  min-height: 0;
+  padding: 0 8px 8px;
+  gap: 6px;
+}
+
+#scope-filter {
+  width: 100%;
+  box-sizing: border-box;
+}
+
+#scope-tree {
+  overflow: auto;
+  min-height: 0;
+}
+
+.scope-region > summary {
+  font-weight: 600;
+  cursor: pointer;
+  padding: 4px 0;
+}
+
+.scope-group {
+  margin-left: 8px;
+}
+
+.scope-group-title {
+  color: var(--muted);
+  padding: 2px 0;
+}
+
+.scope-entry {
+  display: block;
+  width: 100%;
+  text-align: left;
+  background: none;
+  border: 0;
+  padding: 2px 4px 2px 16px;
+  border-radius: 4px;
+  cursor: pointer;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.scope-entry:hover {
+  background: var(--line);
+}
+
+.scope-entry.selected {
+  color: var(--select);
+  font-weight: 600;
+}
+
+.scope-count {
+  color: var(--muted);
+  font-weight: 400;
 }
 
 #stage {
