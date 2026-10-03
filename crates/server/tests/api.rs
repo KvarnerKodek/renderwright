@@ -237,6 +237,13 @@ async fn every_route_answers_and_every_answering_route_is_documented() {
             None,
             StatusCode::OK,
         ),
+        (
+            Method::GET,
+            "/v1/specs/{id}/zip",
+            format!("/v1/specs/{id}/zip"),
+            None,
+            StatusCode::OK,
+        ),
     ];
     for (method, _, uri, body, want) in &routes {
         let reply = call(&app, method.clone(), uri, body.clone()).await;

@@ -1,5 +1,5 @@
 use std::collections::{HashMap, HashSet};
-use std::io::ErrorKind;
+use std::io::{Cursor, ErrorKind};
 use std::path::{Component, Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, RwLock};
@@ -40,6 +40,8 @@ pub const MAX_SPECS: u64 = 64;
 /// spec last changed (`None` once an edit invalidates it).
 struct CacheEntry {
     spec: Arc<Spec>,
+    /// The directory it was loaded from, under the root.
+    dir: PathBuf,
     used: u64,
     validated: Option<Arc<[Diagnostic]>>,
 }
@@ -139,6 +141,7 @@ fn router() -> OpenApiRouter<Arc<AppState>> {
         .routes(routes!(snapshot))
         .routes(routes!(save))
         .routes(routes!(diff))
+        .routes(routes!(zip))
 }
 
 #[derive(Debug)]
@@ -316,6 +319,7 @@ async fn load(state: Shared, Json(at): Json<Location>) -> Result<(StatusCode, Js
         id.clone(),
         CacheEntry {
             spec: Arc::new(spec),
+            dir,
             used: state.tick(),
             validated: None,
         },
@@ -678,6 +682,45 @@ async fn diff(state: Shared, Query(q): Query<DiffQuery>) -> Result<Json<DiffBody
     }))
 }
 
+#[utoipa::path(get, path = "/v1/specs/{id}/zip", params(("id" = String, Path)), responses(
+    (status = OK, description = "The spec's directory, zipped", content_type = "application/zip"),
+    (status = BAD_REQUEST, body = Errors, description = "A spec file links outside the root"),
+    (status = NOT_FOUND, body = Errors),
+))]
+async fn zip(state: Shared, UrlPath(id): UrlPath<String>) -> Result<Response> {
+    let (spec, dir) = find_dir(&state, &id)?;
+    let manifest = Manifest::from(&*spec);
+    confine(&state.root, &dir, &manifest)?;
+    let mut buffer = Cursor::new(Vec::new());
+    let mut writer = zip::ZipWriter::new(&mut buffer);
+    let options = zip::write::SimpleFileOptions::default()
+        .compression_method(zip::CompressionMethod::Deflated);
+    for file in spec::inputs(&manifest) {
+        let path = dir.join(&file);
+        resolves_inside(&state.root, &path)?;
+        let bytes = std::fs::read(&path).map_err(|source| {
+            spec::Error::Io {
+                path: path.clone(),
+                source,
+            }
+        })?;
+        let name = file.to_string_lossy().replace('\\', "/");
+        writer
+            .start_file(name, options)
+            .map_err(|e| fail(StatusCode::INTERNAL_SERVER_ERROR, e))?;
+        std::io::Write::write_all(&mut writer, &bytes)
+            .map_err(|e| fail(StatusCode::INTERNAL_SERVER_ERROR, e))?;
+    }
+    writer
+        .finish()
+        .map_err(|e| fail(StatusCode::INTERNAL_SERVER_ERROR, e))?;
+    Ok((
+        [(header::CONTENT_TYPE, "application/zip")],
+        buffer.into_inner(),
+    )
+        .into_response())
+}
+
 fn find(state: &AppState, id: &str) -> Result<Arc<Spec>> {
     let tick = state.tick();
     let mut specs = state.specs.write().unwrap();
@@ -686,6 +729,17 @@ fn find(state: &AppState, id: &str) -> Result<Arc<Spec>> {
         .ok_or_else(|| fail(StatusCode::NOT_FOUND, format!("no spec `{id}`")))?;
     entry.used = tick;
     Ok(entry.spec.clone())
+}
+
+/// `find`, plus the directory the spec was loaded from.
+fn find_dir(state: &AppState, id: &str) -> Result<(Arc<Spec>, PathBuf)> {
+    let tick = state.tick();
+    let mut specs = state.specs.write().unwrap();
+    let entry = specs
+        .get_mut(id)
+        .ok_or_else(|| fail(StatusCode::NOT_FOUND, format!("no spec `{id}`")))?;
+    entry.used = tick;
+    Ok((entry.spec.clone(), entry.dir.clone()))
 }
 
 impl AppState {
@@ -847,6 +901,7 @@ mod cache_tests {
             "1".to_string(),
             CacheEntry {
                 spec: Arc::new(spec.clone()),
+                dir: minimal(),
                 used: 0,
                 validated: None,
             },
