@@ -1,5 +1,17 @@
 import { describe, expect, it } from "vitest";
-import { MARGIN, MAX_SCALE, MIN_SCALE, actual, fit, panBy, toContent, wheelFactor, zoomAt, type View } from "../src/view";
+import {
+  MARGIN,
+  MAX_SCALE,
+  MIN_SCALE,
+  actual,
+  fit,
+  onionSkin,
+  panBy,
+  toContent,
+  wheelFactor,
+  zoomAt,
+  type View,
+} from "../src/view";
 
 const start: View = { x: 40, y: -120, scale: 0.5 };
 
@@ -64,5 +76,20 @@ describe("fit", () => {
 
   it("at actual size centres the page", () => {
     expect(actual({ width: 1280, height: 4000 }, viewport)).toEqual({ x: -40, y: MARGIN, scale: 1 });
+  });
+});
+
+describe("onion-skin compare", () => {
+  it("onion-skin compare overlays source and rendered frames aligned to the same frame size", () => {
+    const frame = { width: 390, height: 844 };
+    const skin = onionSkin(frame, 0.4);
+    expect(skin.source).toEqual({ width: 390, height: 844, opacity: 1 });
+    expect(skin.rendered).toEqual({ width: 390, height: 844, opacity: 0.4 });
+  });
+
+  it("clamps opacity to [0, 1]", () => {
+    const frame = { width: 100, height: 200 };
+    expect(onionSkin(frame, 1.5).rendered.opacity).toBe(1);
+    expect(onionSkin(frame, -0.2).rendered.opacity).toBe(0);
   });
 });

@@ -250,3 +250,27 @@ main {
   border: 2px solid var(--select);
   border-radius: min(var(--size), 20px);
 }
+
+.compare-panel {
+  position: relative;
+  overflow: hidden;
+}
+
+.compare-layer {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: block;
+}
+
+.compare-layer.source {
+  opacity: 1;
+}
+
+.compare-layer.rendered {
+  opacity: var(--compare-opacity, 0.5);
+}
+
+.compare-slider {
+  width: 100%;
+}
