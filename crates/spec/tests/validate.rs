@@ -452,6 +452,30 @@ fn an_id_a_body_brings_in_must_be_unique_within_the_screen() {
 }
 
 #[test]
+fn tokens_from_resolves_sibling_brand_directory() {
+    let root = tempfile::tempdir().unwrap();
+    let site = root.path().join("site");
+    let brand = root.path().join("brand");
+    save(&read(&minimal()).unwrap(), &site).unwrap();
+
+    fs::create_dir_all(brand.join("tokens")).unwrap();
+    for entry in fs::read_dir(site.join("tokens")).unwrap() {
+        let entry = entry.unwrap();
+        fs::rename(entry.path(), brand.join("tokens").join(entry.file_name())).unwrap();
+    }
+
+    let manifest_path = site.join("spec.yaml");
+    let manifest = fs::read_to_string(&manifest_path).unwrap();
+    let manifest = manifest.replacen("name: minimal\n", "name: minimal\ntokens_from: ../brand\n", 1);
+    fs::write(&manifest_path, manifest).unwrap();
+
+    let spec = read(&site).unwrap();
+    assert_eq!(validate(&spec), vec![]);
+    assert!(spec.themes.contains_key("dark"));
+    assert!(spec.themes.contains_key("light"));
+}
+
+#[test]
 fn a_component_that_holds_itself() {
     rejects(
         "components/card.yaml",
