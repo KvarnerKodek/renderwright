@@ -200,7 +200,6 @@ async fn main() {
                     .snapshot(loaded, &cell, None)
                     .await
                     .unwrap_or_else(|e| panic!("{e}"));
-                let export_page_ms = ms(export_started);
                 let levels = [Level::L0, Level::L1, Level::L2].map(|level| {
                     let started = Instant::now();
                     snapshot
