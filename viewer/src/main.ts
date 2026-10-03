@@ -1,6 +1,6 @@
 import "./style.css";
 import * as api from "./api";
-import { type Board, type Frame, type Placed, cellKey, defaultSize, frameMode, frames, layout, live, near } from "./board";
+import { type Board, type Frame, type Placed, cellKey, defaultSize, frameMode, frames, layout, live, near, screenFrame } from "./board";
 import { SHEET_PADDING, SWATCH, type Sheet, dimension, families, fontFamily, sheetSize, sheets } from "./tokens";
 import { STEP, actual, fit, panBy, wheelFactor, zoomAt, type Size, type View } from "./view";
 
@@ -19,6 +19,7 @@ const grab = $<HTMLElement>("grab");
 const measurer = $<HTMLIFrameElement>("measure");
 const scaleOut = $<HTMLOutputElement>("scale");
 const status = $<HTMLOutputElement>("status");
+const screensNav = $<HTMLElement>("screens");
 
 type Loaded = { dir: string; id: string; spec: api.Spec; cells: api.CellRef[] };
 type Shown = { el: HTMLElement; mode: "skeleton" | "rendering" | "thumb" | "live" | "failed" | "" };
@@ -298,7 +299,41 @@ async function thumbnail(f: Placed): Promise<HTMLCanvasElement> {
   return canvas;
 }
 
-async function open(dir: string) {
+/** Lists every screen of `spec` as a deep link to it alone, at the board's default breakpoint. */
+function buildNav(spec: api.Spec, dir: string) {
+  screensNav.replaceChildren();
+  const bp = Object.keys(spec.breakpoints)[0];
+  for (const name of Object.keys(spec.screens)) {
+    const a = document.createElement("a");
+    a.textContent = name;
+    a.href = `?${new URLSearchParams({ spec: dir, screen: name, bp })}`;
+    screensNav.append(a);
+  }
+}
+
+/** Shows one screen alone, fully drawn: a deep link from `screen=`/`bp=`, never the lazy board. */
+async function openScreen(mine: number, name: string, bp: string) {
+  const frame = screenFrame(loaded!.spec, name, bp, theme);
+  if (!frame) throw new Error(`no screen \`${name}\` at breakpoint \`${bp}\` in \`${loaded!.dir}\``);
+  say(`Measuring ${frame.title}`);
+  const size = await measure(frame);
+  if (mine !== opens) return;
+  sizes.set(frame.key, size);
+  board = layout([frame], () => size);
+  stage.replaceChildren();
+  shown.clear();
+  const placed = board.frames[0];
+  const el = document.createElement("div");
+  el.className = "frame";
+  el.dataset.key = placed.key;
+  Object.assign(el.style, { left: `${placed.x}px`, top: `${placed.y}px`, width: `${placed.width}px`, height: `${placed.height}px` });
+  stage.append(el);
+  shown.set(placed.key, { el, mode: "" });
+  show(fit(board.size, viewportSize()));
+  say("");
+}
+
+async function open(dir: string, screen?: string, bp?: string) {
   const mine = ++opens;
   say("Loading…");
   const { id } = await api.load(dir);
@@ -314,7 +349,9 @@ async function open(dir: string) {
   themeSelect.hidden = themes.length < 2;
   theme = themes.includes(theme) ? theme : themes[0];
   themeSelect.value = theme;
-  await arrange(mine);
+  buildNav(spec, dir);
+  if (screen) await openScreen(mine, screen, bp ?? Object.keys(spec.breakpoints)[0]);
+  else await arrange(mine);
 }
 
 /** Measures every rendered frame of the current theme, then lays the board out and fits it. */
@@ -386,8 +423,10 @@ window.addEventListener("resize", () => show(view));
 const DEFAULT_SPEC = "spacex";
 const params = new URLSearchParams(location.search);
 const dir = params.get("spec") ?? DEFAULT_SPEC;
+const urlScreen = params.get("screen") ?? undefined;
+const urlBp = params.get("bp") ?? undefined;
 path.value = dir;
-open(dir).catch((e) => {
+open(dir, urlScreen, urlBp).catch((e) => {
   if (params.has("spec")) return report(e);
   path.value = "";
   say("");

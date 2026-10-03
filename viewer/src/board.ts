@@ -78,6 +78,13 @@ export function frames(spec: Spec, cells: CellRef[], theme: string, sheets: stri
   return out;
 }
 
+/** The sole frame for `screen` at `breakpoint`, for a URL that deep-links to one screen alone. */
+export function screenFrame(spec: Spec, screen: string, breakpoint: string, theme: string): Frame | undefined {
+  if (!spec.screens[screen] || !spec.breakpoints[breakpoint]) return undefined;
+  const cell: CellRef = { screen, breakpoint, theme };
+  return { key: cellKey(cell), region: "Pages", group: screen, title: screen, cell, page: true };
+}
+
 /** The size a frame shows at before it is measured. */
 export function defaultSize(frame: Frame, spec: Spec): Size {
   const bp = frame.cell && spec.breakpoints[frame.cell.breakpoint];

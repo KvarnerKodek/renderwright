@@ -11,6 +11,7 @@ import {
   frames,
   layout,
   live,
+  screenFrame,
   sections,
 } from "../src/board";
 
@@ -117,6 +118,16 @@ describe("layout", () => {
     expect(live(board, { x: 0, y: 0, scale: 0.02 }, viewport)).toEqual([]);
     const close = live(board, { x: -f.x, y: -f.y, scale: 1 }, viewport);
     expect(close[0].key).toBe(f.key);
+  });
+});
+
+describe("screenFrame", () => {
+  it("gives the one frame a deep link names, and nothing for a screen or breakpoint the spec lacks", () => {
+    const f = screenFrame(spec, "home", "mobile", "dark");
+    expect(f?.cell).toEqual({ screen: "home", breakpoint: "mobile", theme: "dark" });
+    expect(f?.page).toBe(true);
+    expect(screenFrame(spec, "missing", "mobile", "dark")).toBeUndefined();
+    expect(screenFrame(spec, "home", "watch", "dark")).toBeUndefined();
   });
 });
 

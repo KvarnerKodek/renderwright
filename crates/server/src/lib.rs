@@ -130,7 +130,7 @@ fn router() -> OpenApiRouter<Arc<AppState>> {
         .routes(routes!(health))
         .routes(routes!(font))
         .routes(routes!(openapi_json))
-        .routes(routes!(load))
+        .routes(routes!(specs_index, load))
         .routes(routes!(get_spec, edit))
         .routes(routes!(validate))
         .routes(routes!(matrix))
@@ -227,6 +227,60 @@ async fn font(UrlPath(name): UrlPath<String>) -> Result<Response> {
 pub struct Loaded {
     pub id: String,
     pub name: String,
+}
+
+/// One spec directory found under the root, not yet loaded.
+#[derive(Serialize, Deserialize, ToSchema)]
+pub struct SpecSummary {
+    /// Relative to the root; what `load` and the viewer's `spec=` param expect.
+    pub path: String,
+    pub name: String,
+}
+
+#[derive(Serialize, Deserialize, ToSchema)]
+pub struct SpecsIndex {
+    pub specs: Vec<SpecSummary>,
+}
+
+#[utoipa::path(get, path = "/v1/specs", responses(
+    (status = OK, body = SpecsIndex, description = "Every spec directory under the root"),
+))]
+async fn specs_index(state: Shared) -> Result<Json<SpecsIndex>> {
+    let mut specs = Vec::new();
+    walk_specs(&state.root, &state.root, &mut specs)
+        .map_err(|e| fail(StatusCode::INTERNAL_SERVER_ERROR, e))?;
+    specs.sort_by(|a, b| a.path.cmp(&b.path));
+    Ok(Json(SpecsIndex { specs }))
+}
+
+/// Collects every directory under `dir` that holds a `spec.yaml`, with its path relative to
+/// `root`; a spec's own `screens`/`components`/`tokens` directories never hold one, so this
+/// never descends into a spec it has already found.
+fn walk_specs(root: &Path, dir: &Path, out: &mut Vec<SpecSummary>) -> std::io::Result<()> {
+    let mut entries: Vec<PathBuf> = std::fs::read_dir(dir)?
+        .filter_map(|e| e.ok())
+        .map(|e| e.path())
+        .filter(|p| p.is_dir())
+        .collect();
+    entries.sort();
+    for path in entries {
+        if path.join(spec::MANIFEST).is_file() {
+            if let Ok(manifest) = spec::read_manifest(&path) {
+                let rel = path
+                    .strip_prefix(root)
+                    .unwrap_or(&path)
+                    .to_string_lossy()
+                    .replace(std::path::MAIN_SEPARATOR, "/");
+                out.push(SpecSummary {
+                    path: rel,
+                    name: manifest.name,
+                });
+            }
+            continue;
+        }
+        walk_specs(root, &path, out)?;
+    }
+    Ok(())
 }
 
 #[utoipa::path(post, path = "/v1/specs", request_body = Location, responses(

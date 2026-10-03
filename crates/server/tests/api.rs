@@ -161,6 +161,13 @@ async fn every_route_answers_and_every_answering_route_is_documented() {
             StatusCode::OK,
         ),
         (
+            Method::GET,
+            "/v1/specs",
+            "/v1/specs".into(),
+            None,
+            StatusCode::OK,
+        ),
+        (
             Method::POST,
             "/v1/specs",
             "/v1/specs".into(),
@@ -273,6 +280,22 @@ async fn every_route_answers_and_every_answering_route_is_documented() {
     ] {
         assert_eq!(get(&app, uri).await.status, StatusCode::NOT_FOUND, "{uri}");
     }
+}
+
+#[tokio::test]
+async fn specs_index_lists_every_spec() {
+    let (root, app) = server(None);
+    let spec = renderwright_spec::load(&spacex()).unwrap();
+    renderwright_spec::save(&spec, &root.path().join("nested/spacex")).unwrap();
+
+    let reply = get(&app, "/v1/specs").await;
+    assert_eq!(reply.status, StatusCode::OK);
+    let specs = reply.json()["specs"].as_array().unwrap().clone();
+    let paths: Vec<&str> = specs.iter().map(|s| s["path"].as_str().unwrap()).collect();
+    assert_eq!(paths, ["minimal", "nested/spacex"]);
+    let names: Vec<&str> = specs.iter().map(|s| s["name"].as_str().unwrap()).collect();
+    let minimal_name = renderwright_spec::load(&minimal()).unwrap().name;
+    assert_eq!(names, [minimal_name.as_str(), spec.name.as_str()]);
 }
 
 #[tokio::test]

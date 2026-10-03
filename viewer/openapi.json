@@ -113,6 +113,21 @@
       }
     },
     "/v1/specs": {
+      "get": {
+        "operationId": "specs_index",
+        "responses": {
+          "200": {
+            "description": "Every spec directory under the root",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SpecsIndex"
+                }
+              }
+            }
+          }
+        }
+      },
       "post": {
         "operationId": "load",
         "requestBody": {
@@ -1077,6 +1092,37 @@
           "text": {
             "type": "string",
             "description": "The compact outline of the requested scope, ending with its measured issues."
+          }
+        }
+      },
+      "SpecSummary": {
+        "type": "object",
+        "description": "One spec directory found under the root, not yet loaded.",
+        "required": [
+          "path",
+          "name"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "path": {
+            "type": "string",
+            "description": "Relative to the root; what `load` and the viewer's `spec=` param expect."
+          }
+        }
+      },
+      "SpecsIndex": {
+        "type": "object",
+        "required": [
+          "specs"
+        ],
+        "properties": {
+          "specs": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SpecSummary"
+            }
           }
         }
       },
