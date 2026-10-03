@@ -1,6 +1,7 @@
 import "./style.css";
 import * as api from "./api";
 import { type Board, type Frame, type Placed, cellKey, defaultSize, frames, layout, live, near } from "./board";
+import { canDownloadPng, pngFilename, zipFilename } from "./download";
 import { entries, initialSpec, label, withSpec } from "./menu";
 import { filterScope, findFrame, fitFrame, initialFrame, initialTheme, scopeOf, withParam } from "./scope";
 import { SHEET_PADDING, SWATCH, type Sheet, dimension, families, fontFamily, sheetSize, sheets } from "./tokens";
@@ -24,6 +25,8 @@ const scopePanel = $<HTMLElement>("scope-panel");
 const scopeToggle = $<HTMLButtonElement>("scope-toggle");
 const scopeFilter = $<HTMLInputElement>("scope-filter");
 const scopeTree = $<HTMLElement>("scope-tree");
+const downloadPng = $<HTMLButtonElement>("download-png");
+const downloadZip = $<HTMLButtonElement>("download-zip");
 
 type Loaded = { dir: string; id: string; spec: api.Spec; cells: api.CellRef[] };
 type Shown = { el: HTMLElement; mode: "skeleton" | "thumb" | "live" | "" };
@@ -173,6 +176,7 @@ function selectFrame(id: string | undefined) {
   }
   history.replaceState(null, "", withParam(location.search, "frame", selected));
   show(frame ? fitFrame(frame, viewportSize()) : fit(board.size, viewportSize()));
+  downloadPng.disabled = !frame || !canDownloadPng(frame);
 }
 
 const el = (tag: string, className: string, text?: string) => {
@@ -390,6 +394,34 @@ $("zoom-in").addEventListener("click", () => show(zoomAt(view, STEP, ...centre()
 $("zoom-out").addEventListener("click", () => show(zoomAt(view, 1 / STEP, ...centre())));
 $("fit").addEventListener("click", () => show(fit(board.size, viewportSize())));
 $("actual").addEventListener("click", () => show(actual(board.size, viewportSize())));
+
+function saveAs(blob: Blob, filename: string) {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = filename;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+downloadPng.addEventListener("click", async () => {
+  const frame = selected === undefined ? undefined : findFrame(board, selected);
+  if (!loaded || !frame?.cell) return;
+  try {
+    saveAs(await api.renderPng(loaded.id, frame.cell), pngFilename(frame));
+  } catch (e) {
+    report(e);
+  }
+});
+
+downloadZip.addEventListener("click", async () => {
+  if (!loaded) return;
+  try {
+    saveAs(await api.zip(loaded.id), zipFilename(loaded.spec));
+  } catch (e) {
+    report(e);
+  }
+});
 document.addEventListener("keydown", (e) => {
   if (e.target instanceof HTMLSelectElement || e.metaKey || e.ctrlKey) return;
   if (e.code === "Space") grab.classList.add("space");

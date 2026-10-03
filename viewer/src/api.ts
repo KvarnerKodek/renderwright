@@ -103,5 +103,9 @@ export async function renderPng(id: string, cell: CellRef): Promise<Blob> {
   return (await request("GET", `/v1/specs/${seg(id)}/render`, { query: { ...cell, format: "png" } })).blob();
 }
 
+export async function zip(id: string): Promise<Blob> {
+  return (await request("GET", `/v1/specs/${seg(id)}/zip`)).blob();
+}
+
 /** Where the API serves a vendored font the rendered HTML uses. */
 export const fontUrl = (name: string) => `/v1/fonts/${seg(name)}`;

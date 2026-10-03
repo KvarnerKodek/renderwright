@@ -50,6 +50,7 @@ describe("every api function requests what it names", () => {
     matrix: () => api.matrix("1"),
     renderHtml: () => api.renderHtml("1", cell),
     renderPng: () => api.renderPng("1", cell),
+    zip: () => api.zip("1"),
     ApiError: undefined,
     fontUrl: undefined,
   };
