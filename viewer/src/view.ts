@@ -40,3 +40,17 @@ export function fit(content: Size, viewport: Size): View {
 export function actual(content: Size, viewport: Size): View {
   return { x: (viewport.width - content.width) / 2, y: MARGIN, scale: 1 };
 }
+
+export type OnionLayer = { width: number; height: number; opacity: number };
+export type OnionSkin = { source: OnionLayer; rendered: OnionLayer };
+
+export const clampOpacity = (opacity: number) => Math.min(1, Math.max(0, opacity));
+
+/**
+ * The source screenshot and rendered frame, both sized to `frame` so they land pixel-aligned;
+ * the source stays opaque underneath while `opacity` fades the rendered layer over it.
+ */
+export function onionSkin(frame: Size, opacity: number): OnionSkin {
+  const layer = (o: number): OnionLayer => ({ width: frame.width, height: frame.height, opacity: o });
+  return { source: layer(1), rendered: layer(clampOpacity(opacity)) };
+}
