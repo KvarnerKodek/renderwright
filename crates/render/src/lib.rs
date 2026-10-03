@@ -7,6 +7,7 @@ mod html;
 mod icons;
 mod import;
 mod matrix;
+mod parity;
 
 pub use browser::{
     Browser, BrowserError, FONTS, FONTS_PATH, RENDER_BUDGET, Request, Shot, Snapshot, StepTimes,
@@ -18,3 +19,4 @@ pub use export::{Axis, Bounds, Export, Issue, Level, Scope, Tree, TreeNode, issu
 pub use html::{Error, html};
 pub use import::{Capture, CapturedNode, cluster, draft};
 pub use matrix::{Cell, Target, matrix};
+pub use parity::{score, score_for};
