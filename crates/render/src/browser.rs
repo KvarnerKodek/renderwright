@@ -32,14 +32,14 @@ pub const FONTS_PATH: &str = "/v1/fonts/";
 /// The vendored fonts, served under FONTS_PATH for the public HTML export.
 pub const FONTS: &[(&str, &[u8])] = &[
     ("Inter.woff2", include_bytes!("../fonts/Inter.woff2")),
-    ("Geist.woff2", include_bytes!("../fonts/Inter.woff2")),
+    ("Geist.woff2", include_bytes!("../fonts/Geist.woff2")),
     (
         "JetBrainsMono.woff2",
         include_bytes!("../fonts/JetBrainsMono.woff2"),
     ),
     (
         "GeistMono.woff2",
-        include_bytes!("../fonts/JetBrainsMono.woff2"),
+        include_bytes!("../fonts/GeistMono.woff2"),
     ),
 ];
 

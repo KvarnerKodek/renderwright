@@ -502,6 +502,16 @@ async fn loading_past_the_limit_forgets_the_spec_least_recently_used() {
 #[tokio::test]
 async fn the_html_render_carries_the_fonts_the_api_serves() {
     let (_root, app) = server(None);
+    assert_ne!(
+        renderwright_render::FONTS[0].1,
+        renderwright_render::FONTS[1].1,
+        "Geist is served with its own font data"
+    );
+    assert_ne!(
+        renderwright_render::FONTS[2].1,
+        renderwright_render::FONTS[3].1,
+        "Geist Mono is served with its own font data"
+    );
     let id = load(&app, "minimal").await;
     let html = get(&app, &format!("/v1/specs/{id}/render?{HOME}&format=html")).await;
     let html = String::from_utf8(html.body.to_vec()).unwrap();
