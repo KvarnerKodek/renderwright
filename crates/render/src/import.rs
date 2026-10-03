@@ -16,13 +16,38 @@ pub(crate) const SCRIPT: &str = r#"(async () => {
   const STYLE = ['display', 'flex-direction', 'flex-wrap', 'align-items', 'justify-content',
     'row-gap', 'column-gap', 'grid-template-columns', 'padding-top', 'padding-right',
     'padding-bottom', 'padding-left', 'margin-top', 'margin-right', 'margin-bottom',
-    'margin-left', 'border-top-left-radius', 'background-color', 'color', 'font-family',
+    'margin-left', 'border-top-left-radius', 'background-color', 'background-image',
+    'background-size', 'background-position', 'background-repeat', 'color', 'font-family',
     'font-size', 'font-weight', 'line-height', 'text-transform'];
-  const ATTRS = ['href', 'src', 'alt', 'type', 'name', 'placeholder'];
+  const ATTRS = ['href', 'src', 'alt', 'type', 'name', 'placeholder', 'role'];
   const tag = el => el.tagName.toLowerCase();
   const squash = s => s.replace(/\s+/g, ' ').trim();
   const inline = el => !REPLACED.has(tag(el)) && getComputedStyle(el).display === 'inline'
     && [...el.children].every(inline);
+  const links = el => {
+    const texts = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+    for (let t; (t = texts.nextNode());) {
+      const a = t.parentElement.closest('a');
+      if (squash(t.textContent) && !(a && el.contains(a))) return false;
+    }
+    return !!el.querySelector('a');
+  };
+  const svg = (el, cs) => {
+    const copy = el.cloneNode(true);
+    const r = el.getBoundingClientRect();
+    copy.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
+    copy.setAttribute('width', r.width);
+    copy.setAttribute('height', r.height);
+    copy.style.color = cs.color;
+    const xml = new XMLSerializer().serializeToString(copy);
+    return 'data:image/svg+xml;base64,' + btoa(unescape(encodeURIComponent(xml)));
+  };
+  const source = (el, cs) => {
+    const img = { img: el, picture: el.querySelector('img') }[tag(el)];
+    if (img) return img.currentSrc || img.src;
+    if (tag(el) === 'svg') return svg(el, cs);
+    if (tag(el) === 'video') return el.poster;
+  };
   const style = cs => Object.fromEntries(STYLE.map(k => [k, cs.getPropertyValue(k)]));
   const kids = el => [...el.childNodes].flatMap(k => {
     if (k.nodeType === Node.TEXT_NODE) {
@@ -39,9 +64,15 @@ pub(crate) const SCRIPT: &str = r#"(async () => {
   const node = (el, cs) => {
     const out = { tag: tag(el), attrs: {}, style: style(cs), children: [] };
     for (const a of ATTRS) if (el.hasAttribute(a)) out.attrs[a] = el.getAttribute(a);
-    if (REPLACED.has(out.tag)) return out;
+    if (REPLACED.has(out.tag)) {
+      const src = source(el, cs);
+      if (src) out.attrs.src = src;
+      const img = out.tag === 'picture' && el.querySelector('img');
+      if (img && img.hasAttribute('alt')) out.attrs.alt = img.alt;
+      return out;
+    }
     const text = squash(el.textContent);
-    if (text && [...el.children].every(inline)) out.text = text;
+    if (text && [...el.children].every(inline) && !links(el)) out.text = text;
     else out.children = kids(el);
     return out;
   };
@@ -98,12 +129,98 @@ impl CapturedNode {
             .filter(|v| *v > 0.0)
     }
 
-    fn links(&self) -> usize {
+    /// How many descendants match `f`.
+    fn count(&self, f: &impl Fn(&CapturedNode) -> bool) -> usize {
         self.children
             .iter()
-            .map(|c| usize::from(c.tag == "a") + c.links())
+            .map(|c| usize::from(f(c)) + c.count(f))
             .sum()
     }
+
+    fn navigates(&self) -> bool {
+        self.tag == "nav" || self.attrs.get("role").is_some_and(|r| r == "navigation")
+    }
+
+    /// Whether its elements flow inline, side by side, when it is neither flex nor grid; none
+    /// when it holds fewer than two.
+    fn flows_inline(&self) -> Option<bool> {
+        let elements: Vec<_> = self.children.iter().filter(|c| c.tag != "#text").collect();
+        (elements.len() >= 2).then(|| {
+            elements
+                .iter()
+                .all(|c| c.style("display").is_some_and(|d| d.starts_with("inline")))
+        })
+    }
+
+    /// Its background image as declarations for a node's `css`, defaults left out.
+    fn background(&self) -> Option<String> {
+        if self.tag == "#text" {
+            return None;
+        }
+        let image = self.style("background-image").filter(|i| *i != "none")?;
+        let mut css = format!("background-image:{image}");
+        for (key, default) in [
+            ("background-size", "auto"),
+            ("background-position", "0% 0%"),
+            ("background-repeat", "repeat"),
+        ] {
+            if let Some(value) = self.style(key).filter(|v| *v != default) {
+                css.push_str(&format!(";{key}:{value}"));
+            }
+        }
+        Some(css)
+    }
+
+    /// Every value naming images: a `src` URL, or (marked `true`) a computed CSS image list.
+    fn sources(&mut self) -> Vec<(bool, &mut String)> {
+        let mut out = Vec::new();
+        out.extend(self.attrs.get_mut("src").map(|s| (false, s)));
+        if self.tag != "#text" {
+            out.extend(self.style.get_mut("background-image").map(|s| (true, s)));
+        }
+        for child in &mut self.children {
+            out.extend(child.sources());
+        }
+        out
+    }
+}
+
+impl Capture {
+    /// Every image URL the capture references, other than data URIs.
+    pub(crate) fn assets(&mut self) -> Vec<String> {
+        let mut urls: Vec<String> = Vec::new();
+        for (css, source) in self.body.sources() {
+            for url in urls_in(source, css) {
+                if !url.is_empty() && !url.starts_with("data:") && !urls.contains(&url) {
+                    urls.push(url);
+                }
+            }
+        }
+        urls
+    }
+
+    /// Replaces each asset URL with its inlined form, such as a data URI.
+    pub(crate) fn inline(&mut self, inlined: &IndexMap<String, String>) {
+        for (css, source) in self.body.sources() {
+            for url in urls_in(source, css) {
+                if let Some(data) = inlined.get(&url) {
+                    *source = source.replace(&url, data);
+                }
+            }
+        }
+    }
+}
+
+/// The URLs a `src` value, or the `url("…")`s of a computed CSS value, name.
+fn urls_in(value: &str, css: bool) -> Vec<String> {
+    if !css {
+        return vec![value.to_owned()];
+    }
+    value
+        .split("url(\"")
+        .skip(1)
+        .filter_map(|rest| rest.split_once("\")").map(|(url, _)| url.to_owned()))
+        .collect()
 }
 
 /// A draft spec of one screen at one breakpoint, every node naming its primitive and every
@@ -249,7 +366,8 @@ impl Tokens {
             .iter()
             .filter_map(|c| self.node(c))
             .collect();
-        if primitive == "stack" && props.is_empty() && captured.text.is_none() {
+        let css = captured.background();
+        if primitive == "stack" && props.is_empty() && css.is_none() && captured.text.is_none() {
             match children.len() {
                 0 => return None,
                 1 => return children.pop(),
@@ -263,7 +381,7 @@ impl Tokens {
             state: None,
             text: captured.text.clone(),
             props,
-            css: None,
+            css,
             children,
         })
     }
@@ -312,7 +430,19 @@ impl Tokens {
                     node.style("justify-content").and_then(justify).map(word),
                 );
             }
-            if flex || display.ends_with("grid") {
+            let grid = display.ends_with("grid");
+            match (flex || grid, primitive, node.flows_inline()) {
+                (false, "nav", Some(false)) => {
+                    put("direction", Some(word("column")));
+                    put("align", Some(word("stretch")));
+                }
+                (false, "stack", Some(true)) => {
+                    put("direction", Some(word("row")));
+                    put("wrap", Some(word("wrap")));
+                }
+                _ => {}
+            }
+            if flex || grid {
                 put("align", node.style("align-items").and_then(align).map(word));
                 let gap = node.max_px(&["row-gap", "column-gap"]);
                 put("gap", gap.map(|v| self.space(v)));
@@ -472,8 +602,12 @@ fn primitive(node: &CapturedNode) -> &'static str {
         "button" => "button",
         "input" | "textarea" | "select" => "input",
         "img" | "svg" | "picture" | "video" | "canvas" | "iframe" => "media",
-        "nav" => "nav",
-        "header" if node.links() >= 2 => "nav",
+        _ if node.navigates() => "nav",
+        "header"
+            if node.count(&|c| c.tag == "a") >= 2 && node.count(&CapturedNode::navigates) == 0 =>
+        {
+            "nav"
+        }
         _ if display.ends_with("grid") => "grid",
         _ if node.text.is_some() => "text",
         _ => "stack",

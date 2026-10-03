@@ -10,11 +10,14 @@ use chromiumoxide::cdp::browser_protocol::emulation::{
 };
 use chromiumoxide::cdp::browser_protocol::fetch::{self, EventRequestPaused, FailRequestParams};
 use chromiumoxide::cdp::browser_protocol::network::{ErrorReason, SetCacheDisabledParams};
-use chromiumoxide::cdp::browser_protocol::page::{CaptureScreenshotParams, Viewport};
+use chromiumoxide::cdp::browser_protocol::page::{
+    CaptureScreenshotParams, GetResourceContentParams, GetResourceTreeParams, Viewport,
+};
 use chromiumoxide::error::CdpError;
 use chromiumoxide::listeners::EventStream;
 use chromiumoxide::{BrowserConfig, Page};
 use futures::StreamExt;
+use indexmap::IndexMap;
 use renderwright_spec::Spec;
 use tokio::task::JoinHandle;
 
@@ -538,16 +541,44 @@ pub async fn capture(
         )
         .await?;
         page.goto(url).await?;
-        Ok::<_, BrowserError>(
-            page.evaluate(import::SCRIPT)
-                .await?
-                .into_value()
-                .map_err(|e| CdpError::msg(e.to_string()))?,
-        )
+        let mut capture: Capture = page
+            .evaluate(import::SCRIPT)
+            .await?
+            .into_value()
+            .map_err(|e| CdpError::msg(e.to_string()))?;
+        let inlined = inline_assets(&page, capture.assets()).await?;
+        capture.inline(&inlined);
+        Ok::<_, BrowserError>(capture)
     }
     .await;
     process.close().await;
     walked
+}
+
+/// Data URIs of the `urls` the page loaded, read from its own cache so they render offline;
+/// a URL it did not load is left out.
+async fn inline_assets(
+    page: &Page,
+    urls: Vec<String>,
+) -> Result<IndexMap<String, String>, BrowserError> {
+    let tree = page.execute(GetResourceTreeParams::default()).await?;
+    let tree = &tree.result.frame_tree;
+    let mut inlined = IndexMap::new();
+    for url in urls {
+        let Some(resource) = tree.resources.iter().find(|r| r.url == url) else {
+            continue;
+        };
+        let params = GetResourceContentParams::new(tree.frame.id.clone(), url.clone());
+        let Ok(content) = page.execute(params).await else {
+            continue;
+        };
+        let data = match content.result.base64_encoded {
+            true => content.result.content.clone(),
+            false => STANDARD.encode(&content.result.content),
+        };
+        inlined.insert(url, format!("data:{};base64,{data}", resource.mime_type));
+    }
+    Ok(inlined)
 }
 
 /// Writes `document` into `page` directly (no network round trip) and returns its content

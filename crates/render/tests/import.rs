@@ -250,8 +250,9 @@ async fn imports_fixture_page_into_spec() {
             {"component": "text-1", "text": "Body copy with bold words."},
             {"component": "button-1", "text": "Buy", "props": {"href": "/a"}},
             {"component": "button-1", "text": "Sell", "props": {"href": "/b"}},
-            {"component": "media", "props": {"src": "hero.png", "alt": "Hero"}},
-        ]})
+            {"component": "media", "props": {"src": url.replace("import.html", "hero.png"), "alt": "Hero"}},
+        ]}),
+        "an image the page could not load keeps its resolved URL"
     );
     let card = |title: &str, line: &str| {
         json!({"component": "stack-1", "children": [
@@ -299,7 +300,10 @@ async fn imports_fixture_page_into_spec() {
 }
 
 fn data_uri(mime: &str, file: &Path) -> String {
-    format!("data:{mime};base64,{}", STANDARD.encode(std::fs::read(file).unwrap()))
+    format!(
+        "data:{mime};base64,{}",
+        STANDARD.encode(std::fs::read(file).unwrap())
+    )
 }
 
 /// How many pixels of a PNG are exactly `rgb`.
@@ -320,7 +324,11 @@ async fn classifies_nav_and_resolves_image_assets() {
     let fixtures = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures");
     let url = format!(
         "file://{}",
-        fixtures.join("import_assets.html").canonicalize().unwrap().display()
+        fixtures
+            .join("import_assets.html")
+            .canonicalize()
+            .unwrap()
+            .display()
     );
     let capture = capture(chrome(), &url, DESKTOP.width, DESKTOP.height)
         .await
@@ -331,7 +339,12 @@ async fn classifies_nav_and_resolves_image_assets() {
     save(&spec, dir.path()).unwrap();
     let loaded = load(dir.path()).unwrap_or_else(|e| panic!("{e}"));
     assert!(validate(&loaded).is_empty());
-    assert_same_props(&loaded, &loaded.screens["home"].body, &flat, &flat.screens["home"].body);
+    assert_same_props(
+        &loaded,
+        &loaded.screens["home"].body,
+        &flat,
+        &flat.screens["home"].body,
+    );
 
     let mut body = serde_json::to_value(&loaded.screens["home"].body).unwrap();
     let components: Vec<_> = loaded.components.keys().map(String::as_str).collect();
@@ -344,9 +357,7 @@ async fn classifies_nav_and_resolves_image_assets() {
         .decode(logo.strip_prefix("data:image/svg+xml;base64,").expect(logo))
         .unwrap();
     assert!(String::from_utf8(svg).unwrap().contains("<circle"));
-    let link = |text: &str, href: &str| {
-        json!({"component": "link-1", "text": text, "props": {"href": href}})
-    };
+    let link = |text: &str, href: &str| json!({"component": "link-1", "text": text, "props": {"href": href}});
     assert_eq!(
         body[0],
         json!({"component": "stack", "props": {
@@ -355,7 +366,7 @@ async fn classifies_nav_and_resolves_image_assets() {
             {"component": "link", "props": {"href": "/"}, "children": [
                 {"component": "media", "props": {"src": null}},
             ]},
-            {"component": "nav", "props": {"direction": "column", "align": "stretch"}, "children": [
+            {"component": "nav", "children": [
                 {"component": "stack", "props": {"direction": "row", "gap": "{space.24}"},
                  "children": [link("Home", "/"), link("About", "/about")]},
             ]},
@@ -367,16 +378,16 @@ async fn classifies_nav_and_resolves_image_assets() {
     assert_eq!(
         body[1],
         json!({"component": "stack",
-            "css": format!("background-image:url(\"{bg}\");background-size:cover"),
-            "children": [
-                {"component": "heading", "text": "Hello", "props": {
-                    "level": 1, "color": "{color.111113}", "typography": "{type.32-700}",
-                }},
-                {"component": "stack", "props": {"direction": "row", "wrap": "wrap"}, "children": [
-                    {"component": "button-1", "text": "Buy", "props": {"href": "/a"}},
-                    {"component": "button-1", "text": "Sell", "props": {"href": "/b"}},
-                ]},
-            ]}),
+        "css": format!("background-image:url(\"{bg}\");background-size:cover"),
+        "children": [
+            {"component": "heading", "text": "Hello", "props": {
+                "level": 1, "color": "{color.111113}", "typography": "{type.32-700}",
+            }},
+            {"component": "stack", "props": {"direction": "row", "wrap": "wrap"}, "children": [
+                {"component": "button-1", "text": "Buy", "props": {"href": "/a"}},
+                {"component": "button-1", "text": "Sell", "props": {"href": "/b"}},
+            ]},
+        ]}),
         "a background image keeps its otherwise bare wrapper, inlined"
     );
     let photo = data_uri("image/png", &fixtures.join("assets/photo.png"));
@@ -388,9 +399,10 @@ async fn classifies_nav_and_resolves_image_assets() {
     assert_eq!(
         body[3],
         json!({"component": "stack", "props": {"padding": "{space.16}"}, "children": [
-            {"component": "nav", "children": [link("Terms", "/terms"), link("Privacy", "/privacy")]},
+            {"component": "nav", "props": {"direction": "column", "align": "stretch"},
+             "children": [link("Terms", "/terms"), link("Privacy", "/privacy")]},
         ]}),
-        "role=navigation is a nav"
+        "role=navigation is a nav, its block children stacked"
     );
 
     let cell = Cell {
@@ -402,6 +414,12 @@ async fn classifies_nav_and_resolves_image_assets() {
     let shot = browser.render(&loaded, &cell).await;
     browser.close().await;
     let png = shot.unwrap().png;
-    assert!(count(&png, [255, 0, 0]) > 10_000, "the background image renders offline");
-    assert!(count(&png, [0, 0, 255]) >= 40 * 20, "the picture renders offline");
+    assert!(
+        count(&png, [255, 0, 0]) > 10_000,
+        "the background image renders offline"
+    );
+    assert!(
+        count(&png, [0, 0, 255]) >= 40 * 20,
+        "the picture renders offline"
+    );
 }
