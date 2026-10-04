@@ -113,6 +113,24 @@
       }
     },
     "/v1/specs": {
+      "get": {
+        "operationId": "specs",
+        "responses": {
+          "200": {
+            "description": "Every spec the server can open, by its directory under the root",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/SpecEntry"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
       "post": {
         "operationId": "load",
         "requestBody": {
@@ -137,6 +155,16 @@
           },
           "400": {
             "description": "The path is not under the root",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Errors"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Saving is disabled unless RENDERWRIGHT_ALLOW_SAVE is set",
             "content": {
               "application/json": {
                 "schema": {
@@ -182,7 +210,7 @@
         ],
         "responses": {
           "200": {
-            "description": "The spec's JSON form: name, breakpoints, themes (DTCG token groups), components and screens",
+            "description": "The spec's JSON form: name, breakpoints, themes (DTCG token groups, each already layered over `base`), components and screens",
             "content": {
               "application/json": {
                 "schema": {}
@@ -897,6 +925,48 @@
           }
         }
       }
+    },
+    "/v1/specs/{id}/zip": {
+      "get": {
+        "operationId": "zip",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The spec's directory, zipped",
+            "content": {
+              "application/zip": {}
+            }
+          },
+          "400": {
+            "description": "A spec file links outside the root",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Errors"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Errors"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -1077,6 +1147,22 @@
           "text": {
             "type": "string",
             "description": "The compact outline of the requested scope, ending with its measured issues."
+          }
+        }
+      },
+      "SpecEntry": {
+        "type": "object",
+        "description": "A directory under the root holding a spec the server can open.",
+        "required": [
+          "path",
+          "name"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "path": {
+            "type": "string"
           }
         }
       },

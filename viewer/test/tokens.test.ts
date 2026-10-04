@@ -64,4 +64,9 @@ describe("css values", () => {
     expect(fontFamily(["JetBrains Mono", "monospace"])).toBe('"JetBrains Mono", monospace');
     expect(families(theme)).toEqual(["JetBrains Mono"]);
   });
+
+  it("requests vendored first-choice faces and skips system fallback families", () => {
+    const fonts = { font: { $type: "fontFamily", sans: { $value: ["Geist", "system-ui", "-apple-system", "Segoe UI", "Roboto", "sans-serif"] }, mono: { $value: ["Geist Mono", "ui-monospace", "Menlo", "monospace"] } } };
+    expect(families(fonts)).toEqual(["Geist", "Geist Mono"]);
+  });
 });

@@ -1,4 +1,5 @@
 use std::path::{Path, PathBuf};
+use std::process::Stdio;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, LazyLock, Mutex};
 use std::time::{Duration, Instant};
@@ -31,9 +32,14 @@ pub const FONTS_PATH: &str = "/v1/fonts/";
 /// The vendored fonts, served under FONTS_PATH for the public HTML export.
 pub const FONTS: &[(&str, &[u8])] = &[
     ("Inter.woff2", include_bytes!("../fonts/Inter.woff2")),
+    ("Geist.woff2", include_bytes!("../fonts/Geist.woff2")),
     (
         "JetBrainsMono.woff2",
         include_bytes!("../fonts/JetBrainsMono.woff2"),
+    ),
+    (
+        "GeistMono.woff2",
+        include_bytes!("../fonts/GeistMono.woff2"),
     ),
 ];
 
@@ -46,6 +52,8 @@ html{font-family:\"Inter\",sans-serif;scrollbar-width:none}
 const PAGE_CSS: &str = "\
 @font-face{font-family:\"Inter\";font-style:normal;font-weight:100 900;font-display:block;src:url(/v1/fonts/Inter.woff2) format(\"woff2\")}
 @font-face{font-family:\"JetBrains Mono\";font-style:normal;font-weight:100 800;font-display:block;src:url(/v1/fonts/JetBrainsMono.woff2) format(\"woff2\")}
+@font-face{font-family:\"Geist\";font-style:normal;font-weight:100 900;font-display:block;src:url(/v1/fonts/Geist.woff2) format(\"woff2\")}
+@font-face{font-family:\"Geist Mono\";font-style:normal;font-weight:100 800;font-display:block;src:url(/v1/fonts/GeistMono.woff2) format(\"woff2\")}
 ";
 
 /// The page stylesheet the browser renders with, with the vendored fonts inlined as data URIs
@@ -54,9 +62,13 @@ static INLINE_PAGE_CSS: LazyLock<String> = LazyLock::new(|| {
     let data_uri = |bytes: &[u8]| STANDARD.encode(bytes);
     format!(
         "@font-face{{font-family:\"Inter\";font-style:normal;font-weight:100 900;font-display:block;src:url(data:font/woff2;base64,{}) format(\"woff2\")}}\n\
-         @font-face{{font-family:\"JetBrains Mono\";font-style:normal;font-weight:100 800;font-display:block;src:url(data:font/woff2;base64,{}) format(\"woff2\")}}\n",
+         @font-face{{font-family:\"JetBrains Mono\";font-style:normal;font-weight:100 800;font-display:block;src:url(data:font/woff2;base64,{}) format(\"woff2\")}}\n\
+         @font-face{{font-family:\"Geist\";font-style:normal;font-weight:100 900;font-display:block;src:url(data:font/woff2;base64,{}) format(\"woff2\")}}\n\
+         @font-face{{font-family:\"Geist Mono\";font-style:normal;font-weight:100 800;font-display:block;src:url(data:font/woff2;base64,{}) format(\"woff2\")}}\n",
         data_uri(FONTS[0].1),
+        data_uri(FONTS[2].1),
         data_uri(FONTS[1].1),
+        data_uri(FONTS[3].1),
     )
 });
 
@@ -178,6 +190,10 @@ struct Process {
     browser: chromiumoxide::Browser,
     events: JoinHandle<()>,
     profile: PathBuf,
+    /// The chrome process's own pid, found by its unique `--user-data-dir` once it is
+    /// running: chromiumoxide does not expose it, and we need it to sweep up the zygote and
+    /// renderer children a plain `kill_on_drop` on the main process alone leaves behind.
+    pid: Option<u32>,
     pages: AtomicUsize,
 }
 
@@ -201,10 +217,12 @@ impl Process {
             .await
             .map_err(|e| BrowserError::Launch(chrome.to_owned(), e.to_string()))?;
         let events = tokio::spawn(async move { while let Some(Ok(())) = handler.next().await {} });
+        let pid = pid_by_marker(&profile.to_string_lossy());
         Ok(Self {
             browser,
             events,
             profile,
+            pid,
             pages: AtomicUsize::new(0),
         })
     }
@@ -218,7 +236,82 @@ impl Process {
 impl Drop for Process {
     fn drop(&mut self) {
         self.events.abort();
+        if let Some(pid) = self.pid {
+            kill_tree(pid);
+        }
         let _ = std::fs::remove_dir_all(&self.profile);
+    }
+}
+
+/// The pid of the one running process whose `/proc/{pid}/cmdline` contains `marker`.
+fn pid_by_marker(marker: &str) -> Option<u32> {
+    for entry in std::fs::read_dir("/proc").ok()?.flatten() {
+        let Ok(pid) = entry.file_name().to_string_lossy().parse::<u32>() else {
+            continue;
+        };
+        let Ok(stat) = std::fs::read_to_string(entry.path().join("stat")) else {
+            continue;
+        };
+        let ppid = stat
+            .rsplit(')')
+            .next()
+            .and_then(|rest| rest.split_whitespace().nth(1))
+            .and_then(|s| s.parse::<u32>().ok());
+        if ppid != Some(std::process::id()) {
+            continue;
+        }
+        let Ok(cmdline) = std::fs::read(entry.path().join("cmdline")) else {
+            continue;
+        };
+        if String::from_utf8_lossy(&cmdline).contains(marker) {
+            return Some(pid);
+        }
+    }
+    None
+}
+
+/// `pid` and every process descended from it, by walking `/proc/{pid}/stat`'s ppid field —
+/// chrome's zygote forks its renderer and utility processes without putting them in their own
+/// process group, so they must be found and killed individually.
+fn descendants(pid: u32) -> Vec<u32> {
+    let mut all = vec![pid];
+    let mut i = 0;
+    while i < all.len() {
+        let parent = all[i];
+        i += 1;
+        let Ok(entries) = std::fs::read_dir("/proc") else {
+            break;
+        };
+        for entry in entries.flatten() {
+            let Ok(child) = entry.file_name().to_string_lossy().parse::<u32>() else {
+                continue;
+            };
+            if all.contains(&child) {
+                continue;
+            }
+            let Ok(stat) = std::fs::read_to_string(entry.path().join("stat")) else {
+                continue;
+            };
+            let ppid = stat
+                .rsplit(')')
+                .next()
+                .and_then(|rest| rest.split_whitespace().nth(1))
+                .and_then(|s| s.parse::<u32>().ok());
+            if ppid == Some(parent) {
+                all.push(child);
+            }
+        }
+    }
+    all
+}
+
+fn kill_tree(pid: u32) {
+    for p in descendants(pid) {
+        let _ = std::process::Command::new("kill")
+            .args(["-9", &p.to_string()])
+            .stdout(Stdio::null())
+            .stderr(Stdio::null())
+            .status();
     }
 }
 
@@ -305,7 +398,10 @@ impl Browser {
             };
             let crop = match crop {
                 Some(id) => {
-                    let bounds = tree.find(id).ok_or_else(|| BrowserError::NoNode(id.to_owned()))?.bounds;
+                    let bounds = tree
+                        .find(id)
+                        .ok_or_else(|| BrowserError::NoNode(id.to_owned()))?
+                        .bounds;
                     Some(export::crop(&png, bounds).map_err(CdpError::msg)?)
                 }
                 None => None,
@@ -650,7 +746,8 @@ mod tests {
         let spec = example("spacex");
         let cells = [home("desktop"), home("mobile")];
         let snapshots =
-            futures::future::join_all(cells.iter().map(|cell| browser.snapshot(&spec, cell, None))).await;
+            futures::future::join_all(cells.iter().map(|cell| browser.snapshot(&spec, cell, None)))
+                .await;
         let processes = browser.processes.lock().unwrap().len();
         browser.close().await;
         assert!(snapshots.iter().all(Result::is_ok));

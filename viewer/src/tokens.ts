@@ -105,11 +105,11 @@ export function fontFamily(value: unknown): string {
 
 /** The family names in the spec's font tokens that are not generic keywords. */
 export function families(root: TokenGroup): string[] {
-  const generic = new Set(["serif", "sans-serif", "monospace", "cursive", "fantasy", "system-ui"]);
+  const vendored = new Set(["Geist", "Geist Mono", "Inter", "JetBrains Mono"]);
   const names = tokens(root)
     .filter((t) => t.type === "fontFamily")
-    .flatMap((t) => (Array.isArray(t.value) ? t.value : [t.value]).map(String));
-  return [...new Set(names)].filter((n) => !generic.has(n));
+    .map((t) => (Array.isArray(t.value) ? String(t.value[0]) : String(t.value)));
+  return [...new Set(names)].filter((n) => vendored.has(n));
 }
 
 export const SWATCH = { width: 200, height: 176, columns: 4, gap: 24 };

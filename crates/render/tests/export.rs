@@ -1,7 +1,7 @@
 use std::path::{Path, PathBuf};
 
 use renderwright_render::{Browser, BrowserError, Cell, Level, Target, TreeNode, matrix};
-use renderwright_spec::load;
+use renderwright_spec::{Screen, load, validate};
 
 const LEVELS: [Level; 3] = [Level::L0, Level::L1, Level::L2];
 
@@ -202,4 +202,111 @@ async fn a_crop_is_the_render_under_the_node_box() {
         assert_eq!(at(inside.0, inside.1), accent, "{inside:?} is the button");
         assert_ne!(at(outside.0, outside.1), accent, "{outside:?} is not");
     }
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn tables_tabs_code_and_icons_export_their_text_and_marks() {
+    let mut spec = load(&manifest("../../examples/minimal")).unwrap();
+    let body = serde_json::from_value(serde_json::json!([
+        {"component": "table", "children": [
+            {"component": "row", "props": {"header": true}, "children": [{"component": "cell", "text": "Name"}]},
+            {"component": "row", "children": [{"component": "cell", "text": "jinni"}]},
+        ]},
+        {"component": "tabs", "children": [
+            {"component": "tab", "text": "Open", "props": {"active": true}},
+            {"component": "tab", "text": "Closed"},
+        ]},
+        {"component": "code", "text": "cargo  test"},
+        {"component": "icon", "props": {"icon": "check"}},
+        {"component": "icon", "props": {"icon": "trash", "label": "Delete"}},
+    ]))
+    .unwrap();
+    let title = "Kit".to_owned();
+    spec.screens.insert("kit".into(), Screen { title, body });
+    assert_eq!(validate(&spec), vec![]);
+    let cell = Cell {
+        target: Target::Screen("kit".to_owned()),
+        ..home("desktop", "light")
+    };
+    let browser = browser().await;
+    let tree = browser.export(&spec, &cell, None).await.unwrap().tree;
+    browser.close().await;
+    assert_eq!(
+        tree.text(Level::L1),
+        "screens/kit/desktop/light\ntable\n  row\n    cell header \"Name\"\n  row\n    cell \"jinni\"\n\
+         tabs flex=row\n  tab active \"Open\"\n  tab \"Closed\"\ncode \"cargo test\"\n\
+         icon icon=check\nicon icon=trash \"Delete\"\nstyles:\nicon: flex=row\n"
+    );
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn checked_controls_look_checked_and_a_modal_sits_over_its_scrim() {
+    let mut spec = load(&manifest("../../examples/minimal")).unwrap();
+    let body = serde_json::from_value(serde_json::json!([
+        {"component": "checkbox", "id": "on", "text": "Ship", "props": {"checked": true}},
+        {"component": "checkbox", "id": "off", "text": "Ship"},
+        {"component": "switch", "id": "lit", "text": "Dark", "props": {"checked": true}},
+        {"component": "switch", "id": "unlit", "text": "Dark"},
+        {"component": "switch", "text": "Dark", "props": {"disabled": true}},
+        {"component": "select", "text": "Open", "props": {"label": "State", "error": true}},
+        {"component": "textarea", "text": "Notes"},
+        {"component": "modal", "id": "dialog", "props": {"background": "{color.bg}", "padding": "{space.4}"},
+         "children": [{"component": "text", "text": "Sure?"}]},
+    ]))
+    .unwrap();
+    let title = "Form".to_owned();
+    spec.screens.insert("form".into(), Screen { title, body });
+    assert_eq!(validate(&spec), vec![]);
+    let cell = Cell {
+        target: Target::Screen("form".to_owned()),
+        ..home("desktop", "light")
+    };
+    let browser = browser().await;
+    let tree = browser.export(&spec, &cell, None).await.unwrap().tree;
+    let shot = browser.render(&spec, &cell).await.unwrap();
+    let mut crops = Vec::new();
+    for id in ["on", "off", "lit", "unlit"] {
+        crops.push(
+            browser
+                .export(&spec, &cell, Some(id))
+                .await
+                .unwrap()
+                .crop
+                .unwrap(),
+        );
+    }
+    browser.close().await;
+
+    assert_eq!(
+        tree.text(Level::L1),
+        "screens/form/desktop/light\ncheckbox#on checked \"Ship\"\ncheckbox#off \"Ship\"\n\
+         switch#lit checked \"Dark\"\nswitch#unlit \"Dark\"\nswitch disabled \"Dark\"\nselect error \"Open\"\n\
+         textarea \"Notes\"\nmodal#dialog flex=column background={color.bg} padding={space.4}\n\
+         \x20 text \"Sure?\"\nstyles:\ncheckbox: flex=row align=center\nswitch: flex=row align=center\n"
+    );
+    assert_ne!(
+        decode(&crops[0]),
+        decode(&crops[1]),
+        "checked and unchecked checkboxes differ"
+    );
+    assert_ne!(
+        decode(&crops[2]),
+        decode(&crops[3]),
+        "on and off switches differ"
+    );
+
+    let b = tree.find("dialog").unwrap().bounds;
+    let (width, _, page) = decode(&shot.png);
+    let at = |x: i64, y: i64| page[(y * i64::from(width) + x) as usize];
+    assert_eq!(
+        at(b.x + 2, b.y + 2),
+        [0xff, 0xff, 0xff, 0xff],
+        "the panel is not dimmed"
+    );
+    assert!(at(0, 0)[0] < 0xc0, "the page is under the scrim");
+    let sure = tree.find("dialog").unwrap().children[0].bounds;
+    let ink = (sure.x..sure.x + sure.width)
+        .flat_map(|x| (sure.y..sure.y + sure.height).map(move |y| (x, y)))
+        .any(|(x, y)| at(x, y)[0] < 0x40);
+    assert!(ink, "the modal's text is drawn over the scrim");
 }

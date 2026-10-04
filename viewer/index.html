@@ -8,10 +8,7 @@
   <body>
     <header>
       <strong>Renderwright</strong>
-      <form id="load">
-        <input id="path" name="path" placeholder="spec directory under the root" required />
-        <button>Load</button>
-      </form>
+      <select id="spec-menu" aria-label="Spec"></select>
       <select id="theme" aria-label="Theme"></select>
       <span class="zoom">
         <button id="zoom-out" title="Zoom out (-)">−</button>
@@ -20,13 +17,26 @@
         <button id="fit" title="Fit (0)">Fit</button>
         <button id="actual" title="Actual size (1)">1:1</button>
       </span>
+      <span class="download">
+        <button id="download-png" title="Download the selected frame as PNG" disabled>PNG</button>
+        <button id="download-zip" title="Download the open spec as a .zip">Zip</button>
+      </span>
       <output id="status"></output>
     </header>
-    <main id="viewport">
-      <div id="stage"></div>
-      <div id="grab"></div>
-      <iframe id="measure" title="Measure" sandbox="allow-same-origin" tabindex="-1" aria-hidden="true"></iframe>
-    </main>
+    <div id="content">
+      <aside id="scope-panel">
+        <button id="scope-toggle" title="Scope" aria-expanded="true">Scope</button>
+        <div id="scope-body">
+          <input id="scope-filter" type="search" placeholder="Filter…" aria-label="Filter scope" />
+          <nav id="scope-tree"></nav>
+        </div>
+      </aside>
+      <main id="viewport">
+        <div id="stage"></div>
+        <div id="grab"></div>
+        <iframe id="measure" title="Measure" sandbox="allow-same-origin" tabindex="-1" aria-hidden="true"></iframe>
+      </main>
+    </div>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

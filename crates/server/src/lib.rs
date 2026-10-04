@@ -1,5 +1,5 @@
 use std::collections::{HashMap, HashSet};
-use std::io::ErrorKind;
+use std::io::{Cursor, ErrorKind};
 use std::path::{Component, Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, RwLock};
@@ -31,6 +31,9 @@ pub struct Config {
     pub chrome: Option<PathBuf>,
     /// A built viewer served at `/`.
     pub viewer: Option<PathBuf>,
+    /// Whether POST /v1/specs/{id}/save may write to the root at all. Off by default: a
+    /// public server has no business letting any visitor create files under its root.
+    pub allow_save: bool,
 }
 
 /// Loaded specs kept at once; loading one more forgets the one least recently used.
@@ -38,8 +41,10 @@ pub const MAX_SPECS: u64 = 64;
 
 /// A loaded spec, the tick of its last use, and its validation if it has run since the
 /// spec last changed (`None` once an edit invalidates it).
-struct SpecEntry {
+struct CacheEntry {
     spec: Arc<Spec>,
+    /// The directory it was loaded from, under the root.
+    dir: PathBuf,
     used: u64,
     validated: Option<Arc<[Diagnostic]>>,
 }
@@ -48,8 +53,9 @@ struct AppState {
     api: OpenApi,
     root: PathBuf,
     chrome: Option<PathBuf>,
+    allow_save: bool,
     browser: Mutex<Option<Arc<Browser>>>,
-    specs: RwLock<HashMap<String, SpecEntry>>,
+    specs: RwLock<HashMap<String, CacheEntry>>,
     clock: AtomicU64,
     next: AtomicU64,
 }
@@ -64,6 +70,7 @@ pub fn app(config: Config) -> std::io::Result<axum::Router> {
         api,
         root,
         chrome: config.chrome,
+        allow_save: config.allow_save,
         browser: Mutex::default(),
         specs: RwLock::default(),
         clock: AtomicU64::new(0),
@@ -130,7 +137,7 @@ fn router() -> OpenApiRouter<Arc<AppState>> {
         .routes(routes!(health))
         .routes(routes!(font))
         .routes(routes!(openapi_json))
-        .routes(routes!(load))
+        .routes(routes!(specs, load))
         .routes(routes!(get_spec, edit))
         .routes(routes!(validate))
         .routes(routes!(matrix))
@@ -139,6 +146,7 @@ fn router() -> OpenApiRouter<Arc<AppState>> {
         .routes(routes!(snapshot))
         .routes(routes!(save))
         .routes(routes!(diff))
+        .routes(routes!(zip))
 }
 
 #[derive(Debug)]
@@ -229,15 +237,77 @@ pub struct Loaded {
     pub name: String,
 }
 
+/// A directory under the root holding a spec the server can open.
+#[derive(Serialize, Deserialize, ToSchema)]
+pub struct SpecEntry {
+    pub path: String,
+    pub name: String,
+}
+
+const SKIP_DIRS: [&str; 3] = ["node_modules", "target", "dist"];
+
+/// Every directory under `root` holding a `spec.yaml`, however deep, skipping dot- and build
+/// directories, sorted by path.
+fn list_specs(root: &Path) -> Vec<SpecEntry> {
+    let mut found = Vec::new();
+    scan(root, root, 8, &mut found);
+    found.sort_by(|a, b| a.path.cmp(&b.path));
+    found
+}
+
+fn scan(root: &Path, dir: &Path, depth: usize, found: &mut Vec<SpecEntry>) {
+    if depth == 0 {
+        return;
+    }
+    if dir.join(spec::MANIFEST).is_file()
+        && let Ok(manifest) = spec::read_manifest(dir)
+    {
+        let path = dir
+            .strip_prefix(root)
+            .unwrap_or(dir)
+            .to_string_lossy()
+            .replace('\\', "/");
+        found.push(SpecEntry {
+            path,
+            name: manifest.name,
+        });
+    }
+    let Ok(entries) = std::fs::read_dir(dir) else {
+        return;
+    };
+    for entry in entries.flatten() {
+        let Ok(file_type) = entry.file_type() else {
+            continue;
+        };
+        if !file_type.is_dir() {
+            continue;
+        }
+        let name = entry.file_name();
+        let name = name.to_string_lossy();
+        if name.starts_with('.') || SKIP_DIRS.contains(&name.as_ref()) {
+            continue;
+        }
+        scan(root, &entry.path(), depth - 1, found);
+    }
+}
+
+#[utoipa::path(get, path = "/v1/specs", responses(
+    (status = OK, body = Vec<SpecEntry>, description = "Every spec the server can open, by its directory under the root"),
+))]
+async fn specs(state: Shared) -> Json<Vec<SpecEntry>> {
+    Json(list_specs(&state.root))
+}
+
 #[utoipa::path(post, path = "/v1/specs", request_body = Location, responses(
     (status = CREATED, body = Loaded),
     (status = BAD_REQUEST, body = Errors, description = "The path is not under the root"),
+    (status = FORBIDDEN, body = Errors, description = "Saving is disabled unless RENDERWRIGHT_ALLOW_SAVE is set"),
     (status = NOT_FOUND, body = Errors),
     (status = UNPROCESSABLE_ENTITY, body = Errors, description = "The spec is invalid"),
 ))]
 async fn load(state: Shared, Json(at): Json<Location>) -> Result<(StatusCode, Json<Loaded>)> {
     let dir = inside(&state.root, &at.path)?;
-    resolves_inside(&state.root, &dir.join(spec::MANIFEST))?;
+    resolves_inside(&dir, &state.root, &dir.join(spec::MANIFEST))?;
     confine(&state.root, &dir, &spec::read_manifest(&dir)?)?;
     let spec = spec::load(&dir)?;
     let id = state.next.fetch_add(1, Ordering::Relaxed).to_string();
@@ -253,8 +323,9 @@ async fn load(state: Shared, Json(at): Json<Location>) -> Result<(StatusCode, Js
     }
     specs.insert(
         id.clone(),
-        SpecEntry {
+        CacheEntry {
             spec: Arc::new(spec),
+            dir,
             used: state.tick(),
             validated: None,
         },
@@ -264,12 +335,53 @@ async fn load(state: Shared, Json(at): Json<Location>) -> Result<(StatusCode, Js
 }
 
 #[utoipa::path(get, path = "/v1/specs/{id}", params(("id" = String, Path)), responses(
-    (status = OK, body = Value, description = "The spec's JSON form: name, breakpoints, themes (DTCG token groups), components and screens"),
+    (status = OK, body = Value, description = "The spec's JSON form: name, breakpoints, themes (DTCG token groups, each already layered over `base`), components and screens"),
     (status = NOT_FOUND, body = Errors),
 ))]
 async fn get_spec(state: Shared, UrlPath(id): UrlPath<String>) -> Result<Json<Value>> {
     let spec = find(&state, &id)?;
-    Ok(Json(serde_json::to_value(&*spec).expect("a spec serialises")))
+    Ok(Json(spec_json(&spec)))
+}
+
+/// A spec's JSON form, with every theme already layered over `base` the way render and
+/// validate see it, so a consumer (the viewer's scope sidebar) never has to merge it itself.
+fn spec_json(spec: &Spec) -> Value {
+    let mut value = serde_json::to_value(spec).expect("a spec serialises");
+    let themes = value["themes"]
+        .as_object_mut()
+        .expect("themes is an object");
+    for name in spec.themes.keys() {
+        let merged = spec
+            .theme(name)
+            .expect("every theme name in themes.keys() resolves");
+        themes[name] = serde_json::to_value(&*merged).expect("a token group serialises");
+    }
+    value
+}
+
+/// No JSON Pointer in a patch may nest this deep: a value this far down costs nothing to
+/// reject by its path alone, before it is ever built, serialised or dropped — all of which
+/// walk a `Value` tree recursively and can overflow the stack on one built deeper than this.
+const MAX_PATCH_DEPTH: usize = 64;
+
+/// No spec may grow past this many bytes of JSON: without a cap, a client can PATCH a cached
+/// spec past any size the 2 MB per-request body limit alone would suggest.
+const MAX_SPEC_BYTES: usize = 8 * 1024 * 1024;
+
+/// The deepest `path`/`from` pointer the patch names, in segments.
+fn patch_depth(patch: &json_patch::Patch) -> usize {
+    patch
+        .iter()
+        .map(|op| match op {
+            json_patch::PatchOperation::Add(o) => o.path.count(),
+            json_patch::PatchOperation::Remove(o) => o.path.count(),
+            json_patch::PatchOperation::Replace(o) => o.path.count(),
+            json_patch::PatchOperation::Move(o) => o.from.count().max(o.path.count()),
+            json_patch::PatchOperation::Copy(o) => o.from.count().max(o.path.count()),
+            json_patch::PatchOperation::Test(o) => o.path.count(),
+        })
+        .max()
+        .unwrap_or(0)
 }
 
 #[utoipa::path(patch, path = "/v1/specs/{id}", params(("id" = String, Path)), request_body(content = Vec<Value>, description = "An RFC 6902 JSON Patch over the spec's JSON form"), responses(
@@ -282,6 +394,12 @@ async fn edit(
     UrlPath(id): UrlPath<String>,
     Json(patch): Json<json_patch::Patch>,
 ) -> Result<Json<Value>> {
+    if patch_depth(&patch) > MAX_PATCH_DEPTH {
+        return Err(fail(
+            StatusCode::UNPROCESSABLE_ENTITY,
+            format!("a patch path may nest at most {MAX_PATCH_DEPTH} levels deep"),
+        ));
+    }
     let tick = state.tick();
     let mut specs = state.specs.write().unwrap();
     let entry = specs
@@ -290,6 +408,12 @@ async fn edit(
     entry.used = tick;
     let mut value = serde_json::to_value(&*entry.spec).expect("a spec serialises");
     json_patch::patch(&mut value, &patch).map_err(|e| fail(StatusCode::UNPROCESSABLE_ENTITY, e))?;
+    if serde_json::to_vec(&value).map(|v| v.len()).unwrap_or(0) > MAX_SPEC_BYTES {
+        return Err(fail(
+            StatusCode::UNPROCESSABLE_ENTITY,
+            format!("a spec may not grow past {MAX_SPEC_BYTES} bytes of JSON"),
+        ));
+    }
     entry.spec = Arc::new(spec::from_value(value.clone())?);
     entry.validated = None;
     Ok(Json(value))
@@ -556,8 +680,11 @@ async fn snapshot(
     let spec = valid(&state, &id)?;
     let cell = cell.cell()?;
     let (spec, cell, crop) = (&spec, &cell, query.crop.as_deref());
-    let snapshot =
-        with_browser(&state, |b| async move { b.snapshot(spec, cell, crop).await }).await?;
+    let snapshot = with_browser(
+        &state,
+        |b| async move { b.snapshot(spec, cell, crop).await },
+    )
+    .await?;
     let (text, issues) = outline(&snapshot.tree, query)?;
     Ok(Json(SnapshotBody {
         png: STANDARD.encode(snapshot.shot.png),
@@ -584,6 +711,12 @@ async fn save(
     UrlPath(id): UrlPath<String>,
     Json(at): Json<Location>,
 ) -> Result<Json<Saved>> {
+    if !state.allow_save {
+        return Err(fail(
+            StatusCode::FORBIDDEN,
+            "save is off: set RENDERWRIGHT_ALLOW_SAVE",
+        ));
+    }
     let spec = valid(&state, &id)?;
     let dir = inside(&state.root, &at.path)?;
     confine(&state.root, &dir, &Manifest::from(&*spec))?;
@@ -617,6 +750,43 @@ async fn diff(state: Shared, Query(q): Query<DiffQuery>) -> Result<Json<DiffBody
     }))
 }
 
+#[utoipa::path(get, path = "/v1/specs/{id}/zip", params(("id" = String, Path)), responses(
+    (status = OK, description = "The spec's directory, zipped", content_type = "application/zip"),
+    (status = BAD_REQUEST, body = Errors, description = "A spec file links outside the root"),
+    (status = NOT_FOUND, body = Errors),
+))]
+async fn zip(state: Shared, UrlPath(id): UrlPath<String>) -> Result<Response> {
+    let (spec, dir) = find_dir(&state, &id)?;
+    let manifest = Manifest::from(&*spec);
+    confine(&state.root, &dir, &manifest)?;
+    let mut buffer = Cursor::new(Vec::new());
+    let mut writer = zip::ZipWriter::new(&mut buffer);
+    let options = zip::write::SimpleFileOptions::default()
+        .compression_method(zip::CompressionMethod::Deflated);
+    for file in spec::inputs(&manifest) {
+        let path = dir.join(&file);
+        resolves_inside(&dir, &state.root, &path)?;
+        let bytes = std::fs::read(&path).map_err(|source| spec::Error::Io {
+            path: path.clone(),
+            source,
+        })?;
+        let name = file.to_string_lossy().replace('\\', "/");
+        writer
+            .start_file(name, options)
+            .map_err(|e| fail(StatusCode::INTERNAL_SERVER_ERROR, e))?;
+        std::io::Write::write_all(&mut writer, &bytes)
+            .map_err(|e| fail(StatusCode::INTERNAL_SERVER_ERROR, e))?;
+    }
+    writer
+        .finish()
+        .map_err(|e| fail(StatusCode::INTERNAL_SERVER_ERROR, e))?;
+    Ok((
+        [(header::CONTENT_TYPE, "application/zip")],
+        buffer.into_inner(),
+    )
+        .into_response())
+}
+
 fn find(state: &AppState, id: &str) -> Result<Arc<Spec>> {
     let tick = state.tick();
     let mut specs = state.specs.write().unwrap();
@@ -625,6 +795,17 @@ fn find(state: &AppState, id: &str) -> Result<Arc<Spec>> {
         .ok_or_else(|| fail(StatusCode::NOT_FOUND, format!("no spec `{id}`")))?;
     entry.used = tick;
     Ok(entry.spec.clone())
+}
+
+/// `find`, plus the directory the spec was loaded from.
+fn find_dir(state: &AppState, id: &str) -> Result<(Arc<Spec>, PathBuf)> {
+    let tick = state.tick();
+    let mut specs = state.specs.write().unwrap();
+    let entry = specs
+        .get_mut(id)
+        .ok_or_else(|| fail(StatusCode::NOT_FOUND, format!("no spec `{id}`")))?;
+    entry.used = tick;
+    Ok((entry.spec.clone(), entry.dir.clone()))
 }
 
 impl AppState {
@@ -710,46 +891,66 @@ where
 /// `path` under `root`, refusing anything that is absolute, climbs out, or resolves outside it.
 fn inside(root: &Path, path: &str) -> Result<PathBuf> {
     let relative = Path::new(path);
+    let hidden =
+        |c: &Component| matches!(c, Component::Normal(n) if n.to_string_lossy().starts_with('.'));
     if !relative
         .components()
-        .all(|c| matches!(c, Component::Normal(_) | Component::CurDir))
+        .all(|c| matches!(c, Component::Normal(_) | Component::CurDir) && !hidden(&c))
     {
         return Err(outside(path));
     }
     let dir = root.join(relative);
-    resolves_inside(root, &dir)?;
+    resolves_inside(root, root, &dir)?;
     Ok(dir)
 }
 
-/// Refuses a spec whose files in `dir` resolve outside `root` through a link.
+/// Refuses a spec whose files resolve outside its own `dir` through a link — a spec's files
+/// must stay confined to the directory it was opened from, not merely somewhere under `root`
+/// (which in the preview is the whole home directory). Errors still show paths relative to
+/// `root`, the boundary a person reading them knows.
 fn confine(root: &Path, dir: &Path, manifest: &Manifest) -> Result<()> {
-    let files = ["tokens", "components", "screens", spec::MANIFEST]
+    let files = ["tokens", "components", "screens"]
         .into_iter()
         .map(PathBuf::from)
-        .chain(manifest.themes.iter().map(|n| spec::theme_path(n)))
-        .chain(manifest.components.iter().map(|n| spec::component_path(n)))
-        .chain(manifest.screens.iter().map(|n| spec::screen_path(n)));
+        .chain(spec::inputs(manifest));
     for file in files {
-        resolves_inside(root, &dir.join(file))?;
+        resolves_inside(dir, root, &dir.join(file))?;
     }
     Ok(())
 }
 
-fn resolves_inside(root: &Path, path: &Path) -> Result<()> {
+/// Refuses `path` unless it resolves inside `check`, following any symlink on the way.
+/// `display_root` is only for the error message, so a check scoped to a spec's own `dir`
+/// still reports paths relative to the server's whole root.
+fn resolves_inside(check: &Path, display_root: &Path, path: &Path) -> Result<()> {
     let shown = || {
-        path.strip_prefix(root)
+        path.strip_prefix(display_root)
             .unwrap_or(path)
             .display()
             .to_string()
     };
+    let real_check = real_prefix(check);
     let existing = path
         .ancestors()
         .find(|p| p.symlink_metadata().is_ok())
         .expect("the root exists");
     match existing.canonicalize() {
-        Ok(real) if real.starts_with(root) => Ok(()),
+        Ok(real) if real.starts_with(&real_check) => Ok(()),
         _ => Err(outside(&shown())),
     }
+}
+
+/// `path`'s nearest existing ancestor, canonicalized — `path` itself when it is canonical
+/// already (an always-existing root), or when it and everything under it is still to be
+/// created, in which case nothing below it can yet be a symlink to resolve.
+fn real_prefix(path: &Path) -> PathBuf {
+    let existing = path
+        .ancestors()
+        .find(|p| p.symlink_metadata().is_ok())
+        .expect("the root exists");
+    existing
+        .canonicalize()
+        .unwrap_or_else(|_| existing.to_path_buf())
 }
 
 fn outside(path: &str) -> ApiError {
@@ -773,6 +974,7 @@ mod cache_tests {
             api,
             root: minimal(),
             chrome: None,
+            allow_save: false,
             browser: Mutex::default(),
             specs: RwLock::default(),
             clock: AtomicU64::new(0),
@@ -786,8 +988,9 @@ mod cache_tests {
         let spec = spec::load(&minimal()).unwrap();
         state.specs.write().unwrap().insert(
             "1".to_string(),
-            SpecEntry {
+            CacheEntry {
                 spec: Arc::new(spec.clone()),
+                dir: minimal(),
                 used: 0,
                 validated: None,
             },

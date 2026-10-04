@@ -1,6 +1,9 @@
 import "./style.css";
 import * as api from "./api";
 import { type Board, type Frame, type Placed, cellKey, defaultSize, frames, layout, live, near } from "./board";
+import { canDownloadPng, pngFilename, zipFilename } from "./download";
+import { entries, initialSpec, label, withSpec } from "./menu";
+import { filterScope, findFrame, fitFrame, initialFrame, initialTheme, scopeOf, withParam } from "./scope";
 import { SHEET_PADDING, SWATCH, type Sheet, dimension, families, fontFamily, sheetSize, sheets } from "./tokens";
 import { STEP, actual, fit, panBy, wheelFactor, zoomAt, type Size, type View } from "./view";
 
@@ -10,8 +13,7 @@ const THUMB_WORKERS = 2;
 const FAR_SCALE = 0.1;
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
-const form = $<HTMLFormElement>("load");
-const path = $<HTMLInputElement>("path");
+const specMenu = $<HTMLSelectElement>("spec-menu");
 const themeSelect = $<HTMLSelectElement>("theme");
 const viewport = $<HTMLElement>("viewport");
 const stage = $<HTMLElement>("stage");
@@ -19,6 +21,12 @@ const grab = $<HTMLElement>("grab");
 const measurer = $<HTMLIFrameElement>("measure");
 const scaleOut = $<HTMLOutputElement>("scale");
 const status = $<HTMLOutputElement>("status");
+const scopePanel = $<HTMLElement>("scope-panel");
+const scopeToggle = $<HTMLButtonElement>("scope-toggle");
+const scopeFilter = $<HTMLInputElement>("scope-filter");
+const scopeTree = $<HTMLElement>("scope-tree");
+const downloadPng = $<HTMLButtonElement>("download-png");
+const downloadZip = $<HTMLButtonElement>("download-zip");
 
 type Loaded = { dir: string; id: string; spec: api.Spec; cells: api.CellRef[] };
 type Shown = { el: HTMLElement; mode: "skeleton" | "thumb" | "live" | "" };
@@ -28,6 +36,7 @@ let theme = "";
 let board: Board = { frames: [], regions: [], size: { width: 0, height: 0 } };
 let view: View = { x: 0, y: 0, scale: 1 };
 let opens = 0;
+let selected: string | undefined;
 const sizes = new Map<string, Size>();
 const htmls = new Map<string, Promise<string>>();
 const thumbs = new Map<string, HTMLCanvasElement>();
@@ -102,6 +111,7 @@ function build() {
   for (const f of board.frames) {
     const label = document.createElement("div");
     label.className = "frame-title";
+    label.dataset.key = f.key;
     label.textContent = f.title;
     Object.assign(label.style, { left: `${f.x}px`, top: `${f.y}px`, maxWidth: `${f.width}px` });
     const el = document.createElement("div");
@@ -113,6 +123,60 @@ function build() {
     const sheet = themeSheets.find((s) => s.name === f.sheet);
     if (sheet) el.append(drawSheet(sheet));
   }
+  applySelection();
+}
+
+function applySelection() {
+  for (const node of stage.querySelectorAll<HTMLElement>(".frame.selected, .frame-title.selected")) {
+    node.classList.remove("selected");
+  }
+  const frame = selected === undefined ? undefined : findFrame(board, selected);
+  if (!frame) return;
+  for (const node of stage.querySelectorAll<HTMLElement>(`[data-key="${CSS.escape(frame.key)}"]`)) {
+    node.classList.add("selected");
+  }
+}
+
+function renderScope() {
+  const query = scopeFilter.value;
+  const regions = filterScope(scopeOf(board), query);
+  scopeTree.replaceChildren();
+  for (const region of regions) {
+    const details = el("details", "scope-region") as HTMLDetailsElement;
+    details.open = true;
+    const summary = document.createElement("summary");
+    summary.textContent = `${region.region} (${region.count})`;
+    details.append(summary);
+    for (const group of region.groups) {
+      const groupEl = el("div", "scope-group");
+      if (group.frames.length > 1 || group.group !== group.frames[0]?.title) {
+        groupEl.append(el("div", "scope-group-title", `${group.group} · ${group.frames.length}`));
+      }
+      for (const frame of group.frames) {
+        const button = el("button", "scope-entry", frame.title) as HTMLButtonElement;
+        button.type = "button";
+        button.dataset.key = frame.key;
+        button.classList.toggle("selected", frame.key === selected);
+        button.addEventListener("click", () => selectFrame(frame.key));
+        groupEl.append(button);
+      }
+      details.append(groupEl);
+    }
+    scopeTree.append(details);
+  }
+}
+
+/** Selects, highlights and fits the frame `id` names, and links it; without such a frame, fits the board and unlinks it. */
+function selectFrame(id: string | undefined) {
+  const frame = id === undefined ? undefined : findFrame(board, id);
+  selected = frame && id;
+  applySelection();
+  for (const button of scopeTree.querySelectorAll<HTMLButtonElement>(".scope-entry")) {
+    button.classList.toggle("selected", button.dataset.key === selected);
+  }
+  history.replaceState(null, "", withParam(location.search, "frame", selected));
+  show(frame ? fitFrame(frame, viewportSize()) : fit(board.size, viewportSize()));
+  downloadPng.disabled = !frame || !canDownloadPng(frame);
 }
 
 const el = (tag: string, className: string, text?: string) => {
@@ -284,8 +348,9 @@ async function open(dir: string) {
   const themes = Object.keys(spec.themes);
   themeSelect.replaceChildren(...themes.map((t) => new Option(t, t)));
   themeSelect.hidden = themes.length < 2;
-  theme = themes.includes(theme) ? theme : themes[0];
+  theme = initialTheme(new URLSearchParams(location.search), themes);
   themeSelect.value = theme;
+  history.replaceState(null, "", withParam(location.search, "theme", theme));
   await arrange(mine);
 }
 
@@ -302,17 +367,26 @@ async function arrange(mine: number) {
   }
   if (mine !== opens) return;
   build();
-  show(fit(board.size, viewportSize()));
+  renderScope();
+  selectFrame(selected);
   say("");
 }
 
-form.addEventListener("submit", (e) => {
-  e.preventDefault();
-  open(path.value).catch(report);
+specMenu.addEventListener("change", () => {
+  const dir = specMenu.value;
+  selected = undefined;
+  history.replaceState(null, "", withSpec(location.search, dir));
+  open(dir).catch(report);
 });
 themeSelect.addEventListener("change", () => {
   theme = themeSelect.value;
+  history.replaceState(null, "", withParam(location.search, "theme", theme));
   arrange(++opens).catch(report);
+});
+scopeFilter.addEventListener("input", renderScope);
+scopeToggle.addEventListener("click", () => {
+  const collapsed = scopePanel.classList.toggle("collapsed");
+  scopeToggle.setAttribute("aria-expanded", String(!collapsed));
 });
 
 const centre = () => [viewport.clientWidth / 2, viewport.clientHeight / 2] as const;
@@ -320,8 +394,36 @@ $("zoom-in").addEventListener("click", () => show(zoomAt(view, STEP, ...centre()
 $("zoom-out").addEventListener("click", () => show(zoomAt(view, 1 / STEP, ...centre())));
 $("fit").addEventListener("click", () => show(fit(board.size, viewportSize())));
 $("actual").addEventListener("click", () => show(actual(board.size, viewportSize())));
+
+function saveAs(blob: Blob, filename: string) {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = filename;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+downloadPng.addEventListener("click", async () => {
+  const frame = selected === undefined ? undefined : findFrame(board, selected);
+  if (!loaded || !frame?.cell) return;
+  try {
+    saveAs(await api.renderPng(loaded.id, frame.cell), pngFilename(frame));
+  } catch (e) {
+    report(e);
+  }
+});
+
+downloadZip.addEventListener("click", async () => {
+  if (!loaded) return;
+  try {
+    saveAs(await api.zip(loaded.id), zipFilename(loaded.spec));
+  } catch (e) {
+    report(e);
+  }
+});
 document.addEventListener("keydown", (e) => {
-  if (e.target instanceof HTMLInputElement || e.metaKey || e.ctrlKey) return;
+  if (e.target instanceof HTMLSelectElement || e.metaKey || e.ctrlKey) return;
   if (e.code === "Space") grab.classList.add("space");
   const keys: Record<string, () => View> = {
     "+": () => zoomAt(view, STEP, ...centre()),
@@ -355,13 +457,16 @@ grab.addEventListener("pointermove", (e) => {
 grab.addEventListener("pointerup", () => grab.classList.remove("dragging"));
 window.addEventListener("resize", () => show(view));
 
-const DEFAULT_SPEC = "spacex";
-const params = new URLSearchParams(location.search);
-const dir = params.get("spec") ?? DEFAULT_SPEC;
-path.value = dir;
-open(dir).catch((e) => {
-  if (params.has("spec")) return report(e);
-  path.value = "";
-  say("");
-});
+async function init() {
+  const list = await api.specs();
+  const dir = initialSpec(new URLSearchParams(location.search), list);
+  specMenu.replaceChildren(...entries(list, dir).map((s) => new Option(label(s.path, list), s.path)));
+  if (dir === undefined) return say("No specs under the root");
+  specMenu.value = dir;
+  history.replaceState(null, "", withSpec(location.search, dir));
+  selected = initialFrame(new URLSearchParams(location.search));
+  await open(dir);
+}
+
+init().catch(report);
 show(view);

@@ -1,15 +1,19 @@
 use indexmap::IndexMap;
+use std::borrow::Cow;
 use std::fmt;
 
 use serde::{Deserialize, Deserializer, Serialize, de};
 
-use crate::tokens::TokenGroup;
+use crate::tokens::{TokenGroup, layer};
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Spec {
     pub name: String,
     pub breakpoints: IndexMap<String, Breakpoint>,
+    /// Tokens every theme inherits; each theme's own file holds only what it overrides.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub base: Option<Base>,
     pub themes: IndexMap<String, TokenGroup>,
     /// The component whose props style the page surface of every render.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -19,6 +23,15 @@ pub struct Spec {
 }
 
 impl Spec {
+    /// A theme's tokens as validated and rendered: the base's, overlaid by the theme's own.
+    pub fn theme(&self, name: &str) -> Option<Cow<'_, TokenGroup>> {
+        let own = self.themes.get(name)?;
+        Some(match &self.base {
+            Some(base) => Cow::Owned(layer(&base.tokens, own, "", &mut vec![])),
+            None => Cow::Borrowed(own),
+        })
+    }
+
     /// A node's props as rendered: component props, then its variant's, its state's and its own.
     pub fn props(&self, node: &Node) -> Props {
         let mut props = Props::new();
@@ -43,8 +56,24 @@ impl Spec {
         props
     }
 
-    /// A node's children as rendered: its own, else its component's.
-    pub fn children<'a>(&'a self, node: &'a Node) -> &'a [Node] {
+    /// A node's children as rendered: its own, else its component's, with the child its
+    /// `select` names given the `active` variant.
+    pub fn children<'a>(&'a self, node: &'a Node) -> Cow<'a, [Node]> {
+        let listed = self.listed(node);
+        let Some(select) = node.select.as_ref().filter(|_| node.children.is_empty()) else {
+            return Cow::Borrowed(listed);
+        };
+        let mut children = listed.to_vec();
+        for child in &mut children {
+            if child.id.as_ref() == Some(select) {
+                child.variant = Some(ACTIVE.to_owned());
+            }
+        }
+        Cow::Owned(children)
+    }
+
+    /// A node's children as written: its own, else its component's, before any `select`.
+    pub(crate) fn listed<'a>(&'a self, node: &'a Node) -> &'a [Node] {
         match self.components.get(&node.component) {
             Some(component) if node.children.is_empty() => &component.children,
             _ => &node.children,
@@ -54,9 +83,18 @@ impl Spec {
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
+pub struct Base {
+    pub name: String,
+    pub tokens: TokenGroup,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct Manifest {
     pub name: String,
     pub breakpoints: IndexMap<String, Breakpoint>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub base: Option<String>,
     pub themes: Vec<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub page: Option<String>,
@@ -69,6 +107,7 @@ impl From<&Spec> for Manifest {
         Manifest {
             name: spec.name.clone(),
             breakpoints: spec.breakpoints.clone(),
+            base: spec.base.as_ref().map(|b| b.name.clone()),
             themes: spec.themes.keys().cloned().collect(),
             page: spec.page.clone(),
             components: spec.components.keys().cloned().collect(),
@@ -86,10 +125,21 @@ pub struct Breakpoint {
 
 pub const PRIMITIVES: &[&str] = &[
     "stack", "grid", "text", "heading", "button", "link", "input", "card", "media", "nav", "badge",
+    "table", "row", "cell", "tabs", "tab", "code", "icon", "select", "checkbox", "switch",
+    "textarea", "modal", "progress",
 ];
 
+/// The variant a node's `select` gives the child it names.
+pub const ACTIVE: &str = "active";
+
 /// Primitives that hold no children.
-pub const VOID_PRIMITIVES: &[&str] = &["input"];
+pub const VOID_PRIMITIVES: &[&str] = &[
+    "input", "code", "icon", "select", "checkbox", "switch", "textarea", "progress",
+];
+
+/// Primitives that hold only one primitive, which lives only inside them: `(parent, child)`.
+pub const NESTED_PRIMITIVES: &[(&str, &str)] =
+    &[("table", "row"), ("row", "cell"), ("tabs", "tab")];
 
 #[derive(Debug, Clone, PartialEq, Serialize)]
 #[serde(untagged)]
@@ -145,9 +195,23 @@ pub struct Component {
     pub states: IndexMap<String, Props>,
     #[serde(default, skip_serializing_if = "IndexMap::is_empty")]
     pub variant_states: IndexMap<String, IndexMap<String, Props>>,
+    /// Props that replace these within one breakpoint's width band.
+    #[serde(default, skip_serializing_if = "IndexMap::is_empty")]
+    pub at: IndexMap<String, Props>,
     /// What a node of this component holds when it lists no children of its own.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub children: Vec<Node>,
+    /// The Mantine component this one styles, for generated themes.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub mantine: Option<Mantine>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields, rename_all = "camelCase")]
+pub struct Mantine {
+    pub component: String,
+    #[serde(default, skip_serializing_if = "IndexMap::is_empty")]
+    pub default_props: IndexMap<String, serde_json::Value>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -169,8 +233,15 @@ pub struct Node {
     pub state: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub text: Option<String>,
+    /// The id of the component's child that takes the `active` variant, when the node lists
+    /// no children of its own.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub select: Option<String>,
     #[serde(default, skip_serializing_if = "IndexMap::is_empty")]
     pub props: Props,
+    /// Props that replace these within one breakpoint's width band.
+    #[serde(default, skip_serializing_if = "IndexMap::is_empty")]
+    pub at: IndexMap<String, Props>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub children: Vec<Node>,
 }

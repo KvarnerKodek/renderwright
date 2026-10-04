@@ -120,7 +120,7 @@ fn unknown_primitive() {
         "components/card.yaml",
         "primitive: stack",
         "primitive: carousel",
-        "components/card.yaml:primitive: expected a primitive (stack, grid, text, heading, button, link, input, card, media, nav, badge), found `carousel`",
+        "components/card.yaml:primitive: expected a primitive (stack, grid, text, heading, button, link, input, card, media, nav, badge, table, row, cell, tabs, tab, code, icon, select, checkbox, switch, textarea, modal, progress), found `carousel`",
     );
 }
 
@@ -180,7 +180,7 @@ fn unknown_field() {
         "screens/home.yaml",
         "variant: primary",
         "variant: primary\n    colour: red",
-        "screens/home.yaml:body[0].children[1].colour: expected one of `id`, `component`, `variant`, `state`, `text`, `props`, `children`, found field `colour`",
+        "screens/home.yaml:body[0].children[1].colour: expected one of `id`, `component`, `variant`, `state`, `text`, `select`, `props`, `at`, `children`, found field `colour`",
     );
 }
 
@@ -368,6 +368,26 @@ fn count_out_of_range() {
 }
 
 #[test]
+fn progress_value_out_of_range() {
+    rejects(
+        "screens/home.yaml",
+        CTA,
+        &format!("{CTA}  - component: progress\n    props:\n      value: 101\n"),
+        "screens/home.yaml:body[0].children[2].props.value: expected a whole number from 0 to 100, found literal `101`",
+    );
+}
+
+#[test]
+fn literal_border_left_colour() {
+    rejects(
+        "screens/home.yaml",
+        CTA,
+        &format!("{CTA}  - component: card\n    props:\n      borderLeft: '#fff'\n"),
+        "screens/home.yaml:body[0].children[2].props.borderLeft: expected a {token} reference to a color token, found literal `#fff`",
+    );
+}
+
+#[test]
 fn children_on_a_void_primitive() {
     rejects(
         "screens/home.yaml",
@@ -458,5 +478,181 @@ fn a_component_that_holds_itself() {
         "radius: '{radius.md}'\n",
         "radius: '{radius.md}'\nchildren:\n- component: card\n",
         "components/card.yaml:children: expected no component that holds itself, found card -> card",
+    );
+}
+
+#[test]
+fn breakpoint_override_names_an_unknown_breakpoint() {
+    rejects(
+        "screens/home.yaml",
+        "- id: hero\n",
+        "- id: hero\n  at:\n    watch:\n      columns: 1\n",
+        "screens/home.yaml:body[0].at.watch: expected a breakpoint of spec.yaml: `desktop`, `mobile`, found `watch`",
+    );
+}
+
+#[test]
+fn breakpoint_override_props_are_validated_like_props() {
+    rejects(
+        "components/card.yaml",
+        "radius: '{radius.md}'",
+        "radius: '{radius.md}'\nat:\n  mobile:\n    gap: 16",
+        "components/card.yaml:at.mobile.gap: expected a {token} reference to a dimension token, found literal `16`",
+    );
+}
+
+#[test]
+fn breakpoints_have_distinct_widths() {
+    rejects(
+        "spec.yaml",
+        "width: 390",
+        "width: 1280",
+        "spec.yaml:breakpoints.mobile.width: expected a width no other breakpoint has, found `1280`, also at breakpoints.desktop.width",
+    );
+}
+
+#[test]
+fn width_and_hidden_props() {
+    rejects(
+        "components/card.yaml",
+        "gap: '{space.4}'",
+        "gap: '{space.4}'\n  width: 50%",
+        "components/card.yaml:props.width: expected `auto`, `full` or a {token} reference to a dimension token, found literal `50%`",
+    );
+    rejects(
+        "components/card.yaml",
+        "gap: '{space.4}'",
+        "gap: '{space.4}'\n  hidden: yes",
+        "components/card.yaml:props.hidden: expected `true`, found literal `yes`",
+    );
+    rejects(
+        "components/card.yaml",
+        "gap: '{space.4}'",
+        "gap: '{space.4}'\n  hidden: false",
+        "components/card.yaml:props.hidden: expected `true`, found literal `false`",
+    );
+}
+
+const CTA: &str = "      href: /start\n";
+
+/// examples/minimal with `table` appended to the hero card.
+fn with_table(table: &str) -> String {
+    format!("{CTA}  - component: table\n    children:\n{table}")
+}
+
+#[test]
+fn tables_nest_rows_in_tables_and_cells_in_rows() {
+    rejects(
+        "screens/home.yaml",
+        CTA,
+        &format!("{CTA}  - component: row\n"),
+        "screens/home.yaml:body[0].children[2].component: expected a `row` only inside a `table`, found one inside a `stack`",
+    );
+    rejects(
+        "screens/home.yaml",
+        CTA,
+        &with_table("    - component: cell\n      props:\n        header: true\n"),
+        "screens/home.yaml:body[0].children[2].children[0].component: expected a `row` inside a `table`, found `cell`",
+    );
+    rejects(
+        "screens/home.yaml",
+        CTA,
+        &format!("{CTA}  - component: tabs\n    children:\n    - component: text\n"),
+        "screens/home.yaml:body[0].children[2].children[0].component: expected a `tab` inside a `tabs`, found `text`",
+    );
+}
+
+#[test]
+fn a_table_has_header_rows_first() {
+    let row = |header: bool| {
+        let props = if header {
+            "      props:\n        header: true\n"
+        } else {
+            ""
+        };
+        format!(
+            "    - component: row\n{props}      children:\n      - component: cell\n        text: A\n"
+        )
+    };
+    rejects(
+        "screens/home.yaml",
+        CTA,
+        &with_table(&row(false)),
+        "screens/home.yaml:body[0].children[2].children: expected a header row or header cell, found none",
+    );
+    rejects(
+        "screens/home.yaml",
+        CTA,
+        &with_table(&(row(false) + &row(true))),
+        "screens/home.yaml:body[0].children[2].children[1].props.header: expected header rows before every other row, found a header row after a body row",
+    );
+    rejects(
+        "screens/home.yaml",
+        CTA,
+        &with_table(&row(true).replace("true", "yes")),
+        "screens/home.yaml:body[0].children[2].children: expected a header row or header cell, found none\n\
+         screens/home.yaml:body[0].children[2].children[0].props.header: expected `true` or `false`, found literal `yes`",
+    );
+}
+
+#[test]
+fn an_icon_names_a_vendored_tabler_icon() {
+    rejects(
+        "screens/home.yaml",
+        CTA,
+        &format!("{CTA}  - component: icon\n    props:\n      icon: unicorn\n"),
+        "screens/home.yaml:body[0].children[2].props.icon: expected a vendored Tabler icon such as `arrow-right`, found literal `unicorn`",
+    );
+    rejects(
+        "screens/home.yaml",
+        CTA,
+        &format!("{CTA}  - component: icon\n"),
+        "screens/home.yaml:body[0].children[2].props.icon: expected an `icon` prop naming a Tabler icon, found none",
+    );
+    rejects(
+        "screens/home.yaml",
+        CTA,
+        &format!("{CTA}  - component: code\n    children:\n    - component: text\n"),
+        "screens/home.yaml:body[0].children[2].children: expected no children on primitive `code`, found 1 child",
+    );
+}
+
+#[test]
+fn form_controls_take_flags_and_no_children() {
+    rejects(
+        "screens/home.yaml",
+        CTA,
+        &format!("{CTA}  - component: text\n    props:\n      checked: true\n"),
+        "screens/home.yaml:body[0].children[2].props.checked: expected `checked` only on `checkbox` or `switch`, found one on `text`",
+    );
+    rejects(
+        "screens/home.yaml",
+        CTA,
+        &format!("{CTA}  - component: card\n    props:\n      disabled: true\n"),
+        "screens/home.yaml:body[0].children[2].props.disabled: expected `disabled` only on `button`, `input`, `select`, `textarea`, `checkbox` or `switch`, found one on `stack`",
+    );
+    rejects(
+        "screens/home.yaml",
+        CTA,
+        &format!("{CTA}  - component: switch\n    props:\n      disabled: yes\n"),
+        "screens/home.yaml:body[0].children[2].props.disabled: expected `true` or `false`, found literal `yes`",
+    );
+    rejects(
+        "screens/home.yaml",
+        CTA,
+        &format!("{CTA}  - component: button\n    props:\n      error: true\n"),
+        "screens/home.yaml:body[0].children[2].props.error: expected `error` only on `input`, `select`, `textarea`, `checkbox` or `switch`, found one on `button`",
+    );
+    rejects(
+        "screens/home.yaml",
+        CTA,
+        &format!("{CTA}  - component: modal\n    children:\n    - component: text\n"),
+        "screens/home.yaml:body[0].children[2].props.background: expected a `background` prop, so the modal is opaque over its scrim, found none",
+    );
+    rejects(
+        "screens/home.yaml",
+        CTA,
+        &format!("{CTA}  - component: select\n    children:\n    - component: text\n"),
+        "screens/home.yaml:body[0].children[2].children: expected no children on primitive `select`, found 1 child",
     );
 }

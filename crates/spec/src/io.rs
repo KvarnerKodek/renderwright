@@ -12,10 +12,11 @@ use serde::Serialize;
 use serde::de::DeserializeOwned;
 
 use serde_path_to_error::Segment;
+use sha2::{Digest, Sha256};
 
 use crate::diagnostic::{Diagnostic, expected, from_serde, join};
-use crate::model::{Manifest, Spec};
-use crate::tokens::{TokenGroup, group_from_value};
+use crate::model::{Base, Manifest, Spec};
+use crate::tokens::{TokenGroup, group_from_value, layer};
 use crate::validate::validate;
 
 pub const MANIFEST: &str = "spec.yaml";
@@ -67,14 +68,92 @@ pub fn load(dir: &Path) -> Result<Spec, Error> {
 /// Reads a spec checking only its structure, for specs that are not yet valid.
 pub fn read(dir: &Path) -> Result<Spec, Error> {
     let manifest = read_manifest(dir)?;
-    Ok(Spec {
+    let base = match manifest.base {
+        Some(name) => Some(Base {
+            tokens: read_tokens(dir, &theme_path(&name))?,
+            name,
+        }),
+        None => None,
+    };
+    let spec = Spec {
         name: manifest.name,
         breakpoints: manifest.breakpoints,
+        base,
         themes: read_all(&manifest.themes, |n| read_tokens(dir, &theme_path(n)))?,
         page: manifest.page,
         components: read_all(&manifest.components, |n| read_yaml(dir, &component_path(n)))?,
         screens: read_all(&manifest.screens, |n| read_yaml(dir, &screen_path(n)))?,
-    })
+    };
+    check_layers(&spec)?;
+    Ok(spec)
+}
+
+/// The spec's files relative to `dir`, sorted by path: `spec.yaml` and every file it names.
+pub fn inputs(manifest: &Manifest) -> Vec<PathBuf> {
+    let mut files: Vec<PathBuf> = std::iter::once(PathBuf::from(MANIFEST))
+        .chain(
+            manifest
+                .base
+                .iter()
+                .chain(&manifest.themes)
+                .map(|n| theme_path(n)),
+        )
+        .chain(manifest.components.iter().map(|n| component_path(n)))
+        .chain(manifest.screens.iter().map(|n| screen_path(n)))
+        .collect();
+    files.sort_by(|a, b| {
+        a.as_os_str()
+            .as_encoded_bytes()
+            .cmp(b.as_os_str().as_encoded_bytes())
+    });
+    files
+}
+
+/// The `sha256:` stamp of generated output: the SHA-256 of each of the spec's [`inputs`], fed
+/// as `<relpath>\n<byte length>\n<bytes>`, as lowercase hex.
+pub fn stamp(dir: &Path) -> Result<String, Error> {
+    let mut hasher = Sha256::new();
+    for file in inputs(&read_manifest(dir)?) {
+        let bytes = fs::read(dir.join(&file)).map_err(|source| Error::Io {
+            path: dir.join(&file),
+            source,
+        })?;
+        let relpath = file.to_str().expect("manifest names are ASCII");
+        hasher.update(format!("{relpath}\n{}\n", bytes.len()));
+        hasher.update(&bytes);
+    }
+    Ok(hasher
+        .finalize()
+        .iter()
+        .map(|b| format!("{b:02x}"))
+        .collect())
+}
+
+fn check_layers(spec: &Spec) -> Result<(), Error> {
+    let Some(base) = &spec.base else {
+        return Ok(());
+    };
+    let diagnostics: Vec<_> = spec
+        .themes
+        .iter()
+        .flat_map(|(name, own)| {
+            let mut conflicts = vec![];
+            layer(&base.tokens, own, "", &mut conflicts);
+            conflicts.into_iter().map(|path| Diagnostic {
+                file: theme_path(name),
+                path,
+                message: expected(
+                    format!("the same token-or-group shape as base `{}`", base.name),
+                    "a token where the base has a group, or a group where it has a token",
+                ),
+            })
+        })
+        .collect();
+    if diagnostics.is_empty() {
+        Ok(())
+    } else {
+        Err(Error::Invalid(diagnostics))
+    }
 }
 
 /// Reads only `spec.yaml`, which names every other file of the spec.
@@ -119,6 +198,7 @@ pub fn from_value(value: serde_json::Value) -> Result<Spec, Error> {
         invalid(&file, path, message)
     })?;
     check_manifest(&Manifest::from(&spec))?;
+    check_layers(&spec)?;
     Ok(spec)
 }
 
@@ -128,7 +208,8 @@ pub fn save(spec: &Spec, dir: &Path) -> Result<(), Error> {
     let manifest_path = dir.join(MANIFEST);
     write(&manifest_path, to_yaml(&manifest_path, &manifest)?)?;
     let mut written = HashSet::new();
-    for (name, tokens) in &spec.themes {
+    let base = spec.base.iter().map(|b| (&b.name, &b.tokens));
+    for (name, tokens) in base.chain(&spec.themes) {
         let path = dir.join(theme_path(name));
         write(&path, to_json(&path, tokens)?)?;
         written.insert(path);
@@ -189,11 +270,7 @@ fn check_manifest(manifest: &Manifest) -> Result<(), Error> {
     ] {
         let mut seen = HashSet::new();
         for (i, name) in names.iter().enumerate() {
-            let valid = name.starts_with(|c: char| c.is_ascii_lowercase() || c.is_ascii_digit())
-                && name
-                    .chars()
-                    .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '_' || c == '-');
-            if !valid || !seen.insert(name) {
+            if !valid_name(name) || !seen.insert(name) {
                 diagnostics.push(Diagnostic {
                     file: PathBuf::from(MANIFEST),
                     path: format!("{list}[{i}]"),
@@ -205,11 +282,30 @@ fn check_manifest(manifest: &Manifest) -> Result<(), Error> {
             }
         }
     }
+    if let Some(base) = &manifest.base
+        && (!valid_name(base) || manifest.themes.contains(base))
+    {
+        diagnostics.push(Diagnostic {
+            file: PathBuf::from(MANIFEST),
+            path: "base".into(),
+            message: expected(
+                "a name of [a-z0-9_-] starting with a letter or digit, not listed in themes",
+                format!("`{base}`"),
+            ),
+        });
+    }
     if diagnostics.is_empty() {
         Ok(())
     } else {
         Err(Error::Invalid(diagnostics))
     }
+}
+
+fn valid_name(name: &str) -> bool {
+    name.starts_with(|c: char| c.is_ascii_lowercase() || c.is_ascii_digit())
+        && name
+            .chars()
+            .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '_' || c == '-')
 }
 
 fn read_all<T>(
@@ -355,18 +451,16 @@ fn read_yaml<T: DeserializeOwned + Clone + Send + Sync + 'static>(
     file: &Path,
 ) -> Result<T, Error> {
     cached(&dir.join(file), |text| {
-        serde_path_to_error::deserialize(serde_yaml_ng::Deserializer::from_str(text)).map_err(
-            |e| {
-                let path = e.path().to_string();
-                let location = e.inner().location();
-                let path = match (path.as_str(), location) {
-                    (".", Some(l)) => format!("{}:{}", l.line(), l.column()),
-                    (".", None) => String::new(),
-                    _ => path,
-                };
-                invalid(file, path, from_serde(&e.inner().to_string()))
-            },
-        )
+        serde_path_to_error::deserialize(serde_yaml_ng::Deserializer::from_str(text)).map_err(|e| {
+            let path = e.path().to_string();
+            let location = e.inner().location();
+            let path = match (path.as_str(), location) {
+                (".", Some(l)) => format!("{}:{}", l.line(), l.column()),
+                (".", None) => String::new(),
+                _ => path,
+            };
+            invalid(file, path, from_serde(&e.inner().to_string()))
+        })
     })
 }
 
@@ -414,6 +508,13 @@ fn write(path: &Path, contents: String) -> Result<(), Error> {
     };
     if let Some(parent) = path.parent() {
         fs::create_dir_all(parent).map_err(io)?;
+    }
+    // A pre-existing symlink at this exact path is never followed: `fs::write` would
+    // otherwise silently overwrite whatever file it points to, spec or not.
+    if let Ok(meta) = fs::symlink_metadata(path)
+        && meta.is_symlink()
+    {
+        fs::remove_file(path).map_err(io)?;
     }
     fs::write(path, contents).map_err(io)
 }

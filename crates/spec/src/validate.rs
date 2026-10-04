@@ -1,3 +1,4 @@
+use std::borrow::Cow;
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 
@@ -5,8 +6,12 @@ use indexmap::IndexMap;
 use serde_json::Value;
 
 use crate::diagnostic::{Diagnostic, describe, expected, join};
+use crate::icons::ICONS;
 use crate::io::{MANIFEST, component_path, screen_path, theme_path};
-use crate::model::{Component, Node, PRIMITIVES, Props, Scalar, Screen, Spec, VOID_PRIMITIVES};
+use crate::model::{
+    ACTIVE, Component, NESTED_PRIMITIVES, Node, PRIMITIVES, Props, Scalar, Screen, Spec,
+    VOID_PRIMITIVES,
+};
 use crate::tokens::{
     Token, TokenGroup, TokenNode, TokenType, Unresolved, alias, resolve, token_ref,
 };
@@ -25,7 +30,12 @@ pub const DESIGN_PROPS: &[(&str, TokenType)] = &[
     ("opacity", TokenType::Number),
     ("track", TokenType::Dimension),
     ("scrim", TokenType::Color),
+    ("width", TokenType::Dimension),
+    ("borderLeft", TokenType::Color),
 ];
+
+/// Keywords `width` accepts besides a dimension token.
+const WIDTH_KEYWORDS: &[&str] = &["auto", "full"];
 
 /// Keyword properties and the words each accepts.
 pub const LAYOUT_PROPS: &[(&str, &[&str])] = &[
@@ -37,13 +47,34 @@ pub const LAYOUT_PROPS: &[(&str, &[&str])] = &[
     ),
     ("wrap", &["wrap", "nowrap"]),
     ("case", &["uppercase", "lowercase", "none"]),
+    ("decoration", &["none", "underline"]),
 ];
 
 /// Whole-number properties and their inclusive range.
-pub const COUNT_PROPS: &[(&str, i64, i64)] = &[("level", 1, 6), ("columns", 1, 12)];
+pub const COUNT_PROPS: &[(&str, i64, i64)] =
+    &[("level", 1, 6), ("columns", 1, 12), ("value", 0, 100)];
 
 /// Properties that carry content rather than design, so they may hold literals.
 pub const CONTENT_PROPS: &[&str] = &["src", "alt", "href", "type", "name", "placeholder", "label"];
+
+/// Properties that mark meaning rather than style: a header row or cell, the active tab, and a
+/// form control's checked, disabled or error state.
+const FLAG_PROPS: &[&str] = &["header", "active", "checked", "disabled", "error"];
+
+/// Form-control flags and the primitives that render each.
+const CONTROL_FLAGS: &[(&str, &[&str])] = &[
+    ("checked", &["checkbox", "switch"]),
+    (
+        "disabled",
+        &[
+            "button", "input", "select", "textarea", "checkbox", "switch",
+        ],
+    ),
+    (
+        "error",
+        &["input", "select", "textarea", "checkbox", "switch"],
+    ),
+];
 
 const FONT_WEIGHTS: &[&str] = &[
     "thin",
@@ -122,17 +153,40 @@ pub fn validate_calls() -> u64 {
 pub fn validate(spec: &Spec) -> Vec<Diagnostic> {
     #[cfg(feature = "test-util")]
     CALLS.with(|c| c.set(c.get() + 1));
+    let themes: Vec<_> = spec
+        .themes
+        .keys()
+        .map(|name| (name.as_str(), spec.theme(name).expect("a listed theme")))
+        .collect();
     let mut v = Validator {
         spec,
+        themes: &themes,
         out: Vec::new(),
     };
-    for (name, root) in &spec.themes {
+    for (name, root) in &themes {
         let theme = Theme {
             file: theme_path(name),
             name,
             root,
         };
         v.group(&theme, root, "");
+    }
+    let mut widths = HashMap::new();
+    for (name, breakpoint) in &spec.breakpoints {
+        let at = format!("breakpoints.{name}.width");
+        match widths.get(&breakpoint.width) {
+            Some(first) => {
+                let found = format!("`{}`, also at {first}", breakpoint.width);
+                v.push(
+                    Path::new(MANIFEST),
+                    at,
+                    expected("a width no other breakpoint has", found),
+                );
+            }
+            None => {
+                widths.insert(breakpoint.width, at);
+            }
+        }
     }
     if let Some(page) = spec
         .page
@@ -158,6 +212,7 @@ pub fn validate(spec: &Spec) -> Vec<Diagnostic> {
 
 struct Validator<'a> {
     spec: &'a Spec,
+    themes: &'a [(&'a str, Cow<'a, TokenGroup>)],
     out: Vec<Diagnostic>,
 }
 
@@ -390,6 +445,21 @@ impl Validator<'_> {
                 ),
             );
         }
+        if let Some(mantine) = &component.mantine {
+            let name = &mantine.component;
+            if !(name.starts_with(|c: char| c.is_ascii_uppercase())
+                && name.chars().all(|c| c.is_ascii_alphanumeric()))
+            {
+                self.push(
+                    file,
+                    "mantine.component".to_owned(),
+                    expected(
+                        "a Mantine component name such as `Button`",
+                        format!("`{name}`"),
+                    ),
+                );
+            }
+        }
         self.props(file, "props", &component.props);
         for (variant, props) in &component.variants {
             self.props(file, &format!("variants.{variant}"), props);
@@ -413,6 +483,7 @@ impl Validator<'_> {
                 self.props(file, &at, props);
             }
         }
+        self.at(file, "at", &component.at);
         if let Some(cycle) = holds_itself(self.spec, name) {
             let found = cycle.join(" -> ");
             self.push(
@@ -423,8 +494,33 @@ impl Validator<'_> {
             return;
         }
         let mut ids = HashMap::new();
+        let primitive = Some(component.primitive.as_str());
         for (i, child) in component.children.iter().enumerate() {
-            self.node(file, &format!("children[{i}]"), child, &mut ids);
+            self.node(file, &format!("children[{i}]"), child, primitive, &mut ids);
+        }
+        if !component.children.is_empty() {
+            self.rows(file, "", &component.primitive, &component.children);
+        }
+    }
+
+    fn at(&mut self, file: &Path, path: &str, at: &IndexMap<String, Props>) {
+        for (breakpoint, props) in at {
+            let path = join(path, breakpoint);
+            if !self.spec.breakpoints.contains_key(breakpoint) {
+                let names: Vec<_> = self
+                    .spec
+                    .breakpoints
+                    .keys()
+                    .map(|k| format!("`{k}`"))
+                    .collect();
+                let want = format!("a breakpoint of spec.yaml: {}", names.join(", "));
+                self.push(
+                    file,
+                    path.clone(),
+                    expected(want, format!("`{breakpoint}`")),
+                );
+            }
+            self.props(file, &path, props);
         }
     }
 
@@ -440,6 +536,32 @@ impl Validator<'_> {
                 if !matches!(value, Scalar::Str(s) if words.contains(&s.as_str())) {
                     let names: Vec<_> = words.iter().map(|w| format!("`{w}`")).collect();
                     let want = format!("one of {}", names.join(", "));
+                    self.push(file, at, expected(want, literal(value)));
+                }
+                continue;
+            }
+            if FLAG_PROPS.contains(&key.as_str()) {
+                if !matches!(value, Scalar::Bool(_)) {
+                    self.push(file, at, expected("`true` or `false`", literal(value)));
+                }
+                continue;
+            }
+            if key == "icon" {
+                if !matches!(value, Scalar::Str(s) if ICONS.iter().any(|(name, _)| name == s)) {
+                    let want = "a vendored Tabler icon such as `arrow-right`";
+                    self.push(file, at, expected(want, literal(value)));
+                }
+                continue;
+            }
+            if key == "hidden" {
+                if !matches!(value, Scalar::Bool(true)) {
+                    self.push(file, at, expected("`true`", literal(value)));
+                }
+                continue;
+            }
+            if key == "width" && reference.is_none() {
+                if !matches!(value, Scalar::Str(s) if WIDTH_KEYWORDS.contains(&s.as_str())) {
+                    let want = "`auto`, `full` or a {token} reference to a dimension token";
                     self.push(file, at, expected(want, literal(value)));
                 }
                 continue;
@@ -470,7 +592,7 @@ impl Validator<'_> {
     }
 
     fn reference(&mut self, file: &Path, path: String, target: &str, want: Option<TokenType>) {
-        if self.spec.themes.is_empty() {
+        if self.themes.is_empty() {
             return self.push(
                 file,
                 path,
@@ -480,7 +602,7 @@ impl Validator<'_> {
                 ),
             );
         }
-        for (name, root) in &self.spec.themes {
+        for (name, root) in self.themes {
             let problem = match (resolve(root, target), want) {
                 (Ok(found), Some(kind)) if found != kind => expected(
                     format!("a {kind} token"),
@@ -496,17 +618,68 @@ impl Validator<'_> {
     fn screen(&mut self, file: &Path, screen: &Screen) {
         let mut ids = HashMap::<String, String>::new();
         for (i, node) in screen.body.iter().enumerate() {
-            self.node(file, &format!("body[{i}]"), node, &mut ids);
+            self.node(file, &format!("body[{i}]"), node, None, &mut ids);
         }
     }
 
-    fn node(&mut self, file: &Path, path: &str, node: &Node, ids: &mut HashMap<String, String>) {
+    fn node(
+        &mut self,
+        file: &Path,
+        path: &str,
+        node: &Node,
+        parent: Option<&str>,
+        ids: &mut HashMap<String, String>,
+    ) {
         self.id(file, path, node, ids);
         let primitive = match self.spec.components.get(&node.component) {
             Some(component) => component.primitive.as_str(),
             None => node.component.as_str(),
         };
+        let holds = NESTED_PRIMITIVES.iter().find(|(p, _)| Some(*p) == parent);
+        let home = NESTED_PRIMITIVES.iter().find(|(_, c)| *c == primitive);
+        if let Some((parent, child)) = holds.filter(|(_, c)| *c != primitive) {
+            let want = format!("a `{child}` inside a `{parent}`");
+            self.push(
+                file,
+                join(path, "component"),
+                expected(want, format!("`{primitive}`")),
+            );
+        } else if let Some((home, _)) = home.filter(|(p, _)| Some(*p) != parent) {
+            let found = parent.map_or("a node at the top level".to_owned(), |p| {
+                format!("one inside a `{p}`")
+            });
+            let want = format!("a `{primitive}` only inside a `{home}`");
+            self.push(file, join(path, "component"), expected(want, found));
+        }
+        if primitive == "icon" {
+            let props = self.spec.props(node);
+            if !props.contains_key("icon") {
+                let want = "an `icon` prop naming a Tabler icon";
+                self.push(file, join(path, "props.icon"), expected(want, "none"));
+            }
+        }
+        let props = self.spec.props(node);
+        for (flag, on) in CONTROL_FLAGS {
+            if props.contains_key(*flag) && !on.contains(&primitive) {
+                let names: Vec<_> = on.iter().map(|p| format!("`{p}`")).collect();
+                let (last, rest) = names.split_last().unwrap();
+                let want = format!("`{flag}` only on {} or {last}", rest.join(", "));
+                let found = format!("one on `{primitive}`");
+                self.push(
+                    file,
+                    join(path, &format!("props.{flag}")),
+                    expected(want, found),
+                );
+            }
+        }
+        if primitive == "modal" && !props.contains_key("background") {
+            let want = "a `background` prop, so the modal is opaque over its scrim";
+            self.push(file, join(path, "props.background"), expected(want, "none"));
+        }
         let children = self.spec.children(node);
+        if !node.children.is_empty() || children.is_empty() {
+            self.rows(file, path, primitive, &node.children);
+        }
         if VOID_PRIMITIVES.contains(&primitive) && !children.is_empty() {
             let found = match children.len() {
                 1 => "1 child".to_owned(),
@@ -554,9 +727,17 @@ impl Validator<'_> {
                 ),
             ),
         }
+        self.select(file, &join(path, "select"), node);
         self.props(file, &join(path, "props"), &node.props);
+        self.at(file, &join(path, "at"), &node.at);
         for (i, child) in node.children.iter().enumerate() {
-            self.node(file, &format!("{path}.children[{i}]"), child, ids);
+            self.node(
+                file,
+                &format!("{path}.children[{i}]"),
+                child,
+                Some(primitive),
+                ids,
+            );
         }
         if node.children.is_empty()
             && holds_itself(self.spec, &node.component).is_none()
@@ -564,6 +745,31 @@ impl Validator<'_> {
         {
             let at = format!("{path}({})", node.component);
             self.body_ids(file, &at, &component.children, ids);
+        }
+    }
+
+    /// A table's header rows: at least one row or cell is a header, and header rows come first.
+    fn rows(&mut self, file: &Path, path: &str, primitive: &str, rows: &[Node]) {
+        if primitive != "table" {
+            return;
+        }
+        let spec = self.spec;
+        let header = |node: &Node| spec.props(node).get("header") == Some(&Scalar::Bool(true));
+        let mut body = false;
+        let mut headed = false;
+        for (i, row) in rows.iter().enumerate() {
+            headed |= header(row) || spec.children(row).iter().any(header);
+            if !header(row) {
+                body = true;
+            } else if body {
+                let at = join(path, &format!("children[{i}].props.header"));
+                let want = "header rows before every other row";
+                self.push(file, at, expected(want, "a header row after a body row"));
+            }
+        }
+        if !headed {
+            let want = "a header row or header cell";
+            self.push(file, join(path, "children"), expected(want, "none"));
         }
     }
 
@@ -595,7 +801,7 @@ impl Validator<'_> {
             let cyclic =
                 node.children.is_empty() && holds_itself(self.spec, &node.component).is_some();
             let body = if cyclic {
-                &[][..]
+                Cow::Borrowed(&[][..])
             } else {
                 self.spec.children(node)
             };
@@ -604,7 +810,43 @@ impl Validator<'_> {
             } else {
                 at
             };
-            self.body_ids(file, &at, body, ids);
+            self.body_ids(file, &at, &body, ids);
+        }
+    }
+
+    /// A `select` names the id of one direct child of the component's own children, and that
+    /// child's component defines the `active` variant.
+    fn select(&mut self, file: &Path, at: &str, node: &Node) {
+        let Some(select) = &node.select else { return };
+        let found = format!("`{select}`");
+        if !node.children.is_empty() {
+            let want = "no `select` on a node that lists its own children";
+            return self.push(file, at.to_owned(), expected(want, found));
+        }
+        let defaults = self
+            .spec
+            .components
+            .get(&node.component)
+            .map_or(&[][..], |c| &c.children[..]);
+        let Some(child) = defaults.iter().find(|c| c.id.as_ref() == Some(select)) else {
+            let ids: Vec<_> = defaults.iter().filter_map(|c| c.id.as_deref()).collect();
+            let want = if ids.is_empty() {
+                format!("no `select` (`{}` has no child with an id)", node.component)
+            } else {
+                format!("one of {}", ids.join(", "))
+            };
+            return self.push(file, at.to_owned(), expected(want, found));
+        };
+        let defines = |c: &Component| c.variants.contains_key(ACTIVE);
+        if !self
+            .spec
+            .components
+            .get(&child.component)
+            .is_some_and(defines)
+        {
+            let want = format!("a child whose component defines the `{ACTIVE}` variant");
+            let found = format!("{found}, a `{}`", child.component);
+            self.push(file, at.to_owned(), expected(want, found));
         }
     }
 

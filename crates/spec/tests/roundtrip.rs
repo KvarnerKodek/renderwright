@@ -7,7 +7,7 @@ use indexmap::IndexMap;
 use proptest::prelude::*;
 use renderwright_spec::{
     Breakpoint, Component, Deprecated, Node, Props, Scalar, Screen, Spec, Token, TokenGroup,
-    TokenNode, TokenType, load, read, save, validate,
+    TokenNode, TokenType, inputs, load, read, read_manifest, save, validate,
 };
 use serde_json::Value;
 
@@ -52,7 +52,10 @@ fn saving_a_loaded_example_is_byte_identical() {
         let spec = load(&dir).unwrap_or_else(|e| panic!("{e}"));
         let out = tempfile::tempdir().unwrap();
         save(&spec, out.path()).unwrap();
-        let (before, after) = (files(&dir), files(out.path()));
+        let inputs = inputs(&read_manifest(&dir).unwrap());
+        let mut before = files(&dir);
+        before.retain(|path, _| inputs.contains(path));
+        let after = files(out.path());
         assert_eq!(
             before.keys().collect::<Vec<_>>(),
             after.keys().collect::<Vec<_>>(),
@@ -141,7 +144,9 @@ fn load_reflects_an_edit_made_since_the_last_load() {
         .keys()
         .find(|n| *n != name)
         .expect("fixture needs at least two components");
-    let other_path = dir.path().join(renderwright_spec::component_path(other_name));
+    let other_path = dir
+        .path()
+        .join(renderwright_spec::component_path(other_name));
     let parses_of_other_before = renderwright_spec::parses_of(&other_path);
 
     let original = fs::read_to_string(&component_path).unwrap();
@@ -374,7 +379,9 @@ fn to_node((id, component, variant, state, text, props): NodeFields, children: V
         variant,
         state,
         text,
+        select: None,
         props,
+        at: IndexMap::new(),
         children,
     }
 }
@@ -401,7 +408,9 @@ fn spec() -> impl Strategy<Value = Spec> {
                 variants: IndexMap::from_iter(variants),
                 states: IndexMap::from_iter(states),
                 variant_states,
+                at: IndexMap::new(),
                 children,
+                mantine: None,
             }
         });
     let screen = (text(), prop::collection::vec(node(), 0..3))
@@ -417,6 +426,7 @@ fn spec() -> impl Strategy<Value = Spec> {
         .prop_map(
             |(name, breakpoints, themes, components, screens, page)| Spec {
                 name,
+                base: None,
                 breakpoints: breakpoints
                     .into_iter()
                     .map(|(n, width, height)| (n, Breakpoint { width, height }))

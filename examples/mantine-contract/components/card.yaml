@@ -1,0 +1,14 @@
+primitive: card
+props:
+  gap: '{spacing.md}'
+  padding: '{spacing.lg}'
+  background: '{color.surface}'
+  color: '{color.ink}'
+  radius: '{radius.lg}'
+  shadow: '{shadow.sm}'
+mantine:
+  component: Card
+  defaultProps:
+    padding: lg
+    radius: lg
+    withBorder: true

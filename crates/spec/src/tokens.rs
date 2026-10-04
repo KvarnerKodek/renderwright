@@ -228,6 +228,68 @@ fn deprecated_from(path: String, value: Value) -> Result<Deprecated, Failure> {
         .map_err(|_| (path, expected("a boolean or string", describe(&value))))
 }
 
+/// `over` laid on `base`: groups merge, a token replaces the base's whole, `$extensions` merge
+/// as JSON with `over` winning at the leaves. Where one side has a token and the other a group,
+/// `over` wins and the path is pushed to `conflicts`.
+pub(crate) fn layer(
+    base: &TokenGroup,
+    over: &TokenGroup,
+    path: &str,
+    conflicts: &mut Vec<String>,
+) -> TokenGroup {
+    let mut children = IndexMap::new();
+    for (key, node) in &base.children {
+        let at = join(path, key);
+        let merged = match (node, over.children.get(key)) {
+            (_, None) => node.clone(),
+            (TokenNode::Group(b), Some(TokenNode::Group(o))) => {
+                TokenNode::Group(layer(b, o, &at, conflicts))
+            }
+            (TokenNode::Token(_), Some(o @ TokenNode::Token(_))) => o.clone(),
+            (_, Some(o)) => {
+                conflicts.push(at);
+                o.clone()
+            }
+        };
+        children.insert(key.clone(), merged);
+    }
+    for (key, node) in &over.children {
+        if !base.children.contains_key(key) {
+            children.insert(key.clone(), node.clone());
+        }
+    }
+    TokenGroup {
+        kind: over.kind.or(base.kind),
+        description: over
+            .description
+            .clone()
+            .or_else(|| base.description.clone()),
+        deprecated: over.deprecated.clone().or_else(|| base.deprecated.clone()),
+        extensions: match (&base.extensions, &over.extensions) {
+            (Some(b), Some(o)) => Some(merge_json(b, o)),
+            (b, o) => o.clone().or_else(|| b.clone()),
+        },
+        children,
+    }
+}
+
+fn merge_json(base: &Value, over: &Value) -> Value {
+    match (base, over) {
+        (Value::Object(b), Value::Object(o)) => {
+            let mut out = b.clone();
+            for (key, value) in o {
+                let merged = match b.get(key) {
+                    Some(existing) => merge_json(existing, value),
+                    None => value.clone(),
+                };
+                out.insert(key.clone(), merged);
+            }
+            Value::Object(out)
+        }
+        _ => over.clone(),
+    }
+}
+
 #[derive(Debug, Clone, PartialEq)]
 pub struct ResolvedToken {
     pub path: String,

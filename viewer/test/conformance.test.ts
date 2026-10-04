@@ -45,10 +45,12 @@ describe("every api function requests what it names", () => {
   const cell: api.CellRef = { component: "button", variant: "primary", state: "hover", breakpoint: "desktop", theme: "dark" };
   const calls: Record<keyof typeof api, (() => Promise<unknown>) | undefined> = {
     load: () => api.load("spacex"),
+    specs: () => api.specs(),
     spec: () => api.spec("1"),
     matrix: () => api.matrix("1"),
     renderHtml: () => api.renderHtml("1", cell),
     renderPng: () => api.renderPng("1", cell),
+    zip: () => api.zip("1"),
     ApiError: undefined,
     fontUrl: undefined,
   };

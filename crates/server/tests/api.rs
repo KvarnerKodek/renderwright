@@ -44,6 +44,7 @@ fn server(chrome: Option<PathBuf>) -> (TempDir, Router) {
         root: root.path().to_owned(),
         chrome,
         viewer: None,
+        allow_save: true,
     })
     .unwrap();
     (root, app)
@@ -161,6 +162,13 @@ async fn every_route_answers_and_every_answering_route_is_documented() {
             StatusCode::OK,
         ),
         (
+            Method::GET,
+            "/v1/specs",
+            "/v1/specs".into(),
+            None,
+            StatusCode::OK,
+        ),
+        (
             Method::POST,
             "/v1/specs",
             "/v1/specs".into(),
@@ -230,6 +238,13 @@ async fn every_route_answers_and_every_answering_route_is_documented() {
             None,
             StatusCode::OK,
         ),
+        (
+            Method::GET,
+            "/v1/specs/{id}/zip",
+            format!("/v1/specs/{id}/zip"),
+            None,
+            StatusCode::OK,
+        ),
     ];
     for (method, _, uri, body, want) in &routes {
         let reply = call(&app, method.clone(), uri, body.clone()).await;
@@ -296,6 +311,7 @@ async fn the_viewer_is_served_at_the_root_beside_the_api() {
         root: root.path().to_owned(),
         chrome: None,
         viewer: Some(viewer.path().to_owned()),
+        allow_save: false,
     })
     .unwrap();
     let page = get(&app, "/").await;
@@ -486,6 +502,16 @@ async fn loading_past_the_limit_forgets_the_spec_least_recently_used() {
 #[tokio::test]
 async fn the_html_render_carries_the_fonts_the_api_serves() {
     let (_root, app) = server(None);
+    assert_ne!(
+        renderwright_render::FONTS[0].1,
+        renderwright_render::FONTS[1].1,
+        "Geist is served with its own font data"
+    );
+    assert_ne!(
+        renderwright_render::FONTS[2].1,
+        renderwright_render::FONTS[3].1,
+        "Geist Mono is served with its own font data"
+    );
     let id = load(&app, "minimal").await;
     let html = get(&app, &format!("/v1/specs/{id}/render?{HOME}&format=html")).await;
     let html = String::from_utf8(html.body.to_vec()).unwrap();
@@ -560,7 +586,8 @@ async fn a_snapshot_carries_the_same_png_and_text_as_separate_render_and_export(
     let png = STANDARD.decode(body["png"].as_str().unwrap()).unwrap();
     assert_eq!(png, render.body.to_vec(), "same PNG as a standalone render");
     assert_eq!(
-        body["text"], export.json()["text"],
+        body["text"],
+        export.json()["text"],
         "same outline as a standalone export"
     );
 }
@@ -661,7 +688,7 @@ async fn an_edit_that_breaks_structure_is_refused() {
     let cases = [
         (
             json!([{"op": "add", "path": "/components/button/colour", "value": 1}]),
-            "components/button.yaml:colour: expected one of `primitive`, `props`, `variants`, `states`, `variant_states`, `children`, found field `colour`",
+            "components/button.yaml:colour: expected one of `primitive`, `props`, `variants`, `states`, `variant_states`, `at`, `children`, `mantine`, found field `colour`",
         ),
         (
             json!([{"op": "replace", "path": "/themes/dark/color/$type", "value": "hue"}]),
@@ -883,6 +910,24 @@ fn files(dir: &Path) -> Vec<(PathBuf, Vec<u8>)> {
 }
 
 #[tokio::test]
+async fn save_answers_forbidden_unless_allow_save_is_set() {
+    let root = tempfile::tempdir().unwrap();
+    let spec = renderwright_spec::load(&minimal()).unwrap();
+    renderwright_spec::save(&spec, &root.path().join("minimal")).unwrap();
+    let app = app(Config {
+        root: root.path().to_owned(),
+        chrome: None,
+        viewer: None,
+        allow_save: false,
+    })
+    .unwrap();
+    let id = load(&app, "minimal").await;
+    let reply = save(&app, &id, "designs/copy").await;
+    assert_eq!(reply.status, StatusCode::FORBIDDEN);
+    assert!(!root.path().join("designs/copy").exists());
+}
+
+#[tokio::test]
 async fn save_writes_canonical_files_to_the_chosen_directory() {
     let (root, app) = server(None);
     let id = load(&app, "minimal").await;
@@ -949,16 +994,17 @@ async fn the_spacex_example_renders_its_home_screen() {
         root: root.path().to_owned(),
         chrome: Some(chrome()),
         viewer: None,
+        allow_save: false,
     })
     .unwrap();
     let id = load(&app, "spacex").await;
 
     let sections = [
-        "Book a launch",                            // header / hero: launches
-        "Two stages and a landing system",          // hardware: vehicles
-        "to low orbit",                             // stats
-        "Booster completes its tenth flight",       // news
-        "© 2026 SpaceX",                            // footer
+        "Book a launch",                      // header / hero: launches
+        "Two stages and a landing system",    // hardware: vehicles
+        "to low orbit",                       // stats
+        "Booster completes its tenth flight", // news
+        "© 2026 SpaceX",                      // footer
     ];
 
     for breakpoint in ["desktop", "mobile"] {

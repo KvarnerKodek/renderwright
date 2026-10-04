@@ -18,9 +18,12 @@ pub(crate) const SCRIPT: &str = r#"(() => {
     return out;
   };
   const text = el => {
-    if (el.tagName === "INPUT") return el.value;
+    if (["INPUT", "TEXTAREA"].includes(el.tagName)) return el.value;
+    if (el.tagName === "SELECT") return el.selectedOptions[0]?.text ?? "";
     if (el.tagName === "IMG") return el.alt;
     if (el.dataset.rwPrimitive === "media") return el.querySelector(":scope > img").alt;
+    if (el.dataset.rwPrimitive === "icon") return el.getAttribute("aria-label") ?? "";
+    if (el.dataset.rwPrimitive === "code") return el.textContent;
     return [...el.childNodes].filter(n => n.nodeType === Node.TEXT_NODE).map(n => n.data).join(" ");
   };
   const rgba = c => {
@@ -36,9 +39,9 @@ pub(crate) const SCRIPT: &str = r#"(() => {
     return (hi + 0.05) / (lo + 0.05);
   };
   const contrast = (el, s) => {
-    const placeholder = el.tagName === "INPUT" && !el.value;
-    const shown = placeholder ? el.placeholder : el.dataset.rwPrimitive === "media" ? "" : text(el);
-    if (!shown.trim() || el.closest('[data-rw-state="disabled"]')) return [];
+    const placeholder = ["INPUT", "TEXTAREA"].includes(el.tagName) && !el.value;
+    const shown = placeholder ? el.placeholder : ["media", "icon"].includes(el.dataset.rwPrimitive) ? "" : text(el);
+    if (!shown.trim() || el.closest('[data-rw-state="disabled"]') || el.matches("[disabled], [aria-disabled=true], :has(> [disabled])")) return [];
     const chain = [];
     for (let e = el; e; e = e.parentElement) {
       const es = getComputedStyle(e);
@@ -67,6 +70,14 @@ pub(crate) const SCRIPT: &str = r#"(() => {
     .filter(([, content, room, mode]) => content > room && !["auto", "scroll"].includes(mode))
     .map(([axis, content, room, mode]) =>
       ({kind: el.tagName === "INPUT" || mode !== "visible" ? "clipped" : "overflow", axis, content, room}));
+  const marks = el => [
+    ...(el.dataset.rwIcon ? ["icon=" + el.dataset.rwIcon] : []),
+    ...(el.tagName === "TH" ? ["header"] : []),
+    ...(el.ariaSelected === "true" ? ["active"] : []),
+    ...(el.querySelector(":scope > input")?.checked ? ["checked"] : []),
+    ...(el.matches("[disabled], [aria-disabled=true], :has(> [disabled])") ? ["disabled"] : []),
+    ...(el.ariaInvalid === "true" ? ["error"] : []),
+  ];
   const walk = parent => [...parent.children].flatMap(el => {
     const d = el.dataset;
     if (!d.rwComponent) return walk(el);
@@ -81,7 +92,7 @@ pub(crate) const SCRIPT: &str = r#"(() => {
       state: d.rwState ?? null,
       text: text(el).replace(/\s+/g, " ").trim() || null,
       tokens: d.rwTokens ? JSON.parse(d.rwTokens) : {},
-      layout: words(s),
+      layout: [...words(s), ...marks(el)],
       bounds: {x, y, width: Math.round(r.right + scrollX) - x, height: Math.round(r.bottom + scrollY) - y},
       issues: [...contrast(el, s), ...overflow(el, s)],
       children: walk(el),
@@ -204,7 +215,9 @@ pub struct TreeNode {
     pub text: Option<String>,
     /// Prop to token path.
     pub tokens: IndexMap<String, String>,
-    /// Computed layout as words: `flex=row`, `wrap`, `align=center`, `grid=3`…
+    /// Computed layout as words: `flex=row`, `wrap`, `align=center`, `grid=3`…, then an icon's
+    /// `icon=<name>`, `header` on a header cell, `active` on the active tab, and `checked`,
+    /// `disabled` and `error` on a form control.
     pub layout: Vec<String>,
     pub bounds: Bounds,
     pub issues: Vec<Issue>,

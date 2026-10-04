@@ -9,6 +9,9 @@ export type CellRef = {
 
 export type Loaded = { id: string; name: string };
 
+/** A directory under the root holding a spec the server can open. */
+export type SpecEntry = { path: string; name: string };
+
 export type Breakpoint = { width: number; height: number };
 
 export type Scalar = string | number | boolean;
@@ -75,25 +78,49 @@ async function request(method: string, path: string, { query, body }: Options = 
 }
 
 const seg = encodeURIComponent;
+const pathById = new Map<string, string>();
+const latestIdByPath = new Map<string, string>();
+
+async function withCurrent<T>(id: string, requestFor: (id: string) => Promise<T>): Promise<T> {
+  const path = pathById.get(id);
+  const current = path ? latestIdByPath.get(path) ?? id : id;
+  try {
+    return await requestFor(current);
+  } catch (error) {
+    if (!(error instanceof ApiError) || error.status !== 404 || !path) throw error;
+    return requestFor((await load(path)).id);
+  }
+}
 
 export async function load(path: string): Promise<Loaded> {
-  return (await request("POST", "/v1/specs", { body: { path } })).json();
+  const loaded: Loaded = await (await request("POST", "/v1/specs", { body: { path } })).json();
+  pathById.set(loaded.id, path);
+  latestIdByPath.set(path, loaded.id);
+  return loaded;
+}
+
+export async function specs(): Promise<SpecEntry[]> {
+  return (await request("GET", "/v1/specs")).json();
 }
 
 export async function spec(id: string): Promise<Spec> {
-  return (await request("GET", `/v1/specs/${seg(id)}`)).json();
+  return withCurrent(id, async (current) => (await request("GET", `/v1/specs/${seg(current)}`)).json());
 }
 
 export async function matrix(id: string): Promise<CellRef[]> {
-  return (await request("GET", `/v1/specs/${seg(id)}/matrix`)).json();
+  return withCurrent(id, async (current) => (await request("GET", `/v1/specs/${seg(current)}/matrix`)).json());
 }
 
 export async function renderHtml(id: string, cell: CellRef): Promise<string> {
-  return (await request("GET", `/v1/specs/${seg(id)}/render`, { query: { ...cell, format: "html" } })).text();
+  return withCurrent(id, async (current) => (await request("GET", `/v1/specs/${seg(current)}/render`, { query: { ...cell, format: "html" } })).text());
 }
 
 export async function renderPng(id: string, cell: CellRef): Promise<Blob> {
-  return (await request("GET", `/v1/specs/${seg(id)}/render`, { query: { ...cell, format: "png" } })).blob();
+  return withCurrent(id, async (current) => (await request("GET", `/v1/specs/${seg(current)}/render`, { query: { ...cell, format: "png" } })).blob());
+}
+
+export async function zip(id: string): Promise<Blob> {
+  return withCurrent(id, async (current) => (await request("GET", `/v1/specs/${seg(current)}/zip`)).blob());
 }
 
 /** Where the API serves a vendored font the rendered HTML uses. */

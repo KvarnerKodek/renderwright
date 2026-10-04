@@ -1,0 +1,20 @@
+primitive: button
+props:
+  padding: '{spacing.sm}'
+  radius: '{radius.md}'
+variants:
+  filled:
+    background: '{color.primary}'
+    color: '{color.surface}'
+  subtle:
+    background: '{color.surface}'
+    color: '{color.primary}'
+states:
+  default: {}
+  disabled:
+    opacity: '{opacity.disabled}'
+mantine:
+  component: Button
+  defaultProps:
+    radius: md
+    fw: 500
