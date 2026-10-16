@@ -18,6 +18,6 @@ done
 new=$(pgrep -f 'target/(debug|release)/renderwright-server' | head -1)
 [ "$new" != "$pid" ] && pass "a new server process serves it" || fail "new server process" "same pid"
 id=$(curl -fsS -XPOST $R/v1/specs -H 'content-type: application/json' -d '{"path":"jinni/design"}' | jq -r .id)
-curl -fsS "$R/v1/specs/$id/render?format=html&screen=home&breakpoint=desktop&theme=light" | grep -q '<html' && pass "renders work after the restart" || fail "renders after restart" "no html"
-curl -fsS "$R/?spec=jinni/design" | grep -qi '<html' && pass "viewer is served after the restart" || fail "viewer after restart" "no html"
+curl -fsS "$R/v1/specs/$id/render?format=html&screen=home&breakpoint=desktop&theme=light" | grep '<html' >/dev/null && pass "renders work after the restart" || fail "renders after restart" "no html"
+curl -fsS "$R/?spec=jinni/design" | grep -i '<html' >/dev/null && pass "viewer is served after the restart" || fail "viewer after restart" "no html"
 exit $((fails > 0))

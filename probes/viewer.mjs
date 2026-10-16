@@ -91,10 +91,12 @@ try {
 
   await b.evaluate("document.getElementById('download-zip').click()");
   await b.sleep(5000);
+  const design = join(process.env.RENDERWRIGHT_ROOT || join(process.env.HOME, ".local/share/renderwright/specs"), "jinni/design");
+  const screenCount = readdirSync(join(design, "screens")).filter((f) => f.endsWith(".yaml")).length;
   const zip = readdirSync(b.downloads).filter((f) => f.endsWith(".zip"));
   let names = [];
   if (zip.length) names = execFileSync("unzip", ["-Z1", join(b.downloads, zip[0])]).toString().trim().split("\n");
-  check("download: Zip saves the open spec with spec.yaml and every screen", names.includes("spec.yaml") && names.filter((n) => n.startsWith("screens/")).length === 24,
+  check("download: Zip saves the open spec with spec.yaml and every screen", names.includes("spec.yaml") && names.filter((n) => n.startsWith("screens/")).length === screenCount,
     `${zip[0] || "no zip"}: ${names.length} files`);
 
   for (let i = 0; i < 70; i++)
