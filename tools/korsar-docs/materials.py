@@ -125,10 +125,10 @@ def fit_rows(mat):
               "Otvor 370 × 192, kutovi R10 (pretpostavka). Prirubnica 400 × 222, naležna površina 15, ravnina do 0,5. M5 navojni umetci na razmaku 60 ili manje u okviru. Poklopac i brtvu isporučuje Korsar.") if g else
              ("Opening 370 × 192, R10 corners. Hatch frame doubler 400 × 222 × 4 inside the deck, 22 M5 blind tapped holes on the landing mid-line at about 60 pitch. Landing 15 wide, flat to 0.5. Lid and gasket by Korsar.",
               "Otvor 370 × 192, kutovi R10. Podložni okvir otvora 400 × 222 × 4 s unutarnje strane palube, 22 M5 slijepa navojna provrta na sredini naleganja na razmaku oko 60. Naleganje 15, ravnina do 0,5. Poklopac i brtvu isporučuje Korsar."))
-    hatch2 = (("Opening 550 × 192, R10 corners assumed, flange 580 × 222, landing 15 wide, flat to 0.5. M5 threaded inserts at 60 pitch or closer in the frame. Lid and gasket by Korsar. Houses the electronics: the layout is a proposal.",
-               "Otvor 550 × 192, kutovi R10 (pretpostavka), prirubnica 580 × 222, naležna površina 15, ravnina do 0,5. M5 navojni umetci na razmaku 60 ili manje u okviru. Poklopac i brtvu isporučuje Korsar. Sadrži elektroniku: raspored je prijedlog.") if g else
-              ("Opening 550 × 192, R10 corners. Hatch frame doubler 580 × 222 × 4 inside the deck, 28 M5 blind tapped holes on the landing mid-line at about 60 pitch. Landing 15 wide, flat to 0.5. Lid and gasket by Korsar. Houses the electronics: the layout is a proposal.",
-               "Otvor 550 × 192, kutovi R10. Podložni okvir otvora 580 × 222 × 4 s unutarnje strane palube, 28 M5 slijepih navojnih provrta na sredini naleganja na razmaku oko 60. Naleganje 15, ravnina do 0,5. Poklopac i brtvu isporučuje Korsar. Sadrži elektroniku: raspored je prijedlog."))
+    hatch2 = (("Opening 550 × 192, R10 corners assumed, flange 580 × 222, landing 15 wide, flat to 0.5. M5 threaded inserts at 60 pitch or closer in the frame. Lid and gasket by Korsar.",
+               "Otvor 550 × 192, kutovi R10 (pretpostavka), prirubnica 580 × 222, naležna površina 15, ravnina do 0,5. M5 navojni umetci na razmaku 60 ili manje u okviru. Poklopac i brtvu isporučuje Korsar.") if g else
+              ("Opening 550 × 192, R10 corners. Hatch frame doubler 580 × 222 × 4 inside the deck, 28 M5 blind tapped holes on the landing mid-line at about 60 pitch. Landing 15 wide, flat to 0.5. Lid and gasket by Korsar.",
+               "Otvor 550 × 192, kutovi R10. Podložni okvir otvora 580 × 222 × 4 s unutarnje strane palube, 28 M5 slijepih navojnih provrta na sredini naleganja na razmaku oko 60. Naleganje 15, ravnina do 0,5. Poklopac i brtvu isporučuje Korsar."))
     gland = (("Ø32 hole through the deck behind the aft tube end, one per hull, ring 20 wide solid laminate. Gland by Korsar. The cable route is a proposal.",
               "Provrt Ø32 kroz palubu iza kraja krmene cijevi, jedan po trupu, prsten od punog laminata širine 20. Provodnicu isporučuje Korsar. Trasa kabela je prijedlog.") if g else
              ("Ø32 hole in the deck plate behind the aft tube end, one per hull, edge deburred. Gland by Korsar. The cable route is a proposal.",
@@ -272,7 +272,7 @@ def alu_p3():
         ("G", "Limber notch R8 (Ø16), 3 per hull", "Odvodni urez R8 (Ø16), 3 po trupu", "F1, F3, F4", "keel centreline, one per frame", "u osi kobilice, jedan po rebru"),
         ("H", "Keel bar slot 5 × 32, 1 per hull", "Utor za letvu kobilice 5 × 32, 1 po trupu", "F2", "keel centreline", "u osi kobilice"),
         ("I", "Weld drain Ø6, 8 per hull", "Odvod zavara Ø6, 8 po trupu", "F1 to F4", "y ±45, two per frame", "y ±45, dva po rebru"),
-        ("J", "Cable passage Ø14, 8 per hull", "Prolaz za kabele Ø14, 8 po trupu", "F1 to F4", "near the deck edge, two per frame, DXF coordinates", "blizu ruba palube, dva po rebru, koordinate u DXF-u"),
+        ("J", "Cable passage Ø14, 8 per hull (provisional)", "Prolaz za kabele Ø14, 8 po trupu (privremeno)", "F1 to F4", "near the deck edge, two per frame, DXF coordinates", "blizu ruba palube, dva po rebru, koordinate u DXF-u"),
     ]
     tr = [P.row(ident(t[0]), P.cl("th." + t[0], t[1], t[2], "long"), node("tcl", put("thp." + t[0], t[3], t[3].replace(" to ", " do ")), "after"),
                 node("tcl", put("thw." + t[0], t[4], t[5]), "after")) for t in trows]

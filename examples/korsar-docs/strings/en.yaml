@@ -6,9 +6,9 @@ doc:
     grp: SENTINEL USV · GRP HULL
     alu: SENTINEL USV · ALUMINIUM HULL
   meta:
-    p1: Korsar d.o.o. · Rev C · 2026-11-16 · Page 1 of 3 · Electronics layout is a proposal
-    p2: Korsar d.o.o. · Rev C · 2026-11-16 · Page 2 of 3 · Electronics layout is a proposal
-    p3: Korsar d.o.o. · Rev C · 2026-11-16 · Page 3 of 3 · Electronics layout is a proposal
+    p1: Korsar d.o.o. · Rev C · 2026-11-16 · Page 1 of 3
+    p2: Korsar d.o.o. · Rev C · 2026-11-16 · Page 2 of 3
+    p3: Korsar d.o.o. · Rev C · 2026-11-16 · Page 3 of 3
 tile:
   off: identical hulls
   len: length
@@ -30,7 +30,7 @@ alt:
   cut: Cutting plan, one hull, 5083 plate
   frames: Ring frames, doublers and rings with holes
 p1:
-  note: 'Build two identical hulls except the bores: the sonar bore is in the starboard hull only and the camera bore in the port hull only. The cross tubes and the mast plate are shown for reference and are supplied by Korsar. The electronics bay and the cable gland are a Korsar proposal. The outer surface is the datum.'
+  note: 'Build two identical hulls except the bores: the sonar bore is in the starboard hull only and the camera bore in the port hull only. The cross tubes and the mast plate are shown for reference and are supplied by Korsar. The outer surface is the datum.'
 lam:
   grp:
     '0':
@@ -156,7 +156,7 @@ fit:
     '1':
       item: Electronics hatch (proposal)
       pos: x 170 to 720, y 0
-      spec: 'Opening 550 × 192, R10 corners assumed, flange 580 × 222, landing 15 wide, flat to 0.5. M5 threaded inserts at 60 pitch or closer in the frame. Lid and gasket by Korsar. Houses the electronics: the layout is a proposal.'
+      spec: Opening 550 × 192, R10 corners assumed, flange 580 × 222, landing 15 wide, flat to 0.5. M5 threaded inserts at 60 pitch or closer in the frame. Lid and gasket by Korsar.
     '2':
       item: Thruster strut pad
       pos: x 480 to 580, y 0
@@ -185,7 +185,7 @@ fit:
     '1':
       item: Electronics hatch (proposal)
       pos: x 170 to 720, y 0
-      spec: 'Opening 550 × 192, R10 corners. Hatch frame doubler 580 × 222 × 4 inside the deck, 28 M5 blind tapped holes on the landing mid-line at about 60 pitch. Landing 15 wide, flat to 0.5. Lid and gasket by Korsar. Houses the electronics: the layout is a proposal.'
+      spec: Opening 550 × 192, R10 corners. Hatch frame doubler 580 × 222 × 4 inside the deck, 28 M5 blind tapped holes on the landing mid-line at about 60 pitch. Landing 15 wide, flat to 0.5. Lid and gasket by Korsar.
     '2':
       item: Thruster strut pad
       pos: x 480 to 580, y 0
@@ -369,7 +369,7 @@ th:
   G: Limber notch R8 (Ø16), 3 per hull
   H: Keel bar slot 5 × 32, 1 per hull
   I: Weld drain Ø6, 8 per hull
-  J: Cable passage Ø14, 8 per hull
+  J: Cable passage Ø14, 8 per hull (provisional)
 thp:
   A: DEC_A, HFR
   B: DEC_A, HF2

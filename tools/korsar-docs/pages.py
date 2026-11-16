@@ -9,8 +9,8 @@ def hdr(mat, n):
             tx("title", "doc.title." + mat,
                {"grp": "SENTINEL USV · GRP HULL", "alu": "SENTINEL USV · ALUMINIUM HULL"}[mat],
                {"grp": "SENTINEL USV · GRP TRUP", "alu": "SENTINEL USV · ALUMINIJSKI TRUP"}[mat]),
-            tx("meta", "doc.meta.p%d" % n, "Korsar d.o.o. · Rev C · 2026-11-16 · Page %d of 3 · Electronics layout is a proposal" % n,
-               "Korsar d.o.o. · Rev. C · 2026-11-16 · Str. %d od 3 · Elektronika je prijedlog" % n)]),
+            tx("meta", "doc.meta.p%d" % n, "Korsar d.o.o. · Rev C · 2026-11-16 · Page %d of 3" % n,
+               "Korsar d.o.o. · Rev. C · 2026-11-16 · Str. %d od 3" % n)]),
         node("rule")])
 
 
@@ -65,9 +65,9 @@ def page1(mat, M):
             node("tiles", children=tiles),
             tx("note", "p1.note",
                "Build two identical hulls except the bores: the sonar bore is in the starboard hull only and the camera bore in the port hull only. "
-               "The cross tubes and the mast plate are shown for reference and are supplied by Korsar. The electronics bay and the cable gland are a Korsar proposal. The outer surface is the datum.",
+               "The cross tubes and the mast plate are shown for reference and are supplied by Korsar. The outer surface is the datum.",
                "Izradite dva identična trupa, osim provrta: provrt za sonar je samo u desnom trupu (starboard), a provrt za kameru samo u lijevom trupu (port). "
-               "Poprečne cijevi i ploča jarbola prikazane su samo kao referenca, isporučuje ih Korsar. Odjeljak za elektroniku i provodnica kabela su prijedlog Korsara. Vanjska ploha trupa je referentna ploha (datum).")])])
+               "Poprečne cijevi i ploča jarbola prikazane su samo kao referenca, isporučuje ih Korsar. Vanjska ploha trupa je referentna ploha (datum).")])])
     ga = node("sheet", children=[fig("assets/drawings/ga-{{t.meta.locale}}.svg", "ga",
                                      "Plan and side profile of one hull with fittings and dimensions in millimetres",
                                      "Tlocrt i bokocrt jednog trupa s opremom i mjerama u milimetrima")])

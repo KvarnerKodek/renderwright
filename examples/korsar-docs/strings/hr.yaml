@@ -6,9 +6,9 @@ doc:
     grp: SENTINEL USV · GRP TRUP
     alu: SENTINEL USV · ALUMINIJSKI TRUP
   meta:
-    p1: Korsar d.o.o. · Rev. C · 2026-11-16 · Str. 1 od 3 · Elektronika je prijedlog
-    p2: Korsar d.o.o. · Rev. C · 2026-11-16 · Str. 2 od 3 · Elektronika je prijedlog
-    p3: Korsar d.o.o. · Rev. C · 2026-11-16 · Str. 3 od 3 · Elektronika je prijedlog
+    p1: Korsar d.o.o. · Rev. C · 2026-11-16 · Str. 1 od 3
+    p2: Korsar d.o.o. · Rev. C · 2026-11-16 · Str. 2 od 3
+    p3: Korsar d.o.o. · Rev. C · 2026-11-16 · Str. 3 od 3
 tile:
   off: identična trupa
   len: duljina
@@ -30,7 +30,7 @@ alt:
   cut: Plan rezanja, jedan trup, lim 5083
   frames: Prstenasta rebra, podložne ploče i prstenovi s provrtima
 p1:
-  note: 'Izradite dva identična trupa, osim provrta: provrt za sonar je samo u desnom trupu (starboard), a provrt za kameru samo u lijevom trupu (port). Poprečne cijevi i ploča jarbola prikazane su samo kao referenca, isporučuje ih Korsar. Odjeljak za elektroniku i provodnica kabela su prijedlog Korsara. Vanjska ploha trupa je referentna ploha (datum).'
+  note: 'Izradite dva identična trupa, osim provrta: provrt za sonar je samo u desnom trupu (starboard), a provrt za kameru samo u lijevom trupu (port). Poprečne cijevi i ploča jarbola prikazane su samo kao referenca, isporučuje ih Korsar. Vanjska ploha trupa je referentna ploha (datum).'
 lam:
   grp:
     '0':
@@ -156,7 +156,7 @@ fit:
     '1':
       item: Otvor za elektroniku (prijedlog)
       pos: x 170 do 720, y 0
-      spec: 'Otvor 550 × 192, kutovi R10 (pretpostavka), prirubnica 580 × 222, naležna površina 15, ravnina do 0,5. M5 navojni umetci na razmaku 60 ili manje u okviru. Poklopac i brtvu isporučuje Korsar. Sadrži elektroniku: raspored je prijedlog.'
+      spec: Otvor 550 × 192, kutovi R10 (pretpostavka), prirubnica 580 × 222, naležna površina 15, ravnina do 0,5. M5 navojni umetci na razmaku 60 ili manje u okviru. Poklopac i brtvu isporučuje Korsar.
     '2':
       item: Podloga nosača porivnika
       pos: x 480 do 580, y 0
@@ -185,7 +185,7 @@ fit:
     '1':
       item: Otvor za elektroniku (prijedlog)
       pos: x 170 do 720, y 0
-      spec: 'Otvor 550 × 192, kutovi R10. Podložni okvir otvora 580 × 222 × 4 s unutarnje strane palube, 28 M5 slijepih navojnih provrta na sredini naleganja na razmaku oko 60. Naleganje 15, ravnina do 0,5. Poklopac i brtvu isporučuje Korsar. Sadrži elektroniku: raspored je prijedlog.'
+      spec: Otvor 550 × 192, kutovi R10. Podložni okvir otvora 580 × 222 × 4 s unutarnje strane palube, 28 M5 slijepih navojnih provrta na sredini naleganja na razmaku oko 60. Naleganje 15, ravnina do 0,5. Poklopac i brtvu isporučuje Korsar.
     '2':
       item: Podloga nosača porivnika
       pos: x 480 do 580, y 0
@@ -369,7 +369,7 @@ th:
   G: Odvodni urez R8 (Ø16), 3 po trupu
   H: Utor za letvu kobilice 5 × 32, 1 po trupu
   I: Odvod zavara Ø6, 8 po trupu
-  J: Prolaz za kabele Ø14, 8 po trupu
+  J: Prolaz za kabele Ø14, 8 po trupu (privremeno)
 thp:
   A: DEC_A, HFR
   B: DEC_A, HF2
