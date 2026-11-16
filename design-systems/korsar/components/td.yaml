@@ -1,0 +1,10 @@
+primitive: cell
+props:
+  padding: '{space.1}'
+  rule: '{border.cell}'
+variants:
+  mono:
+    typography: '{type.mono}'
+  num:
+    typography: '{type.mono}'
+    textalign: end

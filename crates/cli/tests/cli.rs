@@ -94,7 +94,7 @@ async fn pdf_png_and_check_render_through_one_browser_each() {
     assert!(pdf.bytes.starts_with(b"%PDF-"));
     let png = run(&parse(args(&["png", &korsar(), "hull-alu"])).unwrap()).await.unwrap();
     assert_eq!(&png.bytes[..8], b"\x89PNG\r\n\x1a\n");
-    let check = run(&parse(args(&["check", &korsar(), "hull-alu", "--outline", "L0"])).unwrap())
+    let check = run(&parse(args(&["check", &korsar(), "hull-alu", "--breakpoint", "a4-portrait", "--outline", "L0"])).unwrap())
         .await
         .unwrap();
     assert!(!check.failed, "{}", check.report);
@@ -105,7 +105,10 @@ async fn pdf_png_and_check_render_through_one_browser_each() {
 #[tokio::test(flavor = "multi_thread")]
 async fn fmt_rewrites_a_spec_in_canonical_form() {
     let dir = tempfile::tempdir().unwrap();
-    let source = load(Path::new(&korsar())).unwrap();
+    let mut source = load(Path::new(&korsar())).unwrap();
+    source.extends.clear();
+    source.overrides = Default::default();
+    source.origin = Default::default();
     renderwright_spec::save(&source, dir.path()).unwrap();
     let screen = dir.path().join("screens/hull-grp.yaml");
     let tidy = std::fs::read_to_string(&screen).unwrap();

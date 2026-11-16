@@ -11,6 +11,12 @@ use renderwright_spec::{
 use serde_json::Value;
 
 fn examples() -> Vec<PathBuf> {
+    unsafe {
+        std::env::set_var(
+            "RENDERWRIGHT_DESIGN_SYSTEMS",
+            Path::new(env!("CARGO_MANIFEST_DIR")).join("../../design-systems"),
+        )
+    };
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples");
     let mut dirs: Vec<PathBuf> = fs::read_dir(&root)
         .unwrap()
@@ -286,6 +292,7 @@ fn to_node((id, component, variant, state, text, props): NodeFields, children: V
         text,
         props,
         children,
+        ..Node::default()
     }
 }
 
@@ -315,7 +322,12 @@ fn spec() -> impl Strategy<Value = Spec> {
             }
         });
     let screen = (text(), prop::collection::vec(node(), 0..3))
-        .prop_map(|(title, body)| Screen { title, body });
+        .prop_map(|(title, body)| Screen {
+            title,
+            params: Vec::new(),
+            data: IndexMap::new(),
+            body,
+        });
     (
         text(),
         prop::collection::vec((name(), any::<u32>(), any::<u32>(), any::<bool>(), any::<bool>()), 0..3),
@@ -327,6 +339,8 @@ fn spec() -> impl Strategy<Value = Spec> {
         .prop_map(
             |(name, breakpoints, themes, components, screens, page)| Spec {
                 name,
+                extends: Vec::new(),
+                overrides: Default::default(),
                 breakpoints: breakpoints
                     .into_iter()
                     .map(|(n, width, height, paper, fluid)| {
@@ -346,6 +360,8 @@ fn spec() -> impl Strategy<Value = Spec> {
                 components: IndexMap::from_iter(components),
                 screens: IndexMap::from_iter(screens),
                 assets: IndexMap::new(),
+                fixtures: IndexMap::new(),
+                origin: Default::default(),
             },
         )
 }

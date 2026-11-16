@@ -12,12 +12,12 @@ use renderwright_spec::{
 const POSTER_PREFIX: &str = "data:image/webp;base64,";
 const POSTER_MAX_CHARS: usize = 150_000;
 
-fn seatropy() -> PathBuf {
-    Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/seatropy")
+fn harbor() -> PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/harbor")
 }
 
 fn spec() -> Spec {
-    load(&seatropy()).unwrap_or_else(|e| panic!("{e}"))
+    load(&harbor()).unwrap_or_else(|e| panic!("{e}"))
 }
 
 fn files(dir: &Path) -> BTreeMap<PathBuf, Vec<u8>> {
@@ -94,16 +94,16 @@ fn webp_size(b: &[u8]) -> (u32, u32) {
 }
 
 #[test]
-fn seatropy_is_valid() {
-    assert_eq!(validate(&read(&seatropy()).unwrap()), vec![]);
+fn harbor_is_valid() {
+    assert_eq!(validate(&read(&harbor()).unwrap()), vec![]);
 }
 
 #[test]
-fn seatropy_round_trips_byte_for_byte() {
+fn harbor_round_trips_byte_for_byte() {
     let spec = spec();
     let out = tempfile::tempdir().unwrap();
     save(&spec, out.path()).unwrap();
-    let (before, after) = (files(&seatropy()), files(out.path()));
+    let (before, after) = (files(&harbor()), files(out.path()));
     assert_eq!(
         before.keys().collect::<Vec<_>>(),
         after.keys().collect::<Vec<_>>()
@@ -112,7 +112,7 @@ fn seatropy_round_trips_byte_for_byte() {
         assert!(
             bytes == &after[path],
             "{} changed on save",
-            seatropy().join(path).display()
+            harbor().join(path).display()
         );
     }
     assert_eq!(load(out.path()).unwrap(), spec);

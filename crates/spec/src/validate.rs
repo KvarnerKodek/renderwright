@@ -6,7 +6,10 @@ use serde_json::Value;
 
 use crate::diagnostic::{Diagnostic, describe, expected, join};
 use crate::io::{MANIFEST, component_path, screen_path, theme_path};
-use crate::model::{Component, Node, PRIMITIVES, Props, Scalar, Screen, Spec, VOID_PRIMITIVES};
+use crate::bind::{FILTERS, condition, is_name, is_path, references, root_of};
+use crate::model::{
+    Action, Component, Node, PRIMITIVES, Props, Scalar, Screen, Spec, VOID_PRIMITIVES,
+};
 use crate::tokens::{
     Token, TokenGroup, TokenNode, TokenType, Unresolved, alias, resolve, token_ref,
 };
@@ -39,6 +42,8 @@ pub const DESIGN_PROPS: &[(&str, TokenType)] = &[
     ("margin_top", TokenType::Dimension),
     ("margin_bottom", TokenType::Dimension),
     ("rule_right", TokenType::Border),
+    ("height", TokenType::Dimension),
+    ("navwidth", TokenType::Dimension),
 ];
 
 /// Keyword properties and the words each accepts.
@@ -73,6 +78,10 @@ pub const CONTENT_PROPS: &[&str] = &[
     "open",
     "tab",
     "tablist",
+    "kind",
+    "series",
+    "x",
+    "y",
 ];
 
 const FONT_WEIGHTS: &[&str] = &[
@@ -138,6 +147,7 @@ pub fn validate(spec: &Spec) -> Vec<Diagnostic> {
     let mut v = Validator {
         spec,
         out: Vec::new(),
+        roots: None,
     };
     for (name, root) in &spec.themes {
         let theme = Theme {
@@ -175,7 +185,12 @@ pub fn validate(spec: &Spec) -> Vec<Diagnostic> {
 struct Validator<'a> {
     spec: &'a Spec,
     out: Vec<Diagnostic>,
+    roots: Option<Vec<String>>,
 }
+
+const ROOTS: &[&str] = &["param", "form", "ui", "index"];
+const ACTION_PRIMITIVES: &[&str] = &["button", "link", "card", "row", "item"];
+const CHARTS: &[&str] = &["line", "bar", "sparkline"];
 
 struct Theme<'a> {
     file: PathBuf,
@@ -550,9 +565,244 @@ impl Validator<'_> {
     }
 
     fn screen(&mut self, file: &Path, screen: &Screen) {
+        let mut roots: Vec<String> = ROOTS.iter().map(|r| (*r).to_owned()).collect();
+        for (i, param) in screen.params.iter().enumerate() {
+            if !is_name(param) {
+                let at = format!("params[{i}]");
+                self.push(file, at, expected("a name of letters, digits, _ and -", format!("`{param}`")));
+            }
+        }
+        for (name, source) in &screen.data {
+            let at = format!("data.{name}");
+            if !is_name(name) || ROOTS.contains(&name.as_str()) {
+                let want = "a source name that is not param, form, ui or index";
+                self.push(file, at.clone(), expected(want, format!("`{name}`")));
+            }
+            if source.get.is_empty() {
+                self.push(file, join(&at, "get"), expected("a path to GET", "an empty string"));
+            }
+            for (path, filters) in references(&source.get) {
+                self.reference_path(file, &join(&at, "get"), &path, &filters, &["param", "form", "ui"]);
+                if let Some(param) = path.strip_prefix("param.")
+                    && !screen.params.iter().any(|p| p == root_of(param))
+                {
+                    let want = format!("a param of this screen ({})", screen.params.join(", "));
+                    self.push(file, join(&at, "get"), expected(want, format!("`{path}`")));
+                }
+            }
+            match source.fixture.as_deref() {
+                Some(f) if self.spec.fixtures.contains_key(f) => {}
+                other => {
+                    let found = other.map_or("none".to_owned(), |f| format!("`{f}`"));
+                    self.push(
+                        file,
+                        join(&at, "fixture"),
+                        expected("a JSON file under fixtures/", found),
+                    );
+                }
+            }
+            roots.push(name.clone());
+        }
+        self.roots = Some(roots);
         let mut ids = HashMap::<String, String>::new();
         for (i, node) in screen.body.iter().enumerate() {
             self.node(file, &format!("body[{i}]"), node, &mut ids);
+        }
+        self.roots = None;
+    }
+
+    fn reference_path(
+        &mut self,
+        file: &Path,
+        at: &str,
+        path: &str,
+        filters: &[String],
+        only: &[&str],
+    ) {
+        if !is_path(path) {
+            let want = "a dotted path of names and indexes";
+            return self.push(file, at.to_owned(), expected(want, format!("`{path}`")));
+        }
+        let root = root_of(path);
+        let known = match &self.roots {
+            Some(roots) => roots.iter().any(|r| r == root),
+            None => true,
+        };
+        let allowed = only.is_empty() || only.contains(&root);
+        if !known || !allowed {
+            let names = match (&self.roots, only.is_empty()) {
+                (Some(roots), true) => roots.join(", "),
+                _ => only.join(", "),
+            };
+            let want = format!("a path that starts with one of {names}");
+            self.push(file, at.to_owned(), expected(want, format!("`{path}`")));
+        }
+        for filter in filters {
+            let name = filter.split(':').next().unwrap_or("").trim();
+            if !FILTERS.contains(&name) {
+                let want = format!("a filter of {}", FILTERS.join(", "));
+                self.push(file, at.to_owned(), expected(want, format!("`{name}`")));
+            }
+        }
+    }
+
+    fn template(&mut self, file: &Path, at: &str, text: &str) {
+        for (path, filters) in references(text) {
+            self.reference_path(file, at, &path, &filters, &[]);
+        }
+    }
+
+    fn binding(&mut self, file: &Path, path: &str, node: &Node, primitive: &str) {
+        if let Some(each) = &node.each {
+            let at = join(path, "each");
+            self.reference_path(file, &at, each, &[], &[]);
+        }
+        if node.bind.is_some() {
+            if node.each.is_none() {
+                let at = join(path, "as");
+                self.push(file, at, expected("`as` only with `each`", "`as` alone"));
+            } else if let Some(name) = node.bind.as_deref().filter(|n| !is_name(n)) {
+                let at = join(path, "as");
+                self.push(file, at, expected("a name of letters, digits, _ and -", format!("`{name}`")));
+            }
+        }
+        if let Some(when) = &node.when {
+            let at = join(path, "when");
+            let (target, op) = condition(when);
+            if matches!(op, Some((_, rhs)) if rhs.is_empty()) {
+                self.push(file, at.clone(), expected("a value after the operator", format!("`{when}`")));
+            }
+            self.reference_path(file, &at, target, &[], &[]);
+        }
+        if let Some(text) = &node.text {
+            self.template(file, &join(path, "text"), text);
+        }
+        for (key, value) in &node.props {
+            if let Scalar::Str(s) = value {
+                self.template(file, &join(&join(path, "props"), key), s);
+            }
+        }
+        if let Some(action) = &node.action {
+            self.action(file, &join(path, "action"), action, primitive);
+        }
+        if primitive == "chart" {
+            self.chart(file, path, node);
+        }
+    }
+
+    fn chart(&mut self, file: &Path, path: &str, node: &Node) {
+        let props = self.spec.props(node);
+        let get = |k: &str| match props.get(k) {
+            Some(Scalar::Str(s)) => Some(s.as_str()),
+            _ => None,
+        };
+        let kind = get("kind").unwrap_or("");
+        if !CHARTS.contains(&kind) {
+            let want = format!("`kind` of {}", CHARTS.join(", "));
+            self.push(file, join(path, "props.kind"), expected(want, format!("`{kind}`")));
+        }
+        match get("series") {
+            Some(series) => {
+                self.reference_path(file, &join(path, "props.series"), series, &[], &[])
+            }
+            None => self.push(file, join(path, "props.series"), expected("a `series` path", "none")),
+        }
+        let needs_x = kind != "sparkline";
+        for (key, needed) in [("x", needs_x), ("y", true)] {
+            match get(key) {
+                Some(p) if is_path(p) => {}
+                Some(p) => {
+                    let want = "a dotted path of names and indexes";
+                    self.push(file, join(path, &format!("props.{key}")), expected(want, format!("`{p}`")));
+                }
+                None if needed => {
+                    let want = format!("a `{key}` path inside a point");
+                    self.push(file, join(path, &format!("props.{key}")), expected(want, "none"));
+                }
+                None => {}
+            }
+        }
+    }
+
+    fn action(&mut self, file: &Path, at: &str, action: &Action, primitive: &str) {
+        if !ACTION_PRIMITIVES.contains(&primitive) {
+            let want = format!("an action only on {}", ACTION_PRIMITIVES.join(", "));
+            return self.push(file, at.to_owned(), expected(want, format!("primitive `{primitive}`")));
+        }
+        let verbs = [
+            action.navigate.is_some(),
+            action.open.is_some(),
+            action.post.is_some(),
+            action.refresh.is_some(),
+            action.back.is_some(),
+            !action.set.is_empty(),
+        ];
+        if verbs.iter().filter(|v| **v).count() != 1 {
+            let want = "exactly one of navigate, open, post, refresh, back, set";
+            return self.push(file, at.to_owned(), expected(want, "none or several"));
+        }
+        if let Some(target) = &action.navigate {
+            match self.spec.screens.get(target) {
+                None => {
+                    let names: Vec<_> = self.spec.screens.keys().map(|k| format!("`{k}`")).collect();
+                    let want = format!("a screen of the spec: {}", names.join(", "));
+                    self.push(file, join(at, "navigate"), expected(want, format!("`{target}`")));
+                }
+                Some(screen) => {
+                    for key in action.params.keys() {
+                        if !screen.params.contains(key) {
+                            let want = format!("a param of screen `{target}` ({})", screen.params.join(", "));
+                            self.push(file, join(&join(at, "params"), key), expected(want, format!("`{key}`")));
+                        }
+                    }
+                }
+            }
+        }
+        if let Some(then) = &action.then {
+            self.then(file, &join(at, "then"), then, action.post.is_some());
+        }
+        for (key, value) in action.params.iter().chain(action.set.iter()) {
+            if let Scalar::Str(s) = value {
+                self.template(file, &join(at, key), s);
+            }
+        }
+        for name in action.set.keys() {
+            if !is_name(name) {
+                let want = "a name of letters, digits, _ and -";
+                self.push(file, join(&join(at, "set"), name), expected(want, format!("`{name}`")));
+            }
+        }
+        if let Some(open) = &action.open {
+            self.template(file, &join(at, "open"), open);
+        }
+        if let Some(post) = &action.post {
+            self.template(file, &join(&join(at, "post"), "url"), &post.url);
+            if !post.url.starts_with('/') && !post.url.starts_with("http") && !post.url.starts_with("{{") {
+                let want = "a url starting with / or http";
+                self.push(file, join(&join(at, "post"), "url"), expected(want, format!("`{}`", post.url)));
+            }
+        }
+    }
+
+    fn then(&mut self, file: &Path, at: &str, then: &Value, posted: bool) {
+        let ok = match then {
+            Value::String(s) => matches!(s.as_str(), "refresh" | "back"),
+            Value::Object(map) => {
+                map.keys().all(|k| k == "navigate" || k == "params")
+                    && map
+                        .get("navigate")
+                        .and_then(Value::as_str)
+                        .is_some_and(|n| self.spec.screens.contains_key(n))
+            }
+            _ => false,
+        };
+        if !ok || !posted {
+            let want = if posted {
+                "`refresh`, `back` or {navigate: <screen>}"
+            } else {
+                "`then` only with `post`"
+            };
+            self.push(file, at.to_owned(), expected(want, describe(then)));
         }
     }
 
@@ -614,8 +864,22 @@ impl Validator<'_> {
         if primitive == "tabs" {
             self.tabs(file, path, node);
         }
+        if primitive == "shell" {
+            self.shell(file, path, node);
+        }
+        let scoped = node.each.is_some() && self.roots.is_some();
+        if scoped {
+            let name = node.bind.clone().unwrap_or_else(|| "item".to_owned());
+            if let Some(roots) = self.roots.as_mut() {
+                roots.push(name);
+            }
+        }
+        self.binding(file, path, node, primitive);
         for (i, child) in node.children.iter().enumerate() {
             self.node(file, &format!("{path}.children[{i}]"), child, ids);
+        }
+        if scoped && let Some(roots) = self.roots.as_mut() {
+            roots.pop();
         }
         if node.children.is_empty()
             && holds_itself(self.spec, &node.component).is_none()
@@ -623,6 +887,25 @@ impl Validator<'_> {
         {
             let at = format!("{path}({})", node.component);
             self.body_ids(file, &at, &component.children, ids);
+        }
+    }
+
+    fn shell(&mut self, file: &Path, path: &str, node: &Node) {
+        let navs = self
+            .spec
+            .children(node)
+            .iter()
+            .filter(|c| {
+                self.spec
+                    .components
+                    .get(&c.component)
+                    .map_or(c.component.as_str(), |x| x.primitive.as_str())
+                    == "nav"
+            })
+            .count();
+        if navs != 1 {
+            let found = format!("{navs} `nav` children");
+            self.push(file, join(path, "children"), expected("exactly one `nav` child", found));
         }
     }
 

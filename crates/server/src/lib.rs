@@ -274,8 +274,10 @@ async fn edit(
     let mut value = serde_json::to_value(&*spec).expect("a spec serialises");
     json_patch::patch(&mut value, &patch).map_err(|e| fail(StatusCode::UNPROCESSABLE_ENTITY, e))?;
     let assets = std::mem::take(&mut spec.assets);
+    let fixtures = std::mem::take(&mut spec.fixtures);
     *spec = spec::from_value(value.clone())?;
     spec.assets = assets;
+    spec.fixtures = fixtures;
     Ok(Json(value))
 }
 

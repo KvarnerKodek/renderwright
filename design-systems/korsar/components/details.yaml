@@ -1,0 +1,5 @@
+primitive: details
+props:
+  typography: '{type.body}'
+  padding_y: '{space.2}'
+  rule: '{border.line}'

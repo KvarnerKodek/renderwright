@@ -1,0 +1,6 @@
+primitive: nav
+props:
+  background: '{color.panel}'
+  padding: '{space.4}'
+  gap: '{space.2}'
+  rule_right: '{border.line}'

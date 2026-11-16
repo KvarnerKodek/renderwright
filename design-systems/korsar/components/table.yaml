@@ -1,0 +1,3 @@
+primitive: table
+props:
+  typography: '{type.body}'

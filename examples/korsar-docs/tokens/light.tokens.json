@@ -1,166 +1,4 @@
 {
-  "color": {
-    "$type": "color",
-    "paper": {
-      "$value": "#ffffff",
-      "$description": "Page surface"
-    },
-    "ink": {
-      "$value": "#0c1e2b",
-      "$description": "Primary text and drawing outlines"
-    },
-    "ink2": {
-      "$value": "#2c4252",
-      "$description": "Secondary ink in drawings"
-    },
-    "mute": {
-      "$value": "#4a5f6d",
-      "$description": "Secondary text"
-    },
-    "faint": {
-      "$value": "#8aa0ad",
-      "$description": "Guide lines in drawings"
-    },
-    "teal": {
-      "$value": "#0a7f93",
-      "$description": "Dimensions, table heads, bores and pads"
-    },
-    "amber": {
-      "$value": "#e8912d",
-      "$description": "Fitting markers and the battery bay"
-    },
-    "panel": {
-      "$value": "#f4f8fa",
-      "$description": "Tiles and plates"
-    },
-    "line": {
-      "$value": "#c9d4da",
-      "$description": "Hairlines"
-    },
-    "hull": {
-      "$value": "#f7fafb",
-      "$description": "Hull fill in drawings"
-    },
-    "tealtint": {
-      "$value": "#e1f2f5",
-      "$description": "Pad and bore fill"
-    },
-    "ambertint": {
-      "$value": "#fdf1e1",
-      "$description": "Battery hatch fill"
-    },
-    "metal": {
-      "$value": "#b5c0c8",
-      "$description": "Tubes in drawings"
-    },
-    "onamber": {
-      "$value": "#0c1e2b",
-      "$description": "Text on amber markers"
-    }
-  },
-  "font": {
-    "$type": "fontFamily",
-    "sans": {
-      "$value": [
-        "Inter",
-        "sans-serif"
-      ]
-    },
-    "head": {
-      "$value": [
-        "Space Grotesk",
-        "Inter",
-        "sans-serif"
-      ]
-    },
-    "mono": {
-      "$value": [
-        "JetBrains Mono",
-        "monospace"
-      ]
-    }
-  },
-  "space": {
-    "$type": "dimension",
-    "1": {
-      "$value": {
-        "value": 2,
-        "unit": "px"
-      }
-    },
-    "2": {
-      "$value": {
-        "value": 3,
-        "unit": "px"
-      }
-    },
-    "3": {
-      "$value": {
-        "value": 6,
-        "unit": "px"
-      }
-    },
-    "4": {
-      "$value": {
-        "value": 6,
-        "unit": "px"
-      }
-    },
-    "5": {
-      "$value": {
-        "value": 12,
-        "unit": "px"
-      }
-    },
-    "6": {
-      "$value": {
-        "value": 16,
-        "unit": "px"
-      }
-    },
-    "page": {
-      "$value": {
-        "value": 20,
-        "unit": "px"
-      }
-    }
-  },
-  "size": {
-    "$type": "dimension",
-    "label": {
-      "$value": {
-        "value": 112,
-        "unit": "px"
-      }
-    },
-    "position": {
-      "$value": {
-        "value": 132,
-        "unit": "px"
-      }
-    },
-    "stub": {
-      "$value": {
-        "value": 142,
-        "unit": "px"
-      }
-    },
-    "index": {
-      "$value": {
-        "value": 18,
-        "unit": "px"
-      }
-    }
-  },
-  "radius": {
-    "$type": "dimension",
-    "card": {
-      "$value": {
-        "value": 6,
-        "unit": "px"
-      }
-    }
-  },
   "type": {
     "$type": "typography",
     "title": {
@@ -286,46 +124,84 @@
       }
     }
   },
-  "border": {
-    "$type": "border",
-    "line": {
+  "space": {
+    "$type": "dimension",
+    "1": {
       "$value": {
-        "color": "{color.line}",
-        "width": {
-          "value": 1,
-          "unit": "px"
-        },
-        "style": "solid"
+        "value": 2,
+        "unit": "px"
       }
     },
-    "cell": {
+    "2": {
       "$value": {
-        "color": "{color.line}",
-        "width": {
-          "value": 1,
-          "unit": "px"
-        },
-        "style": "solid"
+        "value": 3,
+        "unit": "px"
       }
     },
-    "head": {
+    "3": {
       "$value": {
-        "color": "{color.ink}",
-        "width": {
-          "value": 1,
-          "unit": "px"
-        },
-        "style": "solid"
+        "value": 6,
+        "unit": "px"
       }
     },
-    "bar": {
+    "4": {
       "$value": {
-        "color": "{color.ink}",
-        "width": {
-          "value": 2,
-          "unit": "px"
-        },
-        "style": "solid"
+        "value": 6,
+        "unit": "px"
+      }
+    },
+    "5": {
+      "$value": {
+        "value": 12,
+        "unit": "px"
+      }
+    },
+    "6": {
+      "$value": {
+        "value": 16,
+        "unit": "px"
+      }
+    },
+    "page": {
+      "$value": {
+        "value": 20,
+        "unit": "px"
+      }
+    }
+  },
+  "size": {
+    "$type": "dimension",
+    "label": {
+      "$value": {
+        "value": 112,
+        "unit": "px"
+      }
+    },
+    "position": {
+      "$value": {
+        "value": 132,
+        "unit": "px"
+      }
+    },
+    "stub": {
+      "$value": {
+        "value": 142,
+        "unit": "px"
+      }
+    },
+    "index": {
+      "$value": {
+        "value": 18,
+        "unit": "px"
+      }
+    }
+  },
+  "radius": {
+    "$type": "dimension",
+    "card": {
+      "$value": {
+        "value": 6,
+        "unit": "px"
       }
     }
   }

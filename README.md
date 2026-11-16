@@ -13,7 +13,9 @@ the repository, and the platform runs no git commands.
 | `crates/render` | HTML/CSS for the production primitives, the render matrix, deterministic headless Chromium render, the L0/L1/L2 tree export, scoped to a node, the nodes of a component (variant, state), a depth or the issues alone, and measured issues (contrast, overflow, overlap). |
 | `crates/server` | The `/v1` HTTP API (axum) with its OpenAPI document at `/v1/openapi.json`; serves the viewer at `/`. |
 | `crates/mcp` | A stdio MCP server whose tools (load, get, matrix, edit, validate, render, export, diff, save) each call `/v1`. |
-| `crates/cli` | The `renderwright` command: `html`, `pdf`, `png`, `check` and `fmt` over a spec directory, without the server. |
+| `crates/cli` | The `renderwright` command: `html`, `pdf`, `png`, `check`, `fmt`, `diff` and `bundle` over a spec directory, without the server. |
+| `design-systems/korsar` | The shared base spec: Korsar tokens, type scale, spacing and the common components. Specs extend it. |
+| `flutter/renderwright_flutter` | The Flutter runtime that renders a bundle: the same spec as an iPad app. |
 | `viewer/` | Read-only viewer: loads a saved spec, shows the rendered HTML, zoom, pan, switch screen/state/breakpoint/theme. |
 | `examples/` | `minimal`, `harbor`, a fictional marine product demo, and `korsar-docs`, Korsar d.o.o. hull specifications as A4 documents. |
 | `skills/renderwright-artifacts` | A Claude skill for writing a spec and publishing its render as an artifact or a PDF. |
@@ -77,6 +79,98 @@ families (`sans-serif`, `-apple-system`...) are written unquoted, so a spec can 
 `tools/render-jinni.sh` regenerates the pages of `../jinni/output` from their specs
 (`<page>.renderwright/`): the architecture page, the two Board evidence pages, the spec-core
 implementation page and the company implementation page.
+
+## One source for every output
+
+renderwright is a typesetting engine and a design reference: one spec renders documents, web pages and
+the Flutter apps, so a change to a token shows in all three. A spec is built from a shared base.
+
+### Inheritance and the design system
+
+`design-systems/korsar/` holds the Korsar tokens (colour, type scale, spacing, radii, rules), the
+breakpoints and the common components: `page`, `header`, `tile`, `card`, `table`, `list`, `badge`,
+`chip`, `button`, `tabs`, `details`, `callout`, `figure`, `footer`, `chart` and `shell`. It is a spec
+like any other. A spec extends it instead of copying it:
+
+```yaml
+name: bearing
+extends: [../../design-systems/korsar]   # a path from this directory, or a name under design-systems/
+themes: [light, dark]                    # tokens merge over the base theme of the same name
+components: [statusbar]                  # components this spec adds
+overrides:
+  components: [button]                   # components of a base this spec replaces
+  breakpoints: [desktop]
+screens: [today, plan]
+```
+
+- A spec inherits the tokens per theme, the breakpoints, the components and the screens of every base,
+  and `page` unless it sets its own. With several bases the later one wins on a clash.
+- A child theme file holds only the tokens it changes; they merge over the base theme by path.
+- A component, screen or breakpoint of the child that has the name of one in a base is an error unless
+  it is listed under `overrides`; an `overrides` name that no base defines is an error too. An override
+  replaces the base component as a whole.
+- `renderwright diff <spec-dir>` lists every override and shows which props, variants, states and
+  children differ from the base. The saved spec keeps only the child's own files.
+- The Flutter bundle (below) is the resolved spec, so inherited tokens and components reach HTML, PDF
+  and Flutter alike.
+
+### Consistency lint
+
+`renderwright check` also reports, as `lint` issues: a raw colour (`#hex`, `rgb()`), a raw font size, or
+a raw spacing or radius value in a prop or in an asset where a token exists; and an override that has the
+same look as the base component. Fix by using the token or by deleting the override.
+
+### Data-bound specs (apps)
+
+A screen can declare data sources and parameters, and nodes can repeat, hide and act:
+
+```yaml
+title: Goals
+params: [id]                                   # values given by navigate, used as {{param.id}}
+data:
+  goals: {get: "/api/v1/records?kind=goal", fixture: fixtures/goals.json}
+  goal:  {get: "/api/v1/records/{{param.id}}", fixture: fixtures/goal.json}
+body:
+- component: list
+  each: goals.records                          # repeats the node; on a stack, list, grid or table it repeats the children
+  as: item                                     # the name, item by default; {{index}} is the 0-based position
+  children:
+  - component: item
+    text: "{{item.title}} | default:Untitled"
+    action: {navigate: goal, params: {id: "{{item.id}}"}}
+  - component: badge
+    text: "{{item.status}}"
+    when: item.status != done
+```
+
+- A source is a GET with a bearer token supplied by the app. `fixture` is a JSON file in the spec
+  directory; the Chromium renderer (html, pdf, png, check) and the tests read it, so every screen is
+  verifiable offline. A source without a fixture, an unknown source or screen, or a path that is not a
+  string of names and indexes is a validation error.
+- Paths are dotted names and indexes: `goals.records.0.title`. Roots are a source name, the `each` name,
+  `param`, `form` (inputs by their `name`) and `ui` (set by actions). A missing path is empty text.
+- `{{path | filter}}` interpolates in `text` and in every string prop and in `get` and `body`. Filters:
+  `date` (an ISO timestamp as `2026-09-01`), `number` (grouped, at most 2 decimals), `default:x`.
+- `when` is `path` (not null, false, 0, empty), or `path == v`, `path != v`, `path > n`, `path < n`.
+- `action` on a button, link, card, row or item is one of `{navigate: screen, params: {...}}`,
+  `{open: url}`, `{post: {url, body}, then: refresh | back | {navigate: screen, params}}`,
+  `{refresh: true}`, `{set: {name: value}}`. An `input` with a `name` writes `form.<name>`.
+- `shell` is the app frame: its first `nav` child lists the screens as `link` or `button` nodes with
+  `navigate` actions (the one for the current screen takes the `selected` state), the other children
+  are the content. At 900 px wide or more the nav is a left sidebar, below that a bottom bar.
+- `chart` draws `kind: line | bar | sparkline` from `series` (a path to an array of points), `x` and `y`
+  (paths inside a point), `color` (a token) and `height`; an optional `label`.
+
+`docs/data-binding.md` is the reference and `docs/bundle.schema.json` the schema of the bundle.
+
+### Bundle and the Flutter runtime
+
+`renderwright bundle <spec-dir> -o spec.json` writes the resolved spec as one JSON file: breakpoints,
+tokens per theme with every alias resolved, components, screens, the fixtures and the assets as base64.
+`flutter/renderwright_flutter` is a Flutter package that loads a bundle and renders every primitive,
+the props, the themes (light and dark), the data sources, `each`, `when`, interpolation, actions, local
+state and navigation. An app supplies a `DataSource` (HTTP with a bearer token) and an
+`ActionHandler`; tests use fixtures. It is built for an iPad first: wide layouts use the sidebar shell.
 
 ## Testing
 

@@ -1,0 +1,9 @@
+primitive: stack
+props:
+  direction: row
+  justify: between
+  align: baseline
+  padding_y: '{space.3}'
+  rule_top: '{border.line}'
+  typography: '{type.fine}'
+  color: '{color.mute}'

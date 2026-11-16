@@ -236,6 +236,23 @@ pub struct ResolvedToken {
 }
 
 impl TokenGroup {
+    /// This group with the tokens of `over` laid on it by path; a token of `over` replaces one of the same path.
+    pub fn merged(&self, over: &TokenGroup) -> TokenGroup {
+        let mut out = self.clone();
+        out.kind = over.kind.or(out.kind);
+        if over.description.is_some() {
+            out.description = over.description.clone();
+        }
+        for (name, node) in &over.children {
+            let merged = match (out.children.get(name), node) {
+                (Some(TokenNode::Group(a)), TokenNode::Group(b)) => TokenNode::Group(a.merged(b)),
+                _ => node.clone(),
+            };
+            out.children.insert(name.clone(), merged);
+        }
+        out
+    }
+
     /// Every token in document order with its type and its value, aliases replaced by their targets.
     /// Tokens that do not resolve are left out.
     pub fn resolved(&self) -> Vec<ResolvedToken> {

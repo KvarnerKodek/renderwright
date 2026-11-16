@@ -5,6 +5,8 @@ use renderwright_spec::{
 };
 use serde_json::Value;
 
+pub(crate) const SHELL_NARROW: &str = "@media (max-width:899px){[data-rw-primitive=\"shell\"]{flex-direction:column-reverse}[data-rw-primitive=\"shell\"]>nav{width:auto;flex-direction:row;justify-content:space-around}}\n";
+
 pub(crate) const BASE: &str = "\
 *,::before,::after{box-sizing:border-box;margin:0;padding:0}
 h1,h2,h3,h4,h5,h6,p{font:inherit}
@@ -27,6 +29,10 @@ div[data-rw-primitive=\"media\"]>img{width:100%;height:100%;object-fit:cover}
 [data-rw-primitive=\"item\"]{display:list-item;list-style:disc;margin-left:1.1em}
 [data-rw-primitive=\"figure\"]>svg{display:block;width:100%;height:auto}
 [hidden]{display:none!important}
+[data-rw-primitive=\"shell\"]{display:flex;min-height:100%}
+[data-rw-primitive=\"shell\"]>nav{flex-direction:column;align-items:stretch;width:var(--rw_navwidth);flex:none}
+[data-rw-main]{flex:1;min-width:0;display:flex;flex-direction:column}
+[data-rw-primitive=\"chart\"]>svg{display:block;width:100%;height:100%}
 [data-rw-primitive=\"tabs\"]{display:flex;flex-direction:column}
 [role=\"tablist\"]{display:flex;overflow:auto}
 [data-rw-primitive=\"tablist\"]{flex-direction:row}
@@ -282,6 +288,8 @@ pub(crate) fn declarations(prop: &str, value: &Scalar) -> Vec<(&'static str, Str
             "padding_x" => "padding-inline",
             "padding_y" => "padding-block",
             "maxwidth" => "max-width",
+            "height" => "height",
+            "navwidth" => "--rw_navwidth",
             "fixed" => {
                 return vec![("flex", format!("0 1 {var}")), ("min-width", "0".to_owned())];
             }

@@ -1,0 +1,10 @@
+primitive: button
+props:
+  typography: '{type.strong}'
+  padding_x: '{space.4}'
+  height: '{size.tap}'
+  color: '{color.mute}'
+states:
+  selected:
+    color: '{color.teal}'
+    rule: '{border.accent}'

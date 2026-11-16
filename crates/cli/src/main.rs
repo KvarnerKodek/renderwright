@@ -7,7 +7,7 @@ async fn main() -> ExitCode {
     let args: Result<Args, _> = parse(std::env::args().skip(1));
     let outcome = match args {
         Ok(args) => run(&args).await.and_then(|output| {
-            if matches!(args.command, Command::Check | Command::Fmt) {
+            if matches!(args.command, Command::Check | Command::Fmt | Command::Diff) {
                 print!("{}", output.report);
             } else {
                 let out = args.out.as_ref().ok_or("-o FILE is required")?;

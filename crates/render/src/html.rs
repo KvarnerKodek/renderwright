@@ -3,6 +3,7 @@ use std::fmt::Write;
 
 use base64::Engine;
 use base64::engine::general_purpose::STANDARD;
+use renderwright_spec::bind::{expand, fixture_scope};
 use renderwright_spec::{Component, Node, Props, Scalar, Spec, VOID_PRIMITIVES, token_ref};
 
 use crate::css::{self, block, count, declarations};
@@ -39,11 +40,8 @@ pub fn html(spec: &Spec, cell: &Cell) -> Result<String, Error> {
                 .get(name)
                 .ok_or_else(|| unknown("screen", name))?;
             let attrs = format!(" data-rw-screen=\"{}\"", esc(name));
-            (
-                screen.title.as_str(),
-                attrs,
-                Cow::Borrowed(&screen.body[..]),
-            )
+            let nodes = expand(spec, name, &screen.body, &fixture_scope(spec, screen));
+            (screen.title.as_str(), attrs, Cow::<[Node]>::Owned(nodes))
         }
         Target::Component {
             name,
@@ -63,13 +61,11 @@ pub fn html(spec: &Spec, cell: &Cell) -> Result<String, Error> {
                 }
             }
             let node = Node {
-                id: None,
                 component: name.clone(),
                 variant: variant.clone(),
                 state: state.clone(),
                 text: component.children.is_empty().then(|| name.clone()),
-                props: Props::new(),
-                children: Vec::new(),
+                ..Node::default()
             };
             (name.as_str(), String::new(), Cow::Owned(vec![node]))
         }
@@ -96,6 +92,9 @@ pub fn html(spec: &Spec, cell: &Cell) -> Result<String, Error> {
     );
     for (name, component) in &spec.components {
         component_rules(&mut out, name, component);
+    }
+    if spec.components.values().any(|c| c.primitive == "shell") {
+        out.push_str(css::SHELL_NARROW);
     }
     if breakpoint.paper {
         let (w, h) = (breakpoint.width, breakpoint.height);
@@ -266,6 +265,12 @@ fn node_at(out: &mut String, spec: &Spec, node: &Node, hidden: bool) {
         }
         _ => {}
     }
+    if let Some(action) = &node.action {
+        attrs.push((
+            "data-rw-action",
+            serde_json::to_string(action).unwrap_or_default(),
+        ));
+    }
     let mut image = Vec::new();
     if primitive == "media" {
         image.extend(attr("src").map(|src| ("src", asset_src(spec, &src))));
@@ -293,6 +298,11 @@ fn node_at(out: &mut String, spec: &Spec, node: &Node, hidden: bool) {
     if primitive == "figure" {
         out.push_str(&attr("src").map(|src| svg(spec, &src)).unwrap_or_default());
         out.push_str("</figure>");
+        return;
+    }
+    if primitive == "chart" {
+        out.push_str(&chart_svg(&props));
+        out.push_str("</div>");
         return;
     }
     if VOID_PRIMITIVES.contains(&primitive) || tag == "img" {
@@ -328,6 +338,16 @@ fn node_at(out: &mut String, spec: &Spec, node: &Node, hidden: bool) {
             node_at(out, spec, child, panel && shown);
             shown |= panel;
         }
+    } else if primitive == "shell" {
+        let children = spec.children(node);
+        for child in children.iter().filter(|c| is(spec, c, "nav")) {
+            node_html(out, spec, child);
+        }
+        out.push_str("<div data-rw-main>");
+        for child in children.iter().filter(|c| !is(spec, c, "nav")) {
+            node_html(out, spec, child);
+        }
+        out.push_str("</div>");
     } else {
         for child in spec.children(node) {
             node_html(out, spec, child);
@@ -374,6 +394,77 @@ fn tab_controls(out: &mut String, spec: &Spec, node: &Node, props: &Props, list:
         .unwrap();
     }
     out.push_str("</div>");
+}
+
+/// A chart as an inline svg that takes its colour from the node's `color`.
+fn chart_svg(props: &Props) -> String {
+    let kind = props.get("kind").map(scalar).unwrap_or_default();
+    let points: Vec<f64> = props
+        .get("points")
+        .map(scalar)
+        .and_then(|p| serde_json::from_str::<Vec<(String, f64)>>(&p).ok())
+        .unwrap_or_default()
+        .into_iter()
+        .map(|(_, y)| y)
+        .collect();
+    let (w, h, pad) = (300.0_f64, 100.0_f64, 6.0_f64);
+    let mut out = format!(
+        "<svg viewBox=\"0 0 {w} {h}\" preserveAspectRatio=\"none\" role=\"img\" aria-label=\"{kind} chart\">"
+    );
+    if points.is_empty() {
+        out.push_str("</svg>");
+        return out;
+    }
+    let (lo, hi) = points
+        .iter()
+        .fold((f64::MAX, f64::MIN), |(lo, hi), y| (lo.min(*y), hi.max(*y)));
+    let lo = if kind == "bar" { lo.min(0.0) } else { lo };
+    let span = if hi > lo { hi - lo } else { 1.0 };
+    let n = points.len();
+    let x = |i: usize| {
+        if n == 1 {
+            w / 2.0
+        } else {
+            pad + (w - 2.0 * pad) * i as f64 / (n - 1) as f64
+        }
+    };
+    let y = |v: f64| h - pad - (h - 2.0 * pad) * (v - lo) / span;
+    if kind == "bar" {
+        let slot = (w - 2.0 * pad) / n as f64;
+        let base = y(0.0_f64.max(lo));
+        for (i, v) in points.iter().enumerate() {
+            let top = y(*v);
+            write!(
+                out,
+                "<rect x=\"{:.2}\" y=\"{:.2}\" width=\"{:.2}\" height=\"{:.2}\" fill=\"currentColor\"/>",
+                pad + slot * i as f64 + slot * 0.15,
+                top.min(base),
+                slot * 0.7,
+                (base - top).abs()
+            )
+            .unwrap();
+        }
+    } else {
+        let line: Vec<String> = points
+            .iter()
+            .enumerate()
+            .map(|(i, v)| format!("{:.2},{:.2}", x(i), y(*v)))
+            .collect();
+        write!(
+            out,
+            "<polyline points=\"{}\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" vector-effect=\"non-scaling-stroke\" stroke-linejoin=\"round\"/>",
+            line.join(" ")
+        )
+        .unwrap();
+        let (ex, ey) = (x(n - 1), y(points[n - 1]));
+        write!(
+            out,
+            "<path d=\"M{ex:.2} {ey:.2}h0\" stroke=\"currentColor\" stroke-width=\"7\" stroke-linecap=\"round\" vector-effect=\"non-scaling-stroke\"/>"
+        )
+        .unwrap();
+    }
+    out.push_str("</svg>");
+    out
 }
 
 /// A file of the spec as a `data:` URI; any other `src` is returned as it is.

@@ -1,0 +1,4 @@
+primitive: tablist
+props:
+  gap: '{space.2}'
+  rule: '{border.line}'

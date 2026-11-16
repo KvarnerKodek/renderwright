@@ -120,7 +120,7 @@ fn unknown_primitive() {
         "components/card.yaml",
         "primitive: stack",
         "primitive: carousel",
-        "components/card.yaml:primitive: expected a primitive (stack, grid, text, heading, button, link, input, card, media, nav, badge, table, row, cell, list, item, figure, inline, strong, code, pre, details, tabs, panel, tablist, sub), found `carousel`",
+        "components/card.yaml:primitive: expected a primitive (stack, grid, text, heading, button, link, input, card, media, nav, badge, table, row, cell, list, item, figure, inline, strong, code, pre, details, tabs, panel, tablist, sub, shell, chart), found `carousel`",
     );
 }
 
@@ -180,7 +180,7 @@ fn unknown_field() {
         "screens/home.yaml",
         "variant: primary",
         "variant: primary\n    colour: red",
-        "screens/home.yaml:body[0].children[1].colour: expected one of `id`, `component`, `variant`, `state`, `text`, `props`, `children`, found field `colour`",
+        "screens/home.yaml:body[0].children[1].colour: expected one of `id`, `component`, `each`, `as`, `when`, `action`, `variant`, `state`, `text`, `props`, `children`, found field `colour`",
     );
 }
 

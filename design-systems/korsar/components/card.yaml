@@ -1,0 +1,10 @@
+primitive: card
+props:
+  gap: '{space.2}'
+  padding: '{space.4}'
+  border: '{border.line}'
+  radius: '{radius.card}'
+  background: '{color.paper}'
+variants:
+  panel:
+    background: '{color.panel}'

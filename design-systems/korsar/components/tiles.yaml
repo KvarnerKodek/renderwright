@@ -1,0 +1,4 @@
+primitive: grid
+props:
+  track: '{size.tile}'
+  gap: '{space.2}'

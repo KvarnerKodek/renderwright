@@ -9,12 +9,13 @@ use serde::de::DeserializeOwned;
 use serde_path_to_error::Segment;
 
 use crate::diagnostic::{Diagnostic, expected, from_serde, join};
-use crate::model::{Manifest, Spec};
+use crate::model::{Manifest, Origin, Spec, names_not_in};
 use crate::tokens::{TokenGroup, group_from_value};
 use crate::validate::validate;
 
 pub const MANIFEST: &str = "spec.yaml";
 pub const ASSETS: &str = "assets";
+pub const FIXTURES: &str = "fixtures";
 
 #[derive(Debug, thiserror::Error)]
 pub enum Error {
@@ -60,18 +61,267 @@ pub fn load(dir: &Path) -> Result<Spec, Error> {
     }
 }
 
-/// Reads a spec checking only its structure, for specs that are not yet valid.
+/// Reads a spec checking only its structure, with the specs it extends merged in.
 pub fn read(dir: &Path) -> Result<Spec, Error> {
+    read_chain(dir, &mut Vec::new())
+}
+
+const MAX_DEPTH: usize = 8;
+
+fn read_chain(dir: &Path, chain: &mut Vec<PathBuf>) -> Result<Spec, Error> {
     let manifest = read_manifest(dir)?;
-    Ok(Spec {
-        name: manifest.name,
-        breakpoints: manifest.breakpoints,
+    let own = Spec {
+        name: manifest.name.clone(),
+        extends: manifest.extends.clone(),
+        overrides: manifest.overrides.clone(),
+        breakpoints: manifest.breakpoints.clone(),
         themes: read_all(&manifest.themes, |n| read_tokens(dir, &theme_path(n)))?,
-        page: manifest.page,
+        page: manifest.page.clone(),
         components: read_all(&manifest.components, |n| read_yaml(dir, &component_path(n)))?,
         screens: read_all(&manifest.screens, |n| read_yaml(dir, &screen_path(n)))?,
         assets: read_assets(dir)?,
-    })
+        fixtures: read_fixtures(dir)?,
+        origin: Default::default(),
+    };
+    if manifest.extends.is_empty() {
+        return Ok(own);
+    }
+    let here = dir.canonicalize().map_err(|source| Error::Io {
+        path: dir.to_owned(),
+        source,
+    })?;
+    if chain.contains(&here) || chain.len() >= MAX_DEPTH {
+        return Err(invalid(
+            Path::new(MANIFEST),
+            "extends".to_owned(),
+            expected("specs that do not extend each other", "a cycle"),
+        ));
+    }
+    chain.push(here);
+    let mut bases = Vec::new();
+    for (i, name) in manifest.extends.iter().enumerate() {
+        let base = locate(dir, name).ok_or_else(|| {
+            invalid(
+                Path::new(MANIFEST),
+                format!("extends[{i}]"),
+                expected(
+                    "a spec directory or the name of one under design-systems/",
+                    format!("`{name}`"),
+                ),
+            )
+        })?;
+        bases.push(read_chain(&base, chain)?);
+    }
+    chain.pop();
+    merge(manifest, own, bases)
+}
+
+/// The directory of a base: a path from `dir`, or a name found under `design-systems/` above it.
+fn locate(dir: &Path, name: &str) -> Option<PathBuf> {
+    let direct = dir.join(name);
+    if name.starts_with('.') || name.starts_with('/') {
+        return direct.join(MANIFEST).is_file().then_some(direct);
+    }
+    let from = dir.canonicalize().ok()?;
+    let mut roots: Vec<PathBuf> = std::env::var_os("RENDERWRIGHT_DESIGN_SYSTEMS")
+        .map(|p| vec![PathBuf::from(p)])
+        .unwrap_or_default();
+    roots.extend(from.ancestors().map(|a| a.join("design-systems")));
+    roots
+        .into_iter()
+        .map(|r| r.join(name))
+        .find(|c| c.join(MANIFEST).is_file())
+}
+
+/// The specs a spec extends laid over each other, without the spec itself; `None` when it extends none.
+pub fn read_base(dir: &Path) -> Result<Option<Spec>, Error> {
+    let manifest = read_manifest(dir)?;
+    if manifest.extends.is_empty() {
+        return Ok(None);
+    }
+    let mut chain = vec![dir.canonicalize().map_err(|source| Error::Io {
+        path: dir.to_owned(),
+        source,
+    })?];
+    let mut bases = Vec::new();
+    for (i, name) in manifest.extends.iter().enumerate() {
+        let at = locate(dir, name).ok_or_else(|| {
+            invalid(
+                Path::new(MANIFEST),
+                format!("extends[{i}]"),
+                expected("a spec directory or the name of one under design-systems/", format!("`{name}`")),
+            )
+        })?;
+        bases.push(read_chain(&at, &mut chain)?);
+    }
+    Ok(Some(layer(&manifest.name, bases)))
+}
+
+fn layer(name: &str, bases: Vec<Spec>) -> Spec {
+    let mut base = Spec {
+        name: name.to_owned(),
+        extends: Vec::new(),
+        overrides: Default::default(),
+        breakpoints: IndexMap::new(),
+        themes: IndexMap::new(),
+        page: None,
+        components: IndexMap::new(),
+        screens: IndexMap::new(),
+        assets: IndexMap::new(),
+        fixtures: IndexMap::new(),
+        origin: Default::default(),
+    };
+    for b in bases {
+        base.breakpoints.extend(b.breakpoints);
+        for (name, theme) in b.themes {
+            let theme = match base.themes.get(&name) {
+                Some(below) => below.merged(&theme),
+                None => theme,
+            };
+            base.themes.insert(name, theme);
+        }
+        base.page = b.page.or(base.page);
+        base.components.extend(b.components);
+        base.screens.extend(b.screens);
+        base.assets.extend(b.assets);
+        base.fixtures.extend(b.fixtures);
+    }
+    base
+}
+
+fn merge(manifest: Manifest, own: Spec, bases: Vec<Spec>) -> Result<Spec, Error> {
+    let base = layer(&own.name, bases);
+    let mut diagnostics = Vec::new();
+    overrides_of(
+        "components",
+        &manifest.components,
+        &manifest.overrides.components,
+        |n| base.components.contains_key(n),
+        &mut diagnostics,
+    );
+    overrides_of(
+        "screens",
+        &manifest.screens,
+        &manifest.overrides.screens,
+        |n| base.screens.contains_key(n),
+        &mut diagnostics,
+    );
+    let own_breakpoints: Vec<String> = own.breakpoints.keys().cloned().collect();
+    overrides_of(
+        "breakpoints",
+        &own_breakpoints,
+        &manifest.overrides.breakpoints,
+        |n| base.breakpoints.contains_key(n),
+        &mut diagnostics,
+    );
+    if !diagnostics.is_empty() {
+        return Err(Error::Invalid(diagnostics));
+    }
+    let origin = Origin {
+        components: names_not_in(&base.components, &manifest.components),
+        screens: names_not_in(&base.screens, &manifest.screens),
+        breakpoints: names_not_in(&base.breakpoints, &own_breakpoints),
+        assets: base
+            .assets
+            .keys()
+            .filter(|k| !own.assets.contains_key(*k))
+            .cloned()
+            .collect(),
+        fixtures: base
+            .fixtures
+            .keys()
+            .filter(|k| !own.fixtures.contains_key(*k))
+            .cloned()
+            .collect(),
+        themes: own.themes.clone(),
+    };
+    let mut spec = base;
+    for (name, theme) in own.themes {
+        let theme = match spec.themes.get(&name) {
+            Some(below) => below.merged(&theme),
+            None => theme,
+        };
+        spec.themes.insert(name, theme);
+    }
+    spec.breakpoints.extend(own.breakpoints);
+    spec.components.extend(own.components);
+    spec.screens.extend(own.screens);
+    spec.assets.extend(own.assets);
+    spec.fixtures.extend(own.fixtures);
+    spec.page = own.page.or(spec.page);
+    spec.extends = own.extends;
+    spec.overrides = own.overrides;
+    spec.origin = origin;
+    Ok(spec)
+}
+
+/// Reports a name defined in a base without an `overrides` entry, and an `overrides` entry that
+/// names nothing in a base or nothing this spec defines.
+fn overrides_of(
+    kind: &str,
+    defined: &[String],
+    overrides: &[String],
+    in_base: impl Fn(&str) -> bool,
+    out: &mut Vec<Diagnostic>,
+) {
+    for (i, name) in defined.iter().enumerate() {
+        if in_base(name) && !overrides.contains(name) {
+            out.push(Diagnostic {
+                file: PathBuf::from(MANIFEST),
+                path: format!("{kind}[{i}]"),
+                message: expected(
+                    format!("a name no base defines, or listed under overrides.{kind}"),
+                    format!("`{name}`"),
+                ),
+            });
+        }
+    }
+    for (i, name) in overrides.iter().enumerate() {
+        let problem = if !in_base(name) {
+            Some("a name defined by a base")
+        } else if !defined.contains(name) {
+            Some("a name this spec defines")
+        } else {
+            None
+        };
+        if let Some(want) = problem {
+            out.push(Diagnostic {
+                file: PathBuf::from(MANIFEST),
+                path: format!("overrides.{kind}[{i}]"),
+                message: expected(want, format!("`{name}`")),
+            });
+        }
+    }
+}
+
+/// Every `.json` file under `fixtures/`, by its `/`-separated path from `dir`.
+fn read_fixtures(dir: &Path) -> Result<IndexMap<String, serde_json::Value>, Error> {
+    let mut out = IndexMap::new();
+    let root = dir.join(FIXTURES);
+    let Ok(entries) = fs::read_dir(&root) else {
+        return Ok(out);
+    };
+    let mut paths: Vec<_> = entries
+        .filter_map(|e| e.ok().map(|e| e.path()))
+        .filter(|p| p.extension().is_some_and(|x| x == "json"))
+        .collect();
+    paths.sort();
+    for path in paths {
+        let name = format!(
+            "{FIXTURES}/{}",
+            path.file_name().expect("a file").to_string_lossy()
+        );
+        let text = read_file(&path)?;
+        let value = serde_json::from_str(&text).map_err(|e| {
+            invalid(
+                Path::new(&name),
+                format!("{}:{}", e.line(), e.column()),
+                from_serde(&e.to_string()),
+            )
+        })?;
+        out.insert(name, value);
+    }
+    Ok(out)
 }
 
 /// Every file under `assets/` of the spec directory, by its `/`-separated path from `dir`.
@@ -160,23 +410,42 @@ pub fn save(spec: &Spec, dir: &Path) -> Result<(), Error> {
     let manifest_path = dir.join(MANIFEST);
     write(&manifest_path, to_yaml(&manifest_path, &manifest)?)?;
     let mut written = HashSet::new();
-    for (name, tokens) in &spec.themes {
+    let themes = if spec.extends.is_empty() {
+        &spec.themes
+    } else {
+        &spec.origin.themes
+    };
+    for (name, tokens) in themes {
         let path = dir.join(theme_path(name));
         write(&path, to_json(&path, tokens)?)?;
         written.insert(path);
     }
     for (name, component) in &spec.components {
+        if spec.origin.components.contains(name) {
+            continue;
+        }
         let path = dir.join(component_path(name));
         write(&path, to_yaml(&path, component)?)?;
         written.insert(path);
     }
     for (name, screen) in &spec.screens {
+        if spec.origin.screens.contains(name) {
+            continue;
+        }
         let path = dir.join(screen_path(name));
         write(&path, to_yaml(&path, screen)?)?;
         written.insert(path);
     }
     for (name, bytes) in &spec.assets {
-        write_bytes(&dir.join(name), bytes)?;
+        if !spec.origin.assets.contains(name) {
+            write_bytes(&dir.join(name), bytes)?;
+        }
+    }
+    for (name, value) in &spec.fixtures {
+        if !spec.origin.fixtures.contains(name) {
+            let path = dir.join(name);
+            write(&path, to_json(&path, value)?)?;
+        }
     }
     remove_stale(dir, &written)
 }

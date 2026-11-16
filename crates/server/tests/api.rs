@@ -879,6 +879,12 @@ async fn save_never_writes_outside_the_root() {
 
 #[tokio::test]
 async fn a_document_renders_as_a_pdf_and_keeps_its_assets_through_an_edit() {
+    unsafe {
+        std::env::set_var(
+            "RENDERWRIGHT_DESIGN_SYSTEMS",
+            manifest("../../design-systems"),
+        )
+    };
     let (root, app) = server(Some(chrome()));
     let docs = renderwright_spec::load(&manifest("../../examples/korsar-docs")).unwrap();
     renderwright_spec::save(&docs, &root.path().join("korsar-docs")).unwrap();

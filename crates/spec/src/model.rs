@@ -9,6 +9,12 @@ use crate::tokens::TokenGroup;
 #[serde(deny_unknown_fields)]
 pub struct Spec {
     pub name: String,
+    /// The base specs this one inherits from, as written in the manifest.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub extends: Vec<String>,
+    /// The names this spec replaces in its bases.
+    #[serde(default, skip_serializing_if = "Overrides::is_empty")]
+    pub overrides: Overrides,
     pub breakpoints: IndexMap<String, Breakpoint>,
     pub themes: IndexMap<String, TokenGroup>,
     /// The component whose props style the page surface of every render.
@@ -19,6 +25,53 @@ pub struct Spec {
     /// The files under `assets/`, by path from the spec directory; not part of its JSON form.
     #[serde(skip)]
     pub assets: IndexMap<String, Vec<u8>>,
+    /// The JSON files under `fixtures/`, by path from the spec directory; not part of its JSON form.
+    #[serde(skip)]
+    pub fixtures: IndexMap<String, serde_json::Value>,
+    /// What the spec inherits and does not define itself, and its own theme files.
+    #[serde(default, rename = "inherited", skip_serializing_if = "Origin::is_empty")]
+    pub origin: Origin,
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Overrides {
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub components: Vec<String>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub screens: Vec<String>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub breakpoints: Vec<String>,
+}
+
+impl Overrides {
+    pub fn is_empty(&self) -> bool {
+        self.components.is_empty() && self.screens.is_empty() && self.breakpoints.is_empty()
+    }
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Origin {
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub components: Vec<String>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub screens: Vec<String>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub breakpoints: Vec<String>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub assets: Vec<String>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub fixtures: Vec<String>,
+    /// The token files of the spec itself, which merge over the themes of its bases.
+    #[serde(default, skip_serializing_if = "IndexMap::is_empty")]
+    pub themes: IndexMap<String, TokenGroup>,
+}
+
+impl Origin {
+    pub fn is_empty(&self) -> bool {
+        *self == Origin::default()
+    }
 }
 
 impl Spec {
@@ -59,6 +112,11 @@ impl Spec {
 #[serde(deny_unknown_fields)]
 pub struct Manifest {
     pub name: String,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub extends: Vec<String>,
+    #[serde(default, skip_serializing_if = "Overrides::is_empty")]
+    pub overrides: Overrides,
+    #[serde(default, skip_serializing_if = "IndexMap::is_empty")]
     pub breakpoints: IndexMap<String, Breakpoint>,
     pub themes: Vec<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -71,13 +129,28 @@ impl From<&Spec> for Manifest {
     fn from(spec: &Spec) -> Self {
         Manifest {
             name: spec.name.clone(),
-            breakpoints: spec.breakpoints.clone(),
-            themes: spec.themes.keys().cloned().collect(),
+            extends: spec.extends.clone(),
+            overrides: spec.overrides.clone(),
+            breakpoints: spec
+                .breakpoints
+                .iter()
+                .filter(|(k, _)| !spec.origin.breakpoints.contains(k))
+                .map(|(k, v)| (k.clone(), *v))
+                .collect(),
+            themes: if spec.extends.is_empty() {
+                spec.themes.keys().cloned().collect()
+            } else {
+                spec.origin.themes.keys().cloned().collect()
+            },
             page: spec.page.clone(),
-            components: spec.components.keys().cloned().collect(),
-            screens: spec.screens.keys().cloned().collect(),
+            components: names_not_in(&spec.components, &spec.origin.components),
+            screens: names_not_in(&spec.screens, &spec.origin.screens),
         }
     }
+}
+
+pub(crate) fn names_not_in<T>(all: &IndexMap<String, T>, skip: &[String]) -> Vec<String> {
+    all.keys().filter(|k| !skip.contains(k)).cloned().collect()
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -100,11 +173,11 @@ fn is_false(b: &bool) -> bool {
 pub const PRIMITIVES: &[&str] = &[
     "stack", "grid", "text", "heading", "button", "link", "input", "card", "media", "nav", "badge",
     "table", "row", "cell", "list", "item", "figure", "inline", "strong", "code", "pre", "details",
-    "tabs", "panel", "tablist", "sub",
+    "tabs", "panel", "tablist", "sub", "shell", "chart",
 ];
 
 /// Primitives that hold no children.
-pub const VOID_PRIMITIVES: &[&str] = &["input", "figure"];
+pub const VOID_PRIMITIVES: &[&str] = &["input", "figure", "chart"];
 
 #[derive(Debug, Clone, PartialEq, Serialize)]
 #[serde(untagged)]
@@ -169,15 +242,67 @@ pub struct Component {
 #[serde(deny_unknown_fields)]
 pub struct Screen {
     pub title: String,
+    /// Names of the values `navigate` gives this screen, read as `{{param.name}}`.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub params: Vec<String>,
+    #[serde(default, skip_serializing_if = "IndexMap::is_empty")]
+    pub data: IndexMap<String, Source>,
     pub body: Vec<Node>,
 }
 
+/// A GET the app makes for a screen and the JSON file that stands in for its answer when rendering.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Source {
+    pub get: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub fixture: Option<String>,
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Action {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub navigate: Option<String>,
+    #[serde(default, skip_serializing_if = "IndexMap::is_empty")]
+    pub params: Props,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub open: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub post: Option<Post>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub then: Option<serde_json::Value>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub refresh: Option<bool>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub back: Option<bool>,
+    #[serde(default, skip_serializing_if = "IndexMap::is_empty")]
+    pub set: Props,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Post {
+    pub url: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub body: Option<serde_json::Value>,
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Node {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub id: Option<String>,
     pub component: String,
+    /// A path to an array: the node, or for a container its children, repeats once per element.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub each: Option<String>,
+    #[serde(default, rename = "as", skip_serializing_if = "Option::is_none")]
+    pub bind: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub when: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub action: Option<Action>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub variant: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]

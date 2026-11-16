@@ -116,6 +116,9 @@ const BASE: &[&str] = &[
     "auto",
     "pre-wrap",
     "anywhere",
+    "1",
+    "column-reverse",
+    "var(--rw_navwidth)",
 ];
 
 /// Values that are not design values: the base stylesheet's, layout keywords and column counts.
@@ -467,7 +470,7 @@ fn every_design_prop_becomes_css() {
          background:var(--rw-fill);padding-inline:var(--rw-size\\.s);\
          padding-block:var(--rw-size\\.s);padding-top:var(--rw-size\\.s);\
          margin-top:var(--rw-size\\.s);margin-bottom:var(--rw-size\\.s);\
-         border-right:var(--rw-line)}"
+         border-right:var(--rw-line);height:var(--rw-size\\.s);--rw_navwidth:var(--rw-size\\.s)}"
     );
 }
 
@@ -534,13 +537,10 @@ fn elements_carry_their_component_variant_state_and_token_refs() {
 fn node_props_style_the_node_and_primitives_map_to_elements() {
     let mut spec = minimal();
     let node = |component: &str, text: Option<&str>, props: Props| Node {
-        id: None,
         component: component.into(),
-        variant: None,
-        state: None,
         text: text.map(str::to_owned),
         props,
-        children: Vec::new(),
+        ..Node::default()
     };
     let mut layout = props(&[
         ("gap", "{space.2}"),
@@ -575,6 +575,8 @@ fn node_props_style_the_node_and_primitives_map_to_elements() {
         "kit".into(),
         Screen {
             title: "Kit".into(),
+            params: Vec::new(),
+            data: Default::default(),
             body,
         },
     );
@@ -601,13 +603,9 @@ fn node_props_style_the_node_and_primitives_map_to_elements() {
 fn media_with_children_lays_them_over_the_image() {
     let mut spec = minimal();
     let text = Node {
-        id: None,
         component: "text".into(),
-        variant: None,
-        state: None,
         text: Some("Over".into()),
-        props: Props::new(),
-        children: Vec::new(),
+        ..Node::default()
     };
     let media = Node {
         component: "media".into(),
@@ -620,6 +618,8 @@ fn media_with_children_lays_them_over_the_image() {
         "kit".into(),
         Screen {
             title: "Kit".into(),
+            params: Vec::new(),
+            data: Default::default(),
             body: vec![media],
         },
     );

@@ -1,10 +1,10 @@
 use std::path::{Path, PathBuf};
 
 use renderwright_render::{Browser, Cell, Level, Target};
-use renderwright_spec::{Spec, load, save};
+use renderwright_spec::{Spec, bundle, diff, lint, load, read_base, save};
 
 pub const USAGE: &str = "usage: renderwright <html|pdf|png|check> <spec-dir> <screen> \
-[--theme NAME] [--breakpoint NAME] [--outline L0|L1|L2] [-o FILE]\n       renderwright fmt <spec-dir>";
+[--theme NAME] [--breakpoint NAME] [--outline L0|L1|L2] [-o FILE]\n       renderwright fmt|diff <spec-dir>\n       renderwright bundle <spec-dir> -o FILE";
 
 const CHROMES: &[&str] = &[
     "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
@@ -19,6 +19,8 @@ pub enum Command {
     Png,
     Check,
     Fmt,
+    Diff,
+    Bundle,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -40,6 +42,8 @@ pub fn parse<I: IntoIterator<Item = String>>(args: I) -> Result<Args, String> {
         Some("png") => Command::Png,
         Some("check") => Command::Check,
         Some("fmt") => Command::Fmt,
+        Some("diff") => Command::Diff,
+        Some("bundle") => Command::Bundle,
         other => return Err(format!("unknown command {other:?}\n{USAGE}")),
     };
     let mut positional = Vec::new();
@@ -70,7 +74,7 @@ pub fn parse<I: IntoIterator<Item = String>>(args: I) -> Result<Args, String> {
             _ => positional.push(arg),
         }
     }
-    if command == Command::Fmt {
+    if matches!(command, Command::Fmt | Command::Diff | Command::Bundle) {
         let [dir] = <[String; 1]>::try_from(positional)
             .map_err(|_| format!("expected <spec-dir>\n{USAGE}"))?;
         parsed.dir = PathBuf::from(dir);
@@ -138,6 +142,27 @@ pub async fn run(args: &Args) -> Result<Output, String> {
             failed: false,
         });
     }
+    if args.command == Command::Diff {
+        let base = read_base(&args.dir).map_err(|e| e.to_string())?;
+        let report = match base {
+            Some(base) => diff(&base, &spec).join("\n") + "\n",
+            None => "the spec extends no base\n".to_owned(),
+        };
+        return Ok(Output {
+            bytes: Vec::new(),
+            report,
+            failed: false,
+        });
+    }
+    if args.command == Command::Bundle {
+        let mut bytes = serde_json::to_vec(&bundle(&spec)).map_err(|e| e.to_string())?;
+        bytes.push(b'\n');
+        return Ok(Output {
+            bytes,
+            report: String::new(),
+            failed: false,
+        });
+    }
     let cell = cell(&spec, args)?;
     if args.command == Command::Html {
         let html = renderwright_render::html(&spec, &cell).map_err(|e| e.to_string())?;
@@ -174,8 +199,14 @@ async fn render(
             if let Some(level) = args.outline {
                 output.report = export.tree.text(level);
             }
+            let base = read_base(&args.dir).map_err(|e| e.to_string())?;
+            let lints = lint(spec, base.as_ref());
+            output.failed = !lints.is_empty();
+            for line in lints {
+                output.report.push_str(&format!("lint {line}\n"));
+            }
             let issues = export.tree.issues();
-            output.failed = !issues.is_empty();
+            output.failed |= !issues.is_empty();
             for (node, issue) in issues {
                 output
                     .report
@@ -185,7 +216,9 @@ async fn render(
                 output.report.push_str("no issues\n");
             }
         }
-        Command::Html | Command::Fmt => unreachable!("no browser needed"),
+        Command::Html | Command::Fmt | Command::Diff | Command::Bundle => {
+            unreachable!("no browser needed")
+        }
     }
     Ok(output)
 }

@@ -1,0 +1,6 @@
+primitive: shell
+props:
+  background: '{color.paper}'
+  color: '{color.ink}'
+  typography: '{type.body}'
+  navwidth: '{size.nav}'
