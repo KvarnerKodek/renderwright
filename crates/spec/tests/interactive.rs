@@ -75,3 +75,12 @@ fn the_new_design_props_refuse_literals() {
     assert!(found.iter().any(|p| p.contains("props.gradient")), "{found:?}");
     assert!(found.iter().any(|p| p.contains("props.clip")), "{found:?}");
 }
+
+#[test]
+fn post_methods_are_post_put_or_delete() {
+    let action = |m: &str| format!("- component: tab\n  action:\n    post:\n      url: /api/x\n      method: {m}\n");
+    let ok = spec_dir(TABS, &action("delete"));
+    assert_eq!(problems(&load(ok.path()).unwrap_or_else(|e| panic!("{e}"))), Vec::<String>::new());
+    let found = refused(spec_dir(TABS, &action("patch")).path());
+    assert!(found.iter().any(|p| p.contains("post, put or delete")), "{found:?}");
+}

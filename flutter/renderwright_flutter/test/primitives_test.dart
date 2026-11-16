@@ -747,6 +747,55 @@ void main() {
     expect(find.text('rows 3'), findsOneWidget);
     expect(find.textContaining('boom'), findsNothing);
   });
+
+  testWidgets('a delete action sends its method', (tester) async {
+    final actions = RecordingActionHandler();
+    final b = app([
+      node(
+        'btn',
+        text: 'Remove',
+        extra: {
+          'action': {
+            'post': {'url': '/api/x/1', 'method': 'delete'},
+          },
+        },
+      ),
+    ]);
+    await pump(tester, b, 'home', actions: actions);
+    await tester.tap(find.text('Remove'));
+    await tester.pumpAndSettle();
+    expect(actions.methods, ['delete']);
+    expect(actions.posts.single.$1, '/api/x/1');
+  });
+
+  testWidgets('a slot renders the host builder with its props', (tester) async {
+    final b = app(
+      [
+        node('slot', props: {'name': 'map', 'zoom': 3}),
+      ],
+      components: {'slot': comp('slot')},
+    );
+    await pump(
+      tester,
+      b,
+      'home',
+      slots: {'map': (context, props, env) => Text('map ${props['zoom']}')},
+    );
+    expect(find.text('map 3'), findsOneWidget);
+  });
+
+  testWidgets('an input takes its keyboard from its type', (tester) async {
+    final b = app(
+      [
+        node('input', props: {'name': 'mail', 'type': 'email'}),
+      ],
+      components: {'input': comp('input')},
+    );
+    await pump(tester, b, 'home');
+    final field = tester.widget<TextField>(find.byType(TextField));
+    expect(field.keyboardType, TextInputType.emailAddress);
+    expect(field.obscureText, isFalse);
+  });
 }
 
 class _Flaky implements DataSource {

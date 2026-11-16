@@ -36,9 +36,10 @@ class Token {
 }
 
 class Post {
-  const Post(this.url, this.body);
+  const Post(this.url, this.body, [this.method = 'post']);
   final String url;
   final Object? body;
+  final String method;
 }
 
 class Action {
@@ -67,7 +68,11 @@ class Action {
     open: j['open'] as String?,
     post: j['post'] == null
         ? null
-        : Post(_map(j['post'])['url'] as String, _map(j['post'])['body']),
+        : Post(
+            _map(j['post'])['url'] as String,
+            _map(j['post'])['body'],
+            (_map(j['post'])['method'] as String?) ?? 'post',
+          ),
     then: j['then'],
     refresh: j['refresh'] as bool?,
     back: j['back'] as bool?,

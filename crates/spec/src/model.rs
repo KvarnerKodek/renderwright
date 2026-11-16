@@ -173,11 +173,11 @@ fn is_false(b: &bool) -> bool {
 pub const PRIMITIVES: &[&str] = &[
     "stack", "grid", "text", "heading", "button", "link", "input", "card", "media", "nav", "badge",
     "table", "row", "cell", "list", "item", "figure", "inline", "strong", "code", "pre", "details",
-    "tabs", "panel", "tablist", "sub", "shell", "chart",
+    "tabs", "panel", "tablist", "sub", "shell", "chart", "slot",
 ];
 
 /// Primitives that hold no children.
-pub const VOID_PRIMITIVES: &[&str] = &["input", "figure", "chart"];
+pub const VOID_PRIMITIVES: &[&str] = &["input", "figure", "chart", "slot"];
 
 #[derive(Debug, Clone, PartialEq, Serialize)]
 #[serde(untagged)]
@@ -286,6 +286,8 @@ pub struct Post {
     pub url: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub body: Option<serde_json::Value>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub method: Option<String>,
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]

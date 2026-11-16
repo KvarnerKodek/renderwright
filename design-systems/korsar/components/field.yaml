@@ -1,0 +1,9 @@
+primitive: input
+props:
+  typography: '{type.body}'
+  padding_x: '{space.3}'
+  height: '{size.tap}'
+  radius: '{radius.control}'
+  background: '{color.panel}'
+  color: '{color.ink}'
+  border: '{border.line}'

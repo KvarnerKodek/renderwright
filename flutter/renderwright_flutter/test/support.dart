@@ -105,6 +105,7 @@ Future<RenderwrightController> pump(
   DataSource? data,
   ActionHandler? actions,
   Json params = const {},
+  Map<String, SlotBuilder> slots = const {},
 }) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
@@ -116,6 +117,7 @@ Future<RenderwrightController> pump(
       actions: actions ?? RecordingActionHandler(),
       initial: screen,
       initialParams: params,
+      slots: slots,
       themeMode: brightness == Brightness.dark
           ? ThemeMode.dark
           : ThemeMode.light,

@@ -32,6 +32,8 @@ div[data-rw-primitive=\"media\"]>img{width:100%;height:100%;object-fit:cover}
 [data-rw-primitive=\"shell\"]{display:flex;min-height:100%}
 [data-rw-primitive=\"shell\"]>nav{flex-direction:column;align-items:stretch;width:var(--rw_navwidth);flex:none}
 [data-rw-main]{flex:1;min-width:0;display:flex;flex-direction:column}
+[data-rw-primitive=\"input\"]::placeholder{color:inherit}
+[data-rw-primitive=\"slot\"]{display:flex;align-items:center;justify-content:center}
 [data-rw-primitive=\"chart\"]>svg{display:block;width:100%;height:100%}
 [data-rw-primitive=\"tabs\"]{display:flex;flex-direction:column}
 [role=\"tablist\"]{display:flex;overflow:auto}

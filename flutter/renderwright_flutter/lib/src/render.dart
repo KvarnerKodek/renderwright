@@ -32,11 +32,18 @@ const _shrinks = {
 
 const _inline = {'inline', 'strong', 'code', 'sub', 'link'};
 
+typedef SlotBuilder = Widget Function(
+  BuildContext context,
+  Json props,
+  Env env,
+);
+
 class Env {
-  const Env(this.bundle, this.tokens, this.controller);
+  const Env(this.bundle, this.tokens, this.controller, [this.slots = const {}]);
   final Bundle bundle;
   final Tokens tokens;
   final RenderwrightController? controller;
+  final Map<String, SlotBuilder> slots;
 }
 
 String _s(Object? v) => v is String ? v : (v == null ? '' : v.toString());
@@ -83,6 +90,7 @@ Widget renderNode(Env e, Node node, String path) {
     'details' => _Details(env: e, node: node, props: p, path: path),
     'shell' => _shell(e, node, p, path),
     'chart' => _chart(e, p),
+    'slot' => _Slot(env: e, props: p),
     _ => _flex(e, node, p, path, Axis.vertical),
   };
   Widget out = decorate(t, p, body);
@@ -352,17 +360,28 @@ class _InputState extends State<_Input> {
   Widget build(BuildContext context) {
     final p = widget.props;
     final name = p['name'] as String?;
-    return TextField(
-      controller: text,
-      obscureText: p['type'] == 'password',
-      onChanged: name == null
-          ? null
-          : (v) => widget.env.controller?.setForm(name, v),
-      style: DefaultTextStyle.of(context).style,
-      decoration: InputDecoration(
-        isDense: true,
-        border: InputBorder.none,
-        hintText: p['placeholder'] as String?,
+    return Semantics(
+      label: p['label'] as String?,
+      child: TextField(
+        controller: text,
+        obscureText: p['type'] == 'password',
+        keyboardType: switch (p['type']) {
+          'email' => TextInputType.emailAddress,
+          'number' => TextInputType.number,
+          'tel' => TextInputType.phone,
+          'url' => TextInputType.url,
+          _ => TextInputType.text,
+        },
+        autocorrect: p['type'] != 'password' && p['type'] != 'email',
+        onChanged: name == null
+            ? null
+            : (v) => widget.env.controller?.setForm(name, v),
+        style: DefaultTextStyle.of(context).style,
+        decoration: InputDecoration(
+          isDense: true,
+          border: InputBorder.none,
+          hintText: p['placeholder'] as String?,
+        ),
       ),
     );
   }
@@ -855,5 +874,17 @@ class _DetailsState extends State<_Details> {
         if (open) ..._kids(e, kids, widget.path),
       ],
     );
+  }
+}
+
+class _Slot extends StatelessWidget {
+  const _Slot({required this.env, required this.props});
+  final Env env;
+  final Json props;
+
+  @override
+  Widget build(BuildContext context) {
+    final build = env.slots[_s(props['name'])];
+    return build == null ? const SizedBox.shrink() : build(context, props, env);
   }
 }

@@ -777,6 +777,11 @@ impl Validator<'_> {
         }
         if let Some(post) = &action.post {
             self.template(file, &join(&join(at, "post"), "url"), &post.url);
+            if let Some(method) = &post.method {
+                if !["post", "put", "delete"].contains(&method.as_str()) {
+                    self.push(file, join(&join(at, "post"), "method"), expected("post, put or delete", format!("`{method}`")));
+                }
+            }
             if !post.url.starts_with('/') && !post.url.starts_with("http") && !post.url.starts_with("{{") {
                 let want = "a url starting with / or http";
                 self.push(file, join(&join(at, "post"), "url"), expected(want, format!("`{}`", post.url)));

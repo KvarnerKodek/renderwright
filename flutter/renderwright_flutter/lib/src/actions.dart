@@ -1,9 +1,11 @@
 import 'dart:convert';
 
+import 'package:http/http.dart' as http;
+
 import 'data.dart';
 
 abstract class ActionHandler {
-  Future<void> post(String url, Object? body);
+  Future<void> send(String method, String url, Object? body);
   Future<void> open(String url);
 }
 
@@ -13,14 +15,17 @@ class HttpActionHandler implements ActionHandler {
   final Future<void> Function(String url)? onOpen;
 
   @override
-  Future<void> post(String url, Object? body) async {
-    final response = await data.client.post(
-      data.uri(url),
-      headers: {...data.headers, 'Content-Type': 'application/json'},
-      body: jsonEncode(body),
+  Future<void> send(String method, String url, Object? body) async {
+    final request = http.Request(method.toUpperCase(), data.uri(url))
+      ..headers.addAll({...data.headers, 'Content-Type': 'application/json'});
+    if (body != null) request.body = jsonEncode(body);
+    final response = await http.Response.fromStream(
+      await data.client.send(request),
     );
     if (response.statusCode < 200 || response.statusCode >= 300) {
-      throw HttpException('POST $url answered ${response.statusCode}');
+      throw HttpException(
+        '${method.toUpperCase()} $url answered ${response.statusCode}',
+      );
     }
   }
 
@@ -30,10 +35,14 @@ class HttpActionHandler implements ActionHandler {
 
 class RecordingActionHandler implements ActionHandler {
   final List<(String, Object?)> posts = [];
+  final List<String> methods = [];
   final List<String> opened = [];
 
   @override
-  Future<void> post(String url, Object? body) async => posts.add((url, body));
+  Future<void> send(String method, String url, Object? body) async {
+    methods.add(method);
+    posts.add((url, body));
+  }
 
   @override
   Future<void> open(String url) async => opened.add(url);

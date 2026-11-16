@@ -7,5 +7,6 @@ export 'src/bind.dart'
 export 'src/bundle.dart';
 export 'src/controller.dart';
 export 'src/data.dart';
-export 'src/render.dart' show Env, renderNode, renderNodes, shellBreakpoint;
+export 'src/render.dart'
+    show Env, SlotBuilder, renderNode, renderNodes, shellBreakpoint;
 export 'src/tokens.dart' show Tokens;

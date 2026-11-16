@@ -36,17 +36,19 @@ class ScreenView extends StatelessWidget {
     required this.bundle,
     required this.controller,
     required this.entry,
+    this.slots = const {},
   });
   final Bundle bundle;
   final RenderwrightController controller;
   final Entry entry;
+  final Map<String, SlotBuilder> slots;
 
   @override
   Widget build(BuildContext context) {
     final screen = bundle.screens[entry.screen];
     if (screen == null) return Center(child: Text('no screen ${entry.screen}'));
     final tokens = tokensFor(bundle, Theme.of(context).brightness);
-    final env = Env(bundle, tokens, controller);
+    final env = Env(bundle, tokens, controller, slots);
     final nodes = expand(
       bundle,
       entry.screen,
@@ -121,6 +123,7 @@ class RenderwrightApp extends StatefulWidget {
     this.initialParams = const {},
     this.themeMode = ThemeMode.system,
     this.title,
+    this.slots = const {},
   });
   final Bundle bundle;
   final DataSource data;
@@ -129,6 +132,7 @@ class RenderwrightApp extends StatefulWidget {
   final Map<String, Object?> initialParams;
   final ThemeMode themeMode;
   final String? title;
+  final Map<String, SlotBuilder> slots;
 
   @override
   State<RenderwrightApp> createState() => _RenderwrightAppState();
@@ -170,6 +174,7 @@ class _RenderwrightAppState extends State<RenderwrightApp> {
                     bundle: widget.bundle,
                     controller: controller,
                     entry: controller.stack[i],
+                    slots: widget.slots,
                   ),
                 ),
             ],

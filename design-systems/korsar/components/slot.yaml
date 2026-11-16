@@ -1,0 +1,6 @@
+primitive: slot
+props:
+  height: "{size.tile}"
+  border: "{border.line}"
+  radius: "{radius.control}"
+  color: "{color.ink2}"

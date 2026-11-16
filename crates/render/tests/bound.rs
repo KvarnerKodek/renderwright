@@ -37,3 +37,12 @@ fn the_shell_nav_and_chart_render() {
     assert!(doc.contains("<svg"));
     assert!(doc.contains("max-width:899px"));
 }
+
+#[test]
+fn inputs_slots_and_methods_reach_the_markup() {
+    let doc = gallery("ipad-portrait", "light");
+    assert!(doc.contains("<input"));
+    assert!(doc.contains("name=\"label\""));
+    assert!(doc.contains("data-rw-primitive=\"slot\""));
+    assert!(doc.contains("&quot;method&quot;:&quot;put&quot;") || doc.contains("\"method\":\"put\""));
+}

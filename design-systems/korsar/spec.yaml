@@ -8,6 +8,14 @@ breakpoints:
     width: 820
     height: 1180
     fluid: true
+  ipad-portrait:
+    width: 1024
+    height: 1366
+    fluid: true
+  ipad-landscape:
+    width: 1366
+    height: 1024
+    fluid: true
   mobile:
     width: 390
     height: 844
@@ -54,6 +62,8 @@ components:
 - badge
 - chip
 - button
+- field
+- slot
 - tabs
 - tab
 - tablist

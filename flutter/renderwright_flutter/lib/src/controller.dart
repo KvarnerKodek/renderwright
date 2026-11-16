@@ -102,7 +102,7 @@ class RenderwrightController extends ChangeNotifier {
     final post = action.post;
     if (post != null) {
       try {
-        await actions.post(post.url, post.body);
+        await actions.send(post.method, post.url, post.body);
       } catch (error) {
         top.error = error;
         notifyListeners();

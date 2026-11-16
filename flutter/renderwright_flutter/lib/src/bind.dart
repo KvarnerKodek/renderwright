@@ -208,6 +208,7 @@ Action interpolateAction(Action a, Scope scope) => Action(
       : Post(
           interpolate(a.post!.url, scope),
           _interpolateValue(a.post!.body, scope),
+          a.post!.method,
         ),
   then: _interpolateValue(a.then, scope),
   refresh: a.refresh,

@@ -81,6 +81,38 @@ body:
           text: Heads up
         - component: note
           text: A callout holds a short message.
+    - component: card
+      children:
+      - component: section_title
+        text: Inputs
+      - component: field
+        props:
+          name: label
+          placeholder: Name
+          label: Name
+          type: text
+      - component: hstack
+        children:
+        - component: button
+          text: Rename
+          action:
+            post:
+              url: /api/v1/records/1
+              method: put
+              body:
+                title: '{{form.label}}'
+            then: refresh
+        - component: button
+          variant: secondary
+          text: Remove
+          action:
+            post:
+              url: /api/v1/records/1
+              method: delete
+            then: back
+      - component: slot
+        props:
+          name: map
     - component: footer
       children:
       - component: fine

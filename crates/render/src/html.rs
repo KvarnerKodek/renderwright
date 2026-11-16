@@ -305,6 +305,11 @@ fn node_at(out: &mut String, spec: &Spec, node: &Node, hidden: bool) {
         out.push_str("</div>");
         return;
     }
+    if primitive == "slot" {
+        out.push_str(&esc(&props.get("name").map(scalar).unwrap_or_default()));
+        out.push_str("</div>");
+        return;
+    }
     if VOID_PRIMITIVES.contains(&primitive) || tag == "img" {
         return;
     }

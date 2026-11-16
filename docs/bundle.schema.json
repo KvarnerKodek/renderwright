@@ -89,7 +89,7 @@
         "navigate": {"type": "string"},
         "params": {"$ref": "#/$defs/props"},
         "open": {"type": "string"},
-        "post": {"type": "object", "required": ["url"], "properties": {"url": {"type": "string"}, "body": {}}},
+        "post": {"type": "object", "required": ["url"], "properties": {"url": {"type": "string"}, "body": {}, "method": {"enum": ["post", "put", "delete"]}}},
         "then": {},
         "refresh": {"type": "boolean"},
         "back": {"type": "boolean"},
