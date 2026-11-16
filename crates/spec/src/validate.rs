@@ -6,7 +6,7 @@ use serde_json::Value;
 
 use crate::diagnostic::{Diagnostic, describe, expected, join};
 use crate::io::{MANIFEST, component_path, screen_path, theme_path};
-use crate::bind::{FILTERS, condition, is_name, is_path, references, root_of};
+use crate::bind::{FILTERS, LOCALE, STRINGS_ROOT, Scope, condition, has_template, interpolate, is_name, is_path, lookup, references, root_of};
 use crate::model::{
     Action, Component, Node, PRIMITIVES, Props, Scalar, Screen, Spec, VOID_PRIMITIVES,
 };
@@ -194,7 +194,7 @@ struct Validator<'a> {
     roots: Option<Vec<String>>,
 }
 
-const ROOTS: &[&str] = &["param", "form", "ui", "index"];
+const ROOTS: &[&str] = &["param", "form", "ui", "index", STRINGS_ROOT];
 const ACTION_PRIMITIVES: &[&str] = &["button", "link", "card", "row", "item"];
 const CHARTS: &[&str] = &["line", "bar", "sparkline"];
 
@@ -495,8 +495,32 @@ impl Validator<'_> {
         }
     }
 
+    fn sources(&self, src: &str) -> Vec<String> {
+        if !has_template(src) {
+            return vec![src.to_owned()];
+        }
+        self.spec
+            .strings
+            .iter()
+            .map(|(locale, strings)| {
+                let scope = Scope::from([
+                    (STRINGS_ROOT.to_owned(), strings.clone()),
+                    (LOCALE.to_owned(), serde_json::Value::String(locale.clone())),
+                ]);
+                interpolate(src, &scope)
+            })
+            .collect()
+    }
+
     fn figure(&mut self, file: &Path, props: &Props) {
-        let svg = matches!(props.get("src"), Some(Scalar::Str(s)) if s.ends_with(".svg") && self.spec.assets.contains_key(s));
+        let svg = match props.get("src") {
+            None => true,
+            Some(Scalar::Str(s)) => self
+                .sources(s)
+                .iter()
+                .all(|s| s.ends_with(".svg") && self.spec.assets.contains_key(s)),
+            Some(_) => false,
+        };
         if !svg {
             let found = props.get("src").map_or("no src".to_owned(), literal);
             self.push(
@@ -513,9 +537,9 @@ impl Validator<'_> {
             if key == "src"
                 && let Scalar::Str(s) = value
                 && s.starts_with("assets/")
-                && !self.spec.assets.contains_key(s)
+                && let Some(missing) = self.sources(s).into_iter().find(|s| !self.spec.assets.contains_key(s))
             {
-                self.push(file, at, expected("a file under assets/", format!("`{s}`")));
+                self.push(file, at, expected("a file under assets/", format!("`{missing}`")));
                 continue;
             }
             let want = DESIGN_PROPS.iter().find(|(k, _)| k == key).map(|(_, t)| *t);
@@ -620,6 +644,7 @@ impl Validator<'_> {
             roots.push(name.clone());
         }
         self.roots = Some(roots);
+        self.template(file, "title", &screen.title);
         let mut ids = HashMap::<String, String>::new();
         for (i, node) in screen.body.iter().enumerate() {
             self.node(file, &format!("body[{i}]"), node, &mut ids);
@@ -644,6 +669,9 @@ impl Validator<'_> {
             Some(roots) => roots.iter().any(|r| r == root),
             None => true,
         };
+        if root == STRINGS_ROOT && known {
+            self.string_key(file, at, path);
+        }
         let allowed = only.is_empty() || only.contains(&root);
         if !known || !allowed {
             let names = match (&self.roots, only.is_empty()) {
@@ -659,6 +687,27 @@ impl Validator<'_> {
                 let want = format!("a filter of {}", FILTERS.join(", "));
                 self.push(file, at.to_owned(), expected(want, format!("`{name}`")));
             }
+        }
+    }
+
+    fn string_key(&mut self, file: &Path, at: &str, path: &str) {
+        if self.spec.strings.is_empty() {
+            let want = "texts under strings/<locale>.yaml";
+            return self.push(file, at.to_owned(), expected(want, format!("`{path}` and no strings")));
+        }
+        let missing: Vec<&str> = self
+            .spec
+            .strings
+            .iter()
+            .filter(|(_, value)| {
+                let scope = crate::bind::Scope::from([(STRINGS_ROOT.to_owned(), (*value).clone())]);
+                !matches!(lookup(&scope, path), Some(v) if v.is_string())
+            })
+            .map(|(locale, _)| locale.as_str())
+            .collect();
+        if !missing.is_empty() {
+            let want = format!("a string key defined in every locale: `{path}`");
+            self.push(file, at.to_owned(), expected(want, format!("missing in {}", missing.join(", "))));
         }
     }
 

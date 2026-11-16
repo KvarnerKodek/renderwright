@@ -579,6 +579,7 @@ fn node_props_style_the_node_and_primitives_map_to_elements() {
             title: "Kit".into(),
             params: Vec::new(),
             data: Default::default(),
+            pages: 1,
             body,
         },
     );
@@ -622,6 +623,7 @@ fn media_with_children_lays_them_over_the_image() {
             title: "Kit".into(),
             params: Vec::new(),
             data: Default::default(),
+            pages: 1,
             body: vec![media],
         },
     );
@@ -774,6 +776,7 @@ fn a_reveal_links_triggers_to_named_panels() {
         title: "Revealing".into(),
         params: Vec::new(),
         data: Default::default(),
+        pages: 1,
         body: vec![group],
     });
     assert_eq!(validate(&spec), vec![]);

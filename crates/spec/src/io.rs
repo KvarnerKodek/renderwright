@@ -16,6 +16,7 @@ use crate::validate::validate;
 pub const MANIFEST: &str = "spec.yaml";
 pub const ASSETS: &str = "assets";
 pub const FIXTURES: &str = "fixtures";
+pub const STRINGS: &str = "strings";
 
 #[derive(Debug, thiserror::Error)]
 pub enum Error {
@@ -81,6 +82,8 @@ fn read_chain(dir: &Path, chain: &mut Vec<PathBuf>) -> Result<Spec, Error> {
         screens: read_all(&manifest.screens, |n| read_yaml(dir, &screen_path(n)))?,
         assets: read_assets(dir)?,
         fixtures: read_fixtures(dir)?,
+        strings: read_strings(dir)?,
+        locale: None,
         origin: Default::default(),
     };
     if manifest.extends.is_empty() {
@@ -169,6 +172,8 @@ fn layer(name: &str, bases: Vec<Spec>) -> Spec {
         screens: IndexMap::new(),
         assets: IndexMap::new(),
         fixtures: IndexMap::new(),
+        strings: IndexMap::new(),
+        locale: None,
         origin: Default::default(),
     };
     for b in bases {
@@ -185,8 +190,36 @@ fn layer(name: &str, bases: Vec<Spec>) -> Spec {
         base.screens.extend(b.screens);
         base.assets.extend(b.assets);
         base.fixtures.extend(b.fixtures);
+        merge_strings(&mut base.strings, b.strings);
     }
     base
+}
+
+fn merge_strings(into: &mut IndexMap<String, serde_json::Value>, from: IndexMap<String, serde_json::Value>) {
+    for (locale, value) in from {
+        match into.get_mut(&locale) {
+            Some(below) => deep_merge(below, value),
+            None => {
+                into.insert(locale, value);
+            }
+        }
+    }
+}
+
+fn deep_merge(into: &mut serde_json::Value, from: serde_json::Value) {
+    match (into, from) {
+        (serde_json::Value::Object(a), serde_json::Value::Object(b)) => {
+            for (k, v) in b {
+                match a.get_mut(&k) {
+                    Some(below) => deep_merge(below, v),
+                    None => {
+                        a.insert(k, v);
+                    }
+                }
+            }
+        }
+        (into, from) => *into = from,
+    }
 }
 
 fn merge(manifest: Manifest, own: Spec, bases: Vec<Spec>) -> Result<Spec, Error> {
@@ -233,6 +266,12 @@ fn merge(manifest: Manifest, own: Spec, bases: Vec<Spec>) -> Result<Spec, Error>
             .filter(|k| !own.fixtures.contains_key(*k))
             .cloned()
             .collect(),
+        strings: base
+            .strings
+            .keys()
+            .filter(|k| !own.strings.contains_key(*k))
+            .cloned()
+            .collect(),
         themes: own.themes.clone(),
     };
     let mut spec = base;
@@ -248,6 +287,7 @@ fn merge(manifest: Manifest, own: Spec, bases: Vec<Spec>) -> Result<Spec, Error>
     spec.screens.extend(own.screens);
     spec.assets.extend(own.assets);
     spec.fixtures.extend(own.fixtures);
+    merge_strings(&mut spec.strings, own.strings);
     spec.page = own.page.or(spec.page);
     spec.extends = own.extends;
     spec.overrides = own.overrides;
@@ -320,6 +360,25 @@ fn read_fixtures(dir: &Path) -> Result<IndexMap<String, serde_json::Value>, Erro
             )
         })?;
         out.insert(name, value);
+    }
+    Ok(out)
+}
+
+/// Every `strings/<locale>.yaml`, by locale.
+fn read_strings(dir: &Path) -> Result<IndexMap<String, serde_json::Value>, Error> {
+    let mut out = IndexMap::new();
+    let Ok(entries) = fs::read_dir(dir.join(STRINGS)) else {
+        return Ok(out);
+    };
+    let mut paths: Vec<_> = entries
+        .filter_map(|e| e.ok().map(|e| e.path()))
+        .filter(|p| p.extension().is_some_and(|x| x == "yaml"))
+        .collect();
+    paths.sort();
+    for path in paths {
+        let locale = path.file_stem().expect("a file").to_string_lossy().into_owned();
+        let value = read_yaml(dir, &Path::new(STRINGS).join(format!("{locale}.yaml")))?;
+        out.insert(locale, value);
     }
     Ok(out)
 }
@@ -445,6 +504,12 @@ pub fn save(spec: &Spec, dir: &Path) -> Result<(), Error> {
         if !spec.origin.fixtures.contains(name) {
             let path = dir.join(name);
             write(&path, to_json(&path, value)?)?;
+        }
+    }
+    for (locale, value) in &spec.strings {
+        if !spec.origin.strings.contains(locale) {
+            let path = dir.join(STRINGS).join(format!("{locale}.yaml"));
+            write(&path, to_yaml(&path, value)?)?;
         }
     }
     remove_stale(dir, &written)

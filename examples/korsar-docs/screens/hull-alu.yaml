@@ -1,421 +1,1119 @@
-title: Korsar d.o.o. · Sentinel USV aluminium hull specification
+title: '{{t.doc.ttl.alu}}'
+data:
+  hull:
+    get: /hull-alu
+    fixture: fixtures/hull-alu.json
+pages: 3
 body:
-- component: doc
+- component: book
   children:
-  - component: bar
+  - component: leaf
     children:
-    - component: masthead
+    - component: bar
       children:
-      - component: title
-        text: SENTINEL USV · ALUMINIUM HULL
-      - component: meta
-        text: Korsar d.o.o. · Rev A · 2026-11-16
-    - component: rule
-  - component: hero
-    children:
-    - component: render
-      props:
-        alt: The catamaran with the aluminium hulls and the bridge
-        src: assets/render.png
-    - component: facts
-      children:
-      - component: tiles
+      - component: masthead
         children:
-        - component: tile
+        - component: title
+          text: '{{t.doc.title.alu}}'
+        - component: meta
+          text: '{{t.doc.meta.p1}}'
+      - component: rule
+    - component: hero
+      children:
+      - component: render
+        props:
+          alt: '{{t.alt.render.alu}}'
+          src: assets/render.png
+      - component: facts
+        children:
+        - component: tiles
           children:
-          - component: tile_value
-            text: 2 off
-          - component: tile_label
-            text: identical hulls
-        - component: tile
+          - component: tile
+            children:
+            - component: tile_value
+              text: '2'
+            - component: tile_label
+              text: '{{t.tile.off}}'
+          - component: tile
+            children:
+            - component: tile_value
+              text: '{{hull.dim.loa | fixed:0}}'
+            - component: tile_label
+              text: '{{t.tile.len}}'
+          - component: tile
+            children:
+            - component: tile_value
+              text: '{{hull.dim.beam | fixed:0}}'
+            - component: tile_label
+              text: '{{t.tile.beam}}'
+          - component: tile
+            children:
+            - component: tile_value
+              text: '{{hull.dim.depth | fixed:0}}'
+            - component: tile_label
+              text: '{{t.tile.depth}}'
+          - component: tile
+            children:
+            - component: tile_value
+              text: '{{hull.mass.limit | fixed:0}}'
+            - component: tile_label
+              text: '{{t.tile.max}}'
+          - component: tile
+            children:
+            - component: tile_value
+              text: '{{hull.mass.pred | fixed:1}}'
+            - component: tile_label
+              text: '{{t.tile.pred}}'
+        - component: note
+          text: '{{t.p1.note}}'
+    - component: sheet
+      children:
+      - component: fig
+        props:
+          src: assets/drawings/ga-{{t.meta.locale}}.svg
+          alt: '{{t.alt.ga}}'
+    - component: split
+      children:
+      - component: wide
+        children:
+        - component: section_title
+          text: '{{t.sec.lam.alu}}'
+        - component: schedule
           children:
-          - component: tile_value
-            text: 2 500
-          - component: tile_label
-            text: length
-        - component: tile
+          - component: tr
+            children:
+            - component: td
+              variant: label
+              text: '{{t.lam.alu.0.k}}'
+            - component: td
+              text: '{{t.lam.alu.0.v}}'
+          - component: tr
+            children:
+            - component: td
+              variant: label
+              text: '{{t.lam.alu.1.k}}'
+            - component: td
+              text: '{{t.lam.alu.1.v}}'
+          - component: tr
+            children:
+            - component: td
+              variant: label
+              text: '{{t.lam.alu.2.k}}'
+            - component: td
+              text: '{{t.lam.alu.2.v}}'
+          - component: tr
+            children:
+            - component: td
+              variant: label
+              text: '{{t.lam.alu.3.k}}'
+            - component: td
+              text: '{{t.lam.alu.3.v}}'
+          - component: tr
+            children:
+            - component: td
+              variant: label
+              text: '{{t.lam.alu.4.k}}'
+            - component: td
+              text: '{{t.lam.alu.4.v}}'
+          - component: tr
+            children:
+            - component: td
+              variant: label
+              text: '{{t.lam.alu.5.k}}'
+            - component: td
+              text: '{{t.lam.alu.5.v}}'
+      - component: plate
+        children:
+        - component: section_title
+          text: '{{t.sec.midship}}'
+        - component: fig
+          props:
+            src: assets/drawings/mid-{{t.meta.locale}}.svg
+            alt: '{{t.alt.mid}}'
+    - component: doc
+      children:
+      - component: section_title
+        text: '{{t.sec.fit}}'
+      - component: fittings
+        children:
+        - component: tr
           children:
-          - component: tile_value
-            text: '300'
-          - component: tile_label
-            text: beam
-        - component: tile
+          - component: th
+            variant: index
+            text: '{{t.h.num}}'
+          - component: th
+            variant: label
+            text: '{{t.h.item}}'
+          - component: th
+            variant: position
+            text: '{{t.h.pos}}'
+          - component: th
+            text: '{{t.h.spec}}'
+        - component: tr
           children:
-          - component: tile_value
-            text: '330'
-          - component: tile_label
-            text: depth
-        - component: tile
+          - component: td
+            variant: index
+            text: '1'
+          - component: td
+            variant: item
+            text: '{{t.fit.alu.0.item}}'
+          - component: td
+            variant: position
+            text: '{{t.fit.alu.0.pos}}'
+          - component: td
+            text: '{{t.fit.alu.0.spec}}'
+        - component: tr
           children:
-          - component: tile_value
-            text: 16 kg
-          - component: tile_label
-            text: max mass each
-        - component: tile
+          - component: td
+            variant: index
+            text: '2'
+          - component: td
+            variant: item
+            text: '{{t.fit.alu.1.item}}'
+          - component: td
+            variant: position
+            text: '{{t.fit.alu.1.pos}}'
+          - component: td
+            text: '{{t.fit.alu.1.spec}}'
+        - component: tr
           children:
-          - component: tile_value
-            text: 14.5 kg
-          - component: tile_label
-            text: predicted
+          - component: td
+            variant: index
+            text: '3'
+          - component: td
+            variant: item
+            text: '{{t.fit.alu.2.item}}'
+          - component: td
+            variant: position
+            text: '{{t.fit.alu.2.pos}}'
+          - component: td
+            text: '{{t.fit.alu.2.spec}}'
+        - component: tr
+          children:
+          - component: td
+            variant: index
+            text: '4'
+          - component: td
+            variant: item
+            text: '{{t.fit.alu.3.item}}'
+          - component: td
+            variant: position
+            text: '{{t.fit.alu.3.pos}}'
+          - component: td
+            text: '{{t.fit.alu.3.spec}}'
+        - component: tr
+          children:
+          - component: td
+            variant: index
+            text: '5'
+          - component: td
+            variant: item
+            text: '{{t.fit.alu.4.item}}'
+          - component: td
+            variant: position
+            text: '{{t.fit.alu.4.pos}}'
+          - component: td
+            text: '{{t.fit.alu.4.spec}}'
+    - component: doc
+      children:
+      - component: section_title
+        text: '{{t.sec.timeline}}'
+      - component: fig
+        props:
+          src: assets/drawings/strip-alu-{{t.meta.locale}}.svg
+          alt: '{{t.alt.strip}}'
+  - component: leaf
+    children:
+    - component: bar
+      children:
+      - component: masthead
+        children:
+        - component: title
+          text: '{{t.doc.title.alu}}'
+        - component: meta
+          text: '{{t.doc.meta.p2}}'
+      - component: rule
+    - component: split
+      children:
+      - component: c8
+        children:
+        - component: section_title
+          text: '{{t.sec.coords}}'
+        - component: note
+          text: '{{t.p2.coords}}'
+        - component: fittings
+          children:
+          - component: tr
+            children:
+            - component: thl
+              variant: long
+              text: '{{t.h.dim}}'
+            - component: thn
+              text: '{{t.h.mm}}'
+            - component: thl
+              variant: after
+              text: '{{t.h.tol}}'
+          - component: tr
+            children:
+            - component: tcl
+              variant: long
+              text: '{{t.dim.loa}}'
+            - component: tcn
+              text: '{{hull.dim.loa | fixed:2}}'
+            - component: tcl
+              variant: after
+              text: '{{t.dimt.loa}}'
+          - component: tr
+            children:
+            - component: tcl
+              variant: long
+              text: '{{t.dim.beam}}'
+            - component: tcn
+              text: '{{hull.dim.beam | fixed:1}}'
+            - component: tcl
+              variant: after
+              text: '{{t.dimt.beam}}'
+          - component: tr
+            children:
+            - component: tcl
+              variant: long
+              text: '{{t.dim.depth}}'
+            - component: tcn
+              text: '{{hull.dim.depth | fixed:1}}'
+            - component: tcl
+              variant: after
+              text: '{{t.dimt.depth}}'
+          - component: tr
+            children:
+            - component: tcl
+              variant: long
+              text: '{{t.dim.crown}}'
+            - component: tcn
+              text: '{{hull.dim.crown | fixed:1}}'
+            - component: tcl
+              variant: after
+              text: '{{t.dimt.crown}}'
+          - component: tr
+            children:
+            - component: tcl
+              variant: long
+              text: '{{t.dim.rise}}'
+            - component: tcn
+              text: '{{hull.dim.rise | fixed:1}}'
+            - component: tcl
+              variant: after
+              text: '{{t.dimt.rise}}'
+          - component: tr
+            children:
+            - component: tcl
+              variant: long
+              text: '{{t.dim.space}}'
+            - component: tcn
+              text: '{{hull.dim.space | fixed:0}}'
+            - component: tcl
+              variant: after
+              text: '{{t.dimt.space}}'
+          - component: tr
+            children:
+            - component: tcl
+              variant: long
+              text: '{{t.dim.draft}}'
+            - component: tcn
+              text: '{{hull.hydro_ready.draft_fresh | fixed:1}}'
+            - component: tcl
+              variant: after
+              text: '{{t.dimt.draft}}'
+      - component: c4
+        children:
+        - component: section_title
+          text: '{{t.sec.bodyplan}}'
+        - component: fig
+          props:
+            src: assets/drawings/bp-{{t.meta.locale}}.svg
+            alt: '{{t.alt.bp}}'
+    - component: doc
+      children:
+      - component: section_title
+        text: '{{t.sec.offsets}}'
+      - component: split
+        children:
+        - component: c6
+          children:
+          - component: offsets
+            children:
+            - component: tr
+              children:
+              - component: thn
+                text: '{{t.h.x}}'
+              - component: thn
+                text: '{{t.h.kz}}'
+              - component: thn
+                text: '{{t.h.lcy}}'
+              - component: thn
+                text: '{{t.h.lcz}}'
+              - component: thn
+                text: '{{t.h.ucy}}'
+              - component: thn
+                text: '{{t.h.ucz}}'
+              - component: thn
+                text: '{{t.h.crz}}'
+              - component: thn
+                text: '{{t.h.gir}}'
+            - component: tr
+              each: hull.off_a
+              children:
+              - component: tcn
+                text: '{{item.x | fixed:1}}'
+              - component: tcn
+                text: '{{item.kz | fixed:1}}'
+              - component: tcn
+                text: '{{item.lcy | fixed:1}}'
+              - component: tcn
+                text: '{{item.lcz | fixed:1}}'
+              - component: tcn
+                text: '{{item.ucy | fixed:1}}'
+              - component: tcn
+                text: '{{item.ucz | fixed:1}}'
+              - component: tcn
+                text: '{{item.crz | fixed:1}}'
+              - component: tcn
+                text: '{{item.gir | fixed:1}}'
+        - component: c6
+          children:
+          - component: offsets
+            children:
+            - component: tr
+              children:
+              - component: thn
+                text: '{{t.h.x}}'
+              - component: thn
+                text: '{{t.h.kz}}'
+              - component: thn
+                text: '{{t.h.lcy}}'
+              - component: thn
+                text: '{{t.h.lcz}}'
+              - component: thn
+                text: '{{t.h.ucy}}'
+              - component: thn
+                text: '{{t.h.ucz}}'
+              - component: thn
+                text: '{{t.h.crz}}'
+              - component: thn
+                text: '{{t.h.gir}}'
+            - component: tr
+              each: hull.off_b
+              children:
+              - component: tcn
+                text: '{{item.x | fixed:1}}'
+              - component: tcn
+                text: '{{item.kz | fixed:1}}'
+              - component: tcn
+                text: '{{item.lcy | fixed:1}}'
+              - component: tcn
+                text: '{{item.lcz | fixed:1}}'
+              - component: tcn
+                text: '{{item.ucy | fixed:1}}'
+              - component: tcn
+                text: '{{item.ucz | fixed:1}}'
+              - component: tcn
+                text: '{{item.crz | fixed:1}}'
+              - component: tcn
+                text: '{{item.gir | fixed:1}}'
+    - component: doc
+      children:
+      - component: section_title
+        text: '{{t.sec.profile}}'
+      - component: sheet
+        children:
+        - component: fig
+          props:
+            src: assets/drawings/pw-{{t.meta.locale}}.svg
+            alt: '{{t.alt.pw}}'
+    - component: doc
+      children:
+      - component: section_title
+        text: '{{t.sec.fitc}}'
+      - component: fittings
+        children:
+        - component: tr
+          children:
+          - component: thl
+            variant: long
+            text: '{{t.h.item}}'
+          - component: thn
+            text: '{{t.h.x}}'
+          - component: thn
+            text: '{{t.h.y}}'
+          - component: thn
+            text: '{{t.h.z}}'
+          - component: thl
+            variant: after
+            text: '{{t.h.size}}'
+        - component: tr
+          children:
+          - component: tcl
+            variant: long
+            text: '{{t.fc.hatch}}'
+          - component: tcn
+            text: '630'
+          - component: tcn
+            text: '0'
+          - component: tcn
+            text: '{{t.fcz.hatch}}'
+          - component: tcl
+            variant: after
+            text: '{{t.fcs.hatch}}'
+        - component: tr
+          children:
+          - component: tcl
+            variant: long
+            text: '{{t.fc.flange}}'
+          - component: tcn
+            text: '630'
+          - component: tcn
+            text: '0'
+          - component: tcn
+            text: '{{t.fcz.flange}}'
+          - component: tcl
+            variant: after
+            text: '{{t.fcs.flange}}'
+        - component: tr
+          children:
+          - component: tcl
+            variant: long
+            text: '{{t.fc.strut}}'
+          - component: tcn
+            text: '485'
+          - component: tcn
+            text: '0'
+          - component: tcn
+            text: '{{t.fcz.strut}}'
+          - component: tcl
+            variant: after
+            text: '{{t.fcs.strut}}'
+        - component: tr
+          children:
+          - component: tcl
+            variant: long
+            text: '{{t.fc.tubeA}}'
+          - component: tcn
+            text: '990'
+          - component: tcn
+            text: '0'
+          - component: tcn
+            text: '{{t.fcz.tubeA}}'
+          - component: tcl
+            variant: after
+            text: '{{t.fcs.tubeA}}'
+        - component: tr
+          children:
+          - component: tcl
+            variant: long
+            text: '{{t.fc.tubeF}}'
+          - component: tcn
+            text: 1 650
+          - component: tcn
+            text: '0'
+          - component: tcn
+            text: '{{t.fcz.tubeF}}'
+          - component: tcl
+            variant: after
+            text: '{{t.fcs.tubeF}}'
+        - component: tr
+          children:
+          - component: tcl
+            variant: long
+            text: '{{t.fc.axis}}'
+          - component: tcn
+            text: 990, 1 650
+          - component: tcn
+            text: ±575
+          - component: tcn
+            text: '{{t.fcn.axis}}'
+          - component: tcl
+            variant: after
+            text: '{{t.fcs.axis}}'
+        - component: tr
+          children:
+          - component: tcl
+            variant: long
+            text: '{{t.fc.sonar}}'
+          - component: tcn
+            text: 1 290
+          - component: tcn
+            text: '0'
+          - component: tcn
+            text: '{{t.fcz.sonar}}'
+          - component: tcl
+            variant: after
+            text: '{{t.fcs.sonar}}'
+        - component: tr
+          children:
+          - component: tcl
+            variant: long
+            text: '{{t.fc.cam}}'
+          - component: tcn
+            text: 1 290
+          - component: tcn
+            text: '0'
+          - component: tcn
+            text: '{{t.fcz.cam}}'
+          - component: tcl
+            variant: after
+            text: '{{t.fcs.cam}}'
+        - component: tr
+          children:
+          - component: tcl
+            variant: long
+            text: '{{t.fc.batt}}'
+          - component: tcn
+            text: '630'
+          - component: tcn
+            text: '0'
+          - component: tcn
+            text: '70'
+          - component: tcl
+            variant: after
+            text: '{{t.fcs.batt}}'
+        - component: tr
+          children:
+          - component: tcl
+            variant: long
+            text: '{{t.fc.fr}}'
+          - component: tcn
+            text: 330, 900, 1 450, 1 900
+          - component: tcn
+            text: '0'
+          - component: tcn
+            text: '{{t.fcz.fr}}'
+          - component: tcl
+            variant: after
+            text: '{{t.fcs.fr}}'
+        - component: tr
+          children:
+          - component: tcl
+            variant: long
+            text: '{{t.fc.thr}}'
+          - component: tcn
+            text: '225'
+          - component: tcn
+            text: '0'
+          - component: tcn
+            text: '-110'
+          - component: tcl
+            variant: after
+            text: '{{t.fcs.thr}}'
+    - component: split
+      children:
+      - component: c7
+        children:
+        - component: section_title
+          text: '{{t.sec.hydro}}'
+        - component: offsets
+          children:
+          - component: tr
+            children:
+            - component: thn
+              text: '{{t.h.draft}}'
+            - component: thn
+              text: '{{t.h.vol}}'
+            - component: thn
+              text: '{{t.h.pf}}'
+            - component: thn
+              text: '{{t.h.ps}}'
+            - component: thn
+              text: '{{t.h.lcb}}'
+            - component: thn
+              text: '{{t.h.tpc}}'
+          - component: tr
+            each: hull.hydro
+            children:
+            - component: tcn
+              text: '{{item.draft | fixed:0}}'
+            - component: tcn
+              text: '{{item.vol | fixed:1}}'
+            - component: tcn
+              text: '{{item.pair_fresh | fixed:1}}'
+            - component: tcn
+              text: '{{item.pair_sea | fixed:1}}'
+            - component: tcn
+              text: '{{item.lcb | fixed:0}}'
+            - component: tcn
+              text: '{{item.tpc | fixed:2}}'
+      - component: c5
+        children:
+        - component: section_title
+          text: '{{t.sec.mass}}'
+        - component: fittings
+          children:
+          - component: tr
+            children:
+            - component: thl
+              variant: long
+              text: '{{t.h.item}}'
+            - component: thn
+              text: '{{t.h.kg}}'
+          - component: tr
+            children:
+            - component: tcl
+              variant: long
+              text: '{{t.mass.alu.bb}}'
+            - component: tcn
+              text: '{{hull.mass.bb | fixed:2}}'
+          - component: tr
+            children:
+            - component: tcl
+              variant: long
+              text: '{{t.mass.alu.sid}}'
+            - component: tcn
+              text: '{{hull.mass.sid | fixed:2}}'
+          - component: tr
+            children:
+            - component: tcl
+              variant: long
+              text: '{{t.mass.alu.dec}}'
+            - component: tcn
+              text: '{{hull.mass.dec | fixed:2}}'
+          - component: tr
+            children:
+            - component: tcl
+              variant: long
+              text: '{{t.mass.alu.fr}}'
+            - component: tcn
+              text: '{{hull.mass.fr | fixed:2}}'
+          - component: tr
+            children:
+            - component: tcl
+              variant: long
+              text: '{{t.mass.alu.bars}}'
+            - component: tcn
+              text: '{{hull.mass.bars | fixed:2}}'
+          - component: tr
+            children:
+            - component: tcl
+              variant: long
+              text: '{{t.mass.alu.dbl}}'
+            - component: tcn
+              text: '{{hull.mass.dbl | fixed:2}}'
+          - component: tr
+            children:
+            - component: tcl
+              variant: long
+              text: '{{t.mass.alu.pred}}'
+            - component: tcn
+              text: '{{hull.mass.stbd | fixed:2}}'
+          - component: tr
+            children:
+            - component: tcl
+              variant: long
+              text: '{{t.mass.alu.port}}'
+            - component: tcn
+              text: '{{hull.mass.port | fixed:2}}'
+          - component: tr
+            children:
+            - component: tcl
+              variant: long
+              text: '{{t.mass.alu.limit}}'
+            - component: tcn
+              text: '{{hull.mass.limit | fixed:2}}'
+  - component: leaf
+    children:
+    - component: bar
+      children:
+      - component: masthead
+        children:
+        - component: title
+          text: '{{t.doc.title.alu}}'
+        - component: meta
+          text: '{{t.doc.meta.p3}}'
+      - component: rule
+    - component: doc
+      children:
+      - component: section_title
+        text: '{{t.sec.cut}}'
+      - component: sheet
+        children:
+        - component: fig
+          props:
+            src: assets/drawings/cut-alu-{{t.meta.locale}}.svg
+            alt: '{{t.alt.cut}}'
       - component: note
-        text: Build two identical hulls. The bridge (cross tubes and deck housing) is shown for reference and is supplied by Korsar d.o.o. The outer surface is the datum.
-  - component: sheet
-    children:
-    - component: drawing
-  - component: split
-    children:
-    - component: wide
+        text: '{{t.p3.cut}}'
+    - component: doc
       children:
       - component: section_title
-        text: Construction schedule (welded aluminium baseline)
-      - component: schedule
+        text: '{{t.sec.frames}}'
+      - component: sheet
         children:
-        - component: tr
-          children:
-          - component: td
-            variant: label
-            text: Material
-          - component: td
-            text: Marine plate 5083-H111 or H321. Frames and bars 5083 or 5052. Filler 5183 or 5356. MIG pulse or TIG.
-        - component: tr
-          children:
-          - component: td
-            variant: label
-            text: Shell
-          - component: td
-            text: Bottom and sides 2 mm. Deck 1.5 mm. Roll the R120 bilge, or form it from segments within ±3 mm of the offsets. Continuous watertight seam welds. Keel centreline flat bar 30 × 4, x 200 to 1 300.
-        - component: tr
-          children:
-          - component: td
-            variant: label
-            text: Frames F1 to F4
-          - component: td
-            text: x 400, 900, 1 380, 1 900. Open rings 2 mm plate, 25 deep, intermittent weld 40 on 120 pitch to the shell. Keep clear of the battery bay x 460 to 800, the equipment bay x 960 to 1 240 and the sonar bore. Builder may move them.
-        - component: tr
-          children:
-          - component: td
-            variant: label
-            text: Doubler plates inside
-          - component: td
-            text: Tube pads 150 × 210 × 4. Strut pad 200 × 100 × 6. Hatch frame 25 wide × 4 round the opening. Bore rings 20 wide × 4. Tapped blind, no hole through the shell.
-        - component: tr
-          children:
-          - component: td
-            variant: label
-            text: Finish
-          - component: td
-            text: Degrease, epoxy barrier primer, white 2-pack PU. No copper antifouling. Isolate stainless and bronze fixings with sleeves and washers. One zinc anode on the keel bar. Distortion 3 mm or less under a 500 mm batten.
-    - component: plate
+        - component: fig
+          props:
+            src: assets/drawings/frames-alu-{{t.meta.locale}}.svg
+            alt: '{{t.alt.frames}}'
+    - component: doc
       children:
       - component: section_title
-        text: Midship section, x 800
-      - component: section_drawing
-  - component: doc
-    children:
-    - component: section_title
-      text: Fittings
-    - component: fittings
+        text: '{{t.sec.holes}}'
+      - component: fittings
+        children:
+        - component: tr
+          children:
+          - component: thl
+            text: '{{t.h.id}}'
+          - component: thl
+            variant: long
+            text: '{{t.h.feat}}'
+          - component: thl
+            variant: after
+            text: '{{t.h.parts}}'
+          - component: thl
+            variant: after
+            text: '{{t.h.where}}'
+        - component: tr
+          children:
+          - component: tcl
+            variant: mono
+            text: '{{t.id.A}}'
+          - component: tcl
+            variant: long
+            text: '{{t.th.A}}'
+          - component: tcl
+            variant: after
+            text: '{{t.thp.A}}'
+          - component: tcl
+            variant: after
+            text: '{{t.thw.A}}'
+        - component: tr
+          children:
+          - component: tcl
+            variant: mono
+            text: '{{t.id.B}}'
+          - component: tcl
+            variant: long
+            text: '{{t.th.B}}'
+          - component: tcl
+            variant: after
+            text: '{{t.thp.B}}'
+          - component: tcl
+            variant: after
+            text: '{{t.thw.B}}'
+        - component: tr
+          children:
+          - component: tcl
+            variant: mono
+            text: '{{t.id.C}}'
+          - component: tcl
+            variant: long
+            text: '{{t.th.C}}'
+          - component: tcl
+            variant: after
+            text: '{{t.thp.C}}'
+          - component: tcl
+            variant: after
+            text: '{{t.thw.C}}'
+        - component: tr
+          children:
+          - component: tcl
+            variant: mono
+            text: '{{t.id.D}}'
+          - component: tcl
+            variant: long
+            text: '{{t.th.D}}'
+          - component: tcl
+            variant: after
+            text: '{{t.thp.D}}'
+          - component: tcl
+            variant: after
+            text: '{{t.thw.D}}'
+        - component: tr
+          children:
+          - component: tcl
+            variant: mono
+            text: '{{t.id.E}}'
+          - component: tcl
+            variant: long
+            text: '{{t.th.E}}'
+          - component: tcl
+            variant: after
+            text: '{{t.thp.E}}'
+          - component: tcl
+            variant: after
+            text: '{{t.thw.E}}'
+        - component: tr
+          children:
+          - component: tcl
+            variant: mono
+            text: '{{t.id.F}}'
+          - component: tcl
+            variant: long
+            text: '{{t.th.F}}'
+          - component: tcl
+            variant: after
+            text: '{{t.thp.F}}'
+          - component: tcl
+            variant: after
+            text: '{{t.thw.F}}'
+        - component: tr
+          children:
+          - component: tcl
+            variant: mono
+            text: '{{t.id.G}}'
+          - component: tcl
+            variant: long
+            text: '{{t.th.G}}'
+          - component: tcl
+            variant: after
+            text: '{{t.thp.G}}'
+          - component: tcl
+            variant: after
+            text: '{{t.thw.G}}'
+        - component: tr
+          children:
+          - component: tcl
+            variant: mono
+            text: '{{t.id.H}}'
+          - component: tcl
+            variant: long
+            text: '{{t.th.H}}'
+          - component: tcl
+            variant: after
+            text: '{{t.thp.H}}'
+          - component: tcl
+            variant: after
+            text: '{{t.thw.H}}'
+    - component: split
       children:
-      - component: tr
+      - component: c7
         children:
-        - component: th
-          variant: index
-          text: '#'
-        - component: th
-          variant: label
-          text: Item
-        - component: th
-          variant: position
-          text: Position
-        - component: th
-          text: Specification
-      - component: tr
+        - component: section_title
+          text: '{{t.sec.weld}}'
+        - component: steps
+          children:
+          - component: check
+            text: '{{t.weld.0}}'
+          - component: check
+            text: '{{t.weld.1}}'
+          - component: check
+            text: '{{t.weld.2}}'
+          - component: check
+            text: '{{t.weld.3}}'
+          - component: check
+            text: '{{t.weld.4}}'
+          - component: check
+            text: '{{t.weld.5}}'
+        - component: doc
+          children:
+          - component: section_title
+            text: '{{t.sec.blind}}'
+          - component: fittings
+            children:
+            - component: tr
+              children:
+              - component: thl
+                text: '{{t.h.tpart}}'
+              - component: thl
+                text: '{{t.h.thr}}'
+              - component: thl
+                text: '{{t.h.drill}}'
+              - component: thl
+                variant: after
+                text: '{{t.h.tpat}}'
+            - component: tr
+              children:
+              - component: tcl
+                variant: mono
+                text: '{{t.id.TPD_aft__TPD_fwd}}'
+              - component: tcl
+                variant: mono
+                text: '{{t.id.M6}}'
+              - component: tcl
+                variant: mono
+                text: '{{t.tapd.TPD}}'
+              - component: tcl
+                variant: after
+                text: '{{t.tapn.TPD}}'
+            - component: tr
+              children:
+              - component: tcl
+                variant: mono
+                text: '{{t.id.SPD}}'
+              - component: tcl
+                variant: mono
+                text: '{{t.id.M6}}'
+              - component: tcl
+                variant: mono
+                text: '{{t.tapd.SPD}}'
+              - component: tcl
+                variant: after
+                text: '{{t.tapn.SPD}}'
+            - component: tr
+              children:
+              - component: tcl
+                variant: mono
+                text: '{{t.id.HFR}}'
+              - component: tcl
+                variant: mono
+                text: '{{t.id.M5}}'
+              - component: tcl
+                variant: mono
+                text: '{{t.tapd.HFR}}'
+              - component: tcl
+                variant: after
+                text: '{{t.tapn.HFR}}'
+      - component: c5
         children:
-        - component: td
-          variant: index
-          text: '1'
-        - component: td
-          variant: item
-          text: Battery hatch
-        - component: td
-          variant: position
-          text: x 430 to 830, y 0
-        - component: td
-          text: Opening 370 × 192. Flange 400 × 222, landing 15 wide, flat to 0.5. M5 blind tapped holes at 60 pitch in the 4 mm frame. Lid and gasket by Korsar d.o.o.
-      - component: tr
-        children:
-        - component: td
-          variant: index
-          text: '2'
-        - component: td
-          variant: item
-          text: Thruster strut pad
-        - component: td
-          variant: position
-          text: x 435 to 535, y 0
-        - component: td
-          text: Strut 100 × 50, 75 deep. Design load 200 N fore and aft, apply a factor of 3. M6 blind tapped holes in the 6 mm doubler, pattern per the model.
-      - component: tr
-        children:
-        - component: td
-          variant: index
-          text: '3'
-        - component: td
-          variant: item
-          text: Cross tube pads (2)
-        - component: td
-          variant: position
-          text: x 990 and 1 650
-        - component: td
-          text: Tube Ø60 rests on the deck crown, axis z 374. Tube end 30 past the hull centreline. M6 blind tapped holes in the 4 mm doubler, pattern per the model.
-      - component: tr
-        children:
-        - component: td
-          variant: index
-          text: '4'
-        - component: td
-          variant: item
-          text: Sonar bore (stbd only)
-        - component: td
-          variant: position
-          text: x 1 290, y 0
-        - component: td
-          text: Ø76 bore, pad 260 × 150 × 22 per the model, built as a welded boxed pad. Ring weld all round.
-      - component: tr
-        children:
-        - component: td
-          variant: index
-          text: '5'
-        - component: td
-          variant: item
-          text: Camera window (port only)
-        - component: td
-          variant: position
-          text: x 1 290, y 0
-        - component: td
-          text: Ø44 bore flush with the keel, ring weld all round. No pad.
-  - component: doc
-    children:
-    - component: caption
+        - component: section_title
+          text: '{{t.sec.bom}}'
+        - component: fittings
+          children:
+          - component: tr
+            children:
+            - component: thl
+              variant: long
+              text: '{{t.h.part}}'
+            - component: thn
+              text: '{{t.h.qty}}'
+            - component: thn
+              text: '{{t.h.kg}}'
+          - component: tr
+            children:
+            - component: tcl
+              variant: long
+              text: '{{t.bom.bot}}'
+            - component: tcn
+              text: '{{hull.qty.bot}}'
+            - component: tcn
+              text: '{{hull.mass.bot | fixed:2}}'
+          - component: tr
+            children:
+            - component: tcl
+              variant: long
+              text: '{{t.bom.bil}}'
+            - component: tcn
+              text: '{{hull.qty.bil}}'
+            - component: tcn
+              text: '{{hull.mass.bil | fixed:2}}'
+          - component: tr
+            children:
+            - component: tcl
+              variant: long
+              text: '{{t.bom.sid}}'
+            - component: tcn
+              text: '{{hull.qty.sid}}'
+            - component: tcn
+              text: '{{hull.mass.sid | fixed:2}}'
+          - component: tr
+            children:
+            - component: tcl
+              variant: long
+              text: '{{t.bom.dec}}'
+            - component: tcn
+              text: '{{hull.qty.dec}}'
+            - component: tcn
+              text: '{{hull.mass.dec | fixed:2}}'
+          - component: tr
+            children:
+            - component: tcl
+              variant: long
+              text: '{{t.bom.fr}}'
+            - component: tcn
+              text: '{{hull.qty.fr}}'
+            - component: tcn
+              text: '{{hull.mass.fr | fixed:2}}'
+          - component: tr
+            children:
+            - component: tcl
+              variant: long
+              text: '{{t.bom.trn}}'
+            - component: tcn
+              text: '{{hull.qty.trn}}'
+            - component: tcn
+              text: '{{hull.mass.trn | fixed:2}}'
+          - component: tr
+            children:
+            - component: tcl
+              variant: long
+              text: '{{t.bom.kbr}}'
+            - component: tcn
+              text: '{{hull.qty.kbr}}'
+            - component: tcn
+              text: '{{hull.mass.kbr | fixed:2}}'
+          - component: tr
+            children:
+            - component: tcl
+              variant: long
+              text: '{{t.bom.stm}}'
+            - component: tcn
+              text: '{{hull.qty.stm}}'
+            - component: tcn
+              text: '{{hull.mass.stm | fixed:2}}'
+          - component: tr
+            children:
+            - component: tcl
+              variant: long
+              text: '{{t.bom.tpd}}'
+            - component: tcn
+              text: '{{hull.qty.tpd}}'
+            - component: tcn
+              text: '{{hull.mass.tpd | fixed:2}}'
+          - component: tr
+            children:
+            - component: tcl
+              variant: long
+              text: '{{t.bom.spd}}'
+            - component: tcn
+              text: '{{hull.qty.spd}}'
+            - component: tcn
+              text: '{{hull.mass.spd | fixed:2}}'
+          - component: tr
+            children:
+            - component: tcl
+              variant: long
+              text: '{{t.bom.hfr}}'
+            - component: tcn
+              text: '{{hull.qty.hfr}}'
+            - component: tcn
+              text: '{{hull.mass.hfr | fixed:2}}'
+          - component: tr
+            children:
+            - component: tcl
+              variant: long
+              text: '{{t.bom.rng}}'
+            - component: tcn
+              text: '{{hull.qty.rng}}'
+            - component: tcn
+              text: '{{hull.mass.rng | fixed:2}}'
+          - component: tr
+            children:
+            - component: tcl
+              variant: long
+              text: '{{t.bom.sp}}'
+            - component: tcn
+              text: '{{hull.qty.sp}}'
+            - component: tcn
+              text: '{{hull.mass.sp | fixed:2}}'
+    - component: doc
       children:
       - component: section_title
-        text: Hull offsets, outer surface
-      - component: note
-        text: The 3D model (STL) supplied with this sheet governs where the table is coarse.
-    - component: offsets
+        text: '{{t.sec.gantt.alu}}'
+      - component: sheet
+        children:
+        - component: fig
+          props:
+            src: assets/drawings/gantt-alu-{{t.meta.locale}}.svg
+            alt: '{{t.alt.gantt.alu}}'
+    - component: doc
       children:
-      - component: tr
+      - component: section_title
+        text: '{{t.sec.inspect}}'
+      - component: checks
         children:
-        - component: th
-          variant: stub
-          text: Station from stern, mm
-        - component: th
-          variant: num
-          text: '0'
-        - component: th
-          variant: num
-          text: '200'
-        - component: th
-          variant: num
-          text: '400'
-        - component: th
-          variant: num
-          text: '600'
-        - component: th
-          variant: num
-          text: '800'
-        - component: th
-          variant: num
-          text: '1000'
-        - component: th
-          variant: num
-          text: '1200'
-        - component: th
-          variant: num
-          text: '1400'
-        - component: th
-          variant: num
-          text: '1600'
-        - component: th
-          variant: num
-          text: '1800'
-        - component: th
-          variant: num
-          text: '2000'
-        - component: th
-          variant: num
-          text: '2200'
-        - component: th
-          variant: num
-          text: '2400'
-        - component: th
-          variant: num
-          text: '2500'
-      - component: tr
-        children:
-        - component: td
-          variant: rowhead
-          text: Half beam
-        - component: td
-          variant: num
-          text: '143'
-        - component: td
-          variant: num
-          text: '145'
-        - component: td
-          variant: num
-          text: '147'
-        - component: td
-          variant: num
-          text: '148'
-        - component: td
-          variant: num
-          text: '150'
-        - component: td
-          variant: num
-          text: '148'
-        - component: td
-          variant: num
-          text: '146'
-        - component: td
-          variant: num
-          text: '136'
-        - component: td
-          variant: num
-          text: '121'
-        - component: td
-          variant: num
-          text: '101'
-        - component: td
-          variant: num
-          text: '77'
-        - component: td
-          variant: num
-          text: '49'
-        - component: td
-          variant: num
-          text: '17'
-        - component: td
-          variant: num
-          text: '1'
-      - component: tr
-        children:
-        - component: td
-          variant: rowhead
-          text: Keel above base line
-        - component: td
-          variant: num
-          text: '0'
-        - component: td
-          variant: num
-          text: '0'
-        - component: td
-          variant: num
-          text: '0'
-        - component: td
-          variant: num
-          text: '0'
-        - component: td
-          variant: num
-          text: '0'
-        - component: td
-          variant: num
-          text: '0'
-        - component: td
-          variant: num
-          text: '0'
-        - component: td
-          variant: num
-          text: '1'
-        - component: td
-          variant: num
-          text: '9'
-        - component: td
-          variant: num
-          text: '30'
-        - component: td
-          variant: num
-          text: '64'
-        - component: td
-          variant: num
-          text: '110'
-        - component: td
-          variant: num
-          text: '167'
-        - component: td
-          variant: num
-          text: '198'
-      - component: tr
-        children:
-        - component: td
-          variant: rowhead
-          text: Deck above base line
-        - component: td
-          variant: num
-          text: '341'
-        - component: td
-          variant: num
-          text: '342'
-        - component: td
-          variant: num
-          text: '342'
-        - component: td
-          variant: num
-          text: '334'
-        - component: td
-          variant: num
-          text: '334'
-        - component: td
-          variant: num
-          text: '347'
-        - component: td
-          variant: num
-          text: '342'
-        - component: td
-          variant: num
-          text: '341'
-        - component: td
-          variant: num
-          text: '340'
-        - component: td
-          variant: num
-          text: '338'
-        - component: td
-          variant: num
-          text: '336'
-        - component: td
-          variant: num
-          text: '334'
-        - component: td
-          variant: num
-          text: '331'
-        - component: td
-          variant: num
-          text: '330'
-  - component: doc
-    children:
-    - component: section_title
-      text: Acceptance
-    - component: checks
-      children:
-      - component: check
-        text: 'Mass 16 kg or less per hull as delivered. Predicted 14.5 kg: shell 11.7, frames and bars 1.3, doublers and frames 1.5. Record the actual mass.'
-      - component: check
-        text: Outer surface within ±3 mm of the model. Hulls identical. Pad stations x 990 and 1 650 within ±2 mm.
-      - component: check
-        text: Leak test 5 kPa for 10 minutes with the hatch fitted, no loss.
-      - component: check
-        text: Battery bay clear of the 330 × 172 × 215 pack by 8 or more. Wall there 4 or less.
-      - component: check
-        text: Bore gauge Ø76 passes. Hatch landing flat to 0.5.
-      - component: check
-        text: Mark port or starboard and a serial on the stern. Supply the plate certificates and the welder qualifications.
-  - component: bar
-    children:
-    - component: hairline
-    - component: colophon
-      children:
-      - component: fine
-        text: Korsar d.o.o. · Sentinel USV aluminium hull specification
-      - component: fine
-        text: Dimensions in mm · x from stern · y from hull centreline · z up from keel
+        - component: check
+          text: '{{t.chk.alu.0}}'
+        - component: check
+          text: '{{t.chk.alu.1}}'
+        - component: check
+          text: '{{t.chk.alu.2}}'
+        - component: check
+          text: '{{t.chk.alu.3}}'
+        - component: check
+          text: '{{t.chk.alu.4}}'

@@ -327,6 +327,7 @@ fn spec() -> impl Strategy<Value = Spec> {
             title,
             params: Vec::new(),
             data: IndexMap::new(),
+            pages: 1,
             body,
         });
     (
@@ -362,6 +363,8 @@ fn spec() -> impl Strategy<Value = Spec> {
                 screens: IndexMap::from_iter(screens),
                 assets: IndexMap::new(),
                 fixtures: IndexMap::new(),
+                strings: IndexMap::new(),
+                locale: None,
                 origin: Default::default(),
             },
         )

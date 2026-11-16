@@ -58,7 +58,7 @@ fn a_figure_is_inlined_without_its_prolog_so_the_theme_reaches_it() {
     let mut spec = korsar();
     let svg = "<?xml version=\"1.0\"?>\n<svg viewBox=\"0 0 1 1\"><rect/></svg>\n";
     spec.assets
-        .insert("assets/drawings/hull.svg".into(), svg.as_bytes().to_vec());
+        .insert("assets/drawings/ga-en.svg".into(), svg.as_bytes().to_vec());
     let html = html(&spec, &cell("hull-grp", "a4-portrait", "light")).unwrap();
     assert!(html.contains("<svg viewBox=\"0 0 1 1\"><rect/></svg></figure>"));
     assert!(!html.contains("<?xml"));
@@ -82,11 +82,12 @@ fn both_themes_render_the_same_nodes() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
-async fn each_hull_document_is_one_clean_page_in_both_themes() {
-    let spec = korsar();
+async fn each_hull_document_is_three_clean_pages_in_both_themes_and_locales() {
     let browser = Browser::launch(chrome()).await.unwrap();
-    for screen in ["hull-grp", "hull-alu"] {
-        for theme in ["light", "dark"] {
+    for (screen, locale, theme) in matrix_cells() {
+        {
+            let mut spec = korsar();
+            spec.locale = Some(locale.to_owned());
             let cell = cell(screen, "a4-portrait", theme);
             let export = browser.export(&spec, &cell, None).await.unwrap();
             let issues: Vec<_> = export
@@ -98,10 +99,22 @@ async fn each_hull_document_is_one_clean_page_in_both_themes() {
             assert!(issues.is_empty(), "{cell}: {issues:?}");
             let pdf = browser.pdf(&spec, &cell).await.unwrap();
             assert!(pdf.starts_with(b"%PDF-"));
-            assert_eq!(pages(&pdf), 1, "{cell}");
+            assert_eq!(pages(&pdf), 3, "{cell} {locale}");
         }
     }
     browser.close().await;
+}
+
+fn matrix_cells() -> Vec<(&'static str, &'static str, &'static str)> {
+    let mut out = Vec::new();
+    for screen in ["hull-grp", "hull-alu"] {
+        for locale in ["en", "hr"] {
+            for theme in ["light", "dark"] {
+                out.push((screen, locale, theme));
+            }
+        }
+    }
+    out
 }
 
 #[tokio::test(flavor = "multi_thread")]
@@ -112,12 +125,12 @@ async fn content_below_the_page_is_an_issue_on_a_paper_breakpoint_only() {
     let cell = cell("hull-grp", "a4-portrait", "light");
     let export = browser.export(&spec, &cell, None).await.unwrap();
     let overflow = export.tree.issues().into_iter().find_map(|(node, issue)| match issue {
-        Issue::Overflow { room: 800, content, .. } => Some((node.label(), *content)),
+        Issue::Overflow { room: 2400, content, .. } => Some((node.label(), *content)),
         _ => None,
     });
     let (node, content) = overflow.expect("no page overflow reported");
-    assert_eq!(node, "doc");
-    assert!(content > 800);
+    assert_eq!(node, "book");
+    assert!(content > 2400);
     spec.breakpoints["a4-portrait"].paper = false;
     let export = browser.export(&spec, &cell, None).await.unwrap();
     assert!(

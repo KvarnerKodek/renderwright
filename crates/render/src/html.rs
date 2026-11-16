@@ -3,7 +3,7 @@ use std::fmt::Write;
 
 use base64::Engine;
 use base64::engine::general_purpose::STANDARD;
-use renderwright_spec::bind::{expand, fixture_scope};
+use renderwright_spec::bind::{expand, fixture_scope, interpolate};
 use renderwright_spec::{Component, Node, Props, Scalar, Spec, VOID_PRIMITIVES, max_width, token_ref};
 
 use crate::css::{self, block, count, declarations};
@@ -23,6 +23,14 @@ fn unknown(kind: &'static str, name: &str) -> Error {
     }
 }
 
+/// The sheets a cell prints on: the screen's `pages`, one for a component.
+pub fn pages(spec: &Spec, cell: &Cell) -> u32 {
+    match &cell.target {
+        Target::Screen(name) => spec.screens.get(name).map_or(1, |s| s.pages),
+        Target::Component { .. } => 1,
+    }
+}
+
 /// The standalone HTML document for one cell of a valid spec.
 pub fn html(spec: &Spec, cell: &Cell) -> Result<String, Error> {
     let theme = spec
@@ -33,15 +41,21 @@ pub fn html(spec: &Spec, cell: &Cell) -> Result<String, Error> {
         .breakpoints
         .get(&cell.breakpoint)
         .ok_or_else(|| unknown("breakpoint", &cell.breakpoint))?;
-    let (title, body_attrs, nodes) = match &cell.target {
+    let (title, body_attrs, nodes, pages) = match &cell.target {
         Target::Screen(name) => {
             let screen = spec
                 .screens
                 .get(name)
                 .ok_or_else(|| unknown("screen", name))?;
             let attrs = format!(" data-rw-screen=\"{}\"", esc(name));
-            let nodes = expand(spec, name, &screen.body, &fixture_scope(spec, screen));
-            (screen.title.as_str(), attrs, Cow::<[Node]>::Owned(nodes))
+            let scope = fixture_scope(spec, screen);
+            let nodes = expand(spec, name, &screen.body, &scope);
+            (
+                interpolate(&screen.title, &scope),
+                attrs,
+                Cow::<[Node]>::Owned(nodes),
+                screen.pages,
+            )
         }
         Target::Component {
             name,
@@ -67,7 +81,7 @@ pub fn html(spec: &Spec, cell: &Cell) -> Result<String, Error> {
                 text: component.children.is_empty().then(|| name.clone()),
                 ..Node::default()
             };
-            (name.as_str(), String::new(), Cow::Owned(vec![node]))
+            (name.clone(), String::new(), Cow::Owned(vec![node]), 1)
         }
     };
 
@@ -76,9 +90,10 @@ pub fn html(spec: &Spec, cell: &Cell) -> Result<String, Error> {
         None => body_attrs,
     };
     let mut out = format!(
-        "<!doctype html>\n<html lang=\"en\" data-rw-theme=\"{}\" data-rw-breakpoint=\"{}\">\n\
+        "<!doctype html>\n<html lang=\"{}\" data-rw-theme=\"{}\" data-rw-breakpoint=\"{}\">\n\
          <head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"{}\">\n\
          <title>{}</title>\n<style>\n{}\n{}",
+        esc(spec.active_locale().unwrap_or("en")),
         esc(&cell.theme),
         esc(&cell.breakpoint),
         if breakpoint.fluid {
@@ -86,7 +101,7 @@ pub fn html(spec: &Spec, cell: &Cell) -> Result<String, Error> {
         } else {
             format!("width={}", breakpoint.width)
         },
-        esc(title),
+        esc(&title),
         css::theme_rule(theme),
         css::BASE,
     );
@@ -99,10 +114,11 @@ pub fn html(spec: &Spec, cell: &Cell) -> Result<String, Error> {
     }
     if breakpoint.paper {
         let (w, h) = (breakpoint.width, breakpoint.height);
+        let total = h * pages;
         writeln!(
             out,
             "@page{{size:{w}px {h}px;margin:0}}\nhtml{{-webkit-print-color-adjust:exact;print-color-adjust:exact}}\n\
-             @media print{{html,body{{width:{w}px;height:{h}px;overflow:clip}}}}"
+             @media print{{html,body{{width:{w}px;height:{total}px;overflow:clip}}}}"
         )
         .unwrap();
     }

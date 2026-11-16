@@ -42,6 +42,17 @@ figure`. A component is a primitive plus design props; a node is `component`, `t
 - Fonts available offline: Inter, JetBrains Mono, Space Grotesk. Nothing loads from the network.
 - Write generated specs as JSON-flavoured YAML if easier, then run `renderwright fmt <dir>` for canonical files.
 
+## Locales and multi-page documents
+- `strings/<locale>.yaml` (nested names) holds the texts; nodes use `{{t.group.key}}` in `text`, string props and
+  the screen `title`. Never write literal words in a screen: `check` lints them. Same keys in every locale.
+- `renderwright pdf|png|html|check <dir> <screen> --locale hr`. Keep `t.meta.locale` in each file and name locale
+  figures `assets/drawings/x-{{t.meta.locale}}.svg`; every locale must have its file.
+- `{{x | fixed:1}}` and `{{x | number}}` follow the locale (Croatian: thin space and comma); `t.format.thousands`
+  and `t.format.decimal` override. Numbers inside a string are written per locale by hand.
+- `pages: 3` on a screen: three sibling nodes as tall as the paper breakpoint (give the component `height`
+  and `clip: hidden`), wrapped in a gapless stack. The PDF has that many pages.
+- Have a native speaker review translated wording before it goes to a supplier.
+
 ## Pages with panels (web artifacts)
 - A breakpoint with `fluid: true` makes a responsive page: its HTML declares `width=device-width`. Use
   `track`, `basis` (growing column), `fixed` (column of a width that shrinks) and `wrap` for layout.
@@ -92,7 +103,7 @@ overrides:
 ## Commands
 ```
 renderwright check <dir> <screen> [--theme T] [--breakpoint B] [--outline L1]   # issues, exit 1 on any
-renderwright pdf   <dir> <screen> [--theme T] [--breakpoint B] -o out.pdf
+renderwright pdf   <dir> <screen> [--theme T] [--breakpoint B] [--locale L] -o out.pdf
 renderwright png   <dir> <screen> ... -o out.png
 renderwright html  <dir> <screen> ... -o out.html
 renderwright fmt   <dir>

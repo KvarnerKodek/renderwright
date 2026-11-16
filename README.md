@@ -46,8 +46,23 @@ inlined, so its styles reach the theme: inside the SVG, `var(--rw-color\.ink)` i
 A `media` `src` may name any file under `assets/`. Layout props are `span` (1 to 12 grid columns),
 `width`, `textalign`, `rule` (a border token on the bottom edge) and `rule_top`.
 
+A screen with `pages: N` prints on N sheets of the paper breakpoint: put N sibling nodes, each as tall as
+the page, in its body. Content below the Nth page is an overflow issue.
+
 `examples/korsar-docs` is the template: one theme in light and dark, shared components, and two
-screens, `hull-grp` and `hull-alu`, that differ only in content.
+three-page screens, `hull-grp` and `hull-alu`, in English and Croatian. `tools/korsar-docs/gen.py`
+regenerates them from the hull geometry.
+
+### Locales
+
+`strings/<locale>.yaml` holds the texts of a locale, as nested names. A node reads one as `{{t.name.key}}` in
+`text`, in any string prop and in the screen `title`. `--locale NAME` picks the locale of `html`, `png`, `pdf`
+and `check`; without it the first locale alphabetically is used. `t.meta.locale` is the usual place for the
+locale code, so a figure can name `assets/drawings/plan-{{t.meta.locale}}.svg`. `check` reports as lint a key
+missing in any locale, a `{{t.key}}` no locale defines, a figure `src` that has no file in some locale, and a
+screen or component that holds letters outside `{{...}}` in `text`, `title`, `alt`, `label` or `placeholder`.
+Numbers: `{{x | number}}` and `{{x | fixed:N}}` group thousands and mark decimals as the locale does (Croatian
+is a thin space and a comma); `t.format.thousands` and `t.format.decimal` in the strings override it.
 
 ```
 cargo build --release -p renderwright-cli

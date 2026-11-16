@@ -238,14 +238,15 @@ impl Browser {
                         .into_value()
                         .map_err(|e| CdpError::msg(e.to_string()))?;
                     let mut tree = Tree::new(cell.clone(), nodes);
+                    let room = i64::from(breakpoint.height * crate::html::pages(spec, cell));
                     if breakpoint.paper
-                        && content_height > f64::from(breakpoint.height)
+                        && content_height > room as f64
                         && let Some(root) = tree.nodes.first_mut()
                     {
                         root.issues.push(Issue::Overflow {
                             axis: Axis::Y,
                             content: content_height.ceil() as i64,
-                            room: i64::from(breakpoint.height),
+                            room,
                         });
                     }
                     let Some(id) = crop else {

@@ -28,6 +28,12 @@ pub struct Spec {
     /// The JSON files under `fixtures/`, by path from the spec directory; not part of its JSON form.
     #[serde(skip)]
     pub fixtures: IndexMap<String, serde_json::Value>,
+    /// The texts of `strings/<locale>.yaml`, by locale; not part of its JSON form.
+    #[serde(skip)]
+    pub strings: IndexMap<String, serde_json::Value>,
+    /// The locale a render reads `{{t.key}}` from; not part of its JSON form.
+    #[serde(skip)]
+    pub locale: Option<String>,
     /// What the spec inherits and does not define itself, and its own theme files.
     #[serde(default, rename = "inherited", skip_serializing_if = "Origin::is_empty")]
     pub origin: Origin,
@@ -63,6 +69,8 @@ pub struct Origin {
     pub assets: Vec<String>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub fixtures: Vec<String>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub strings: Vec<String>,
     /// The token files of the spec itself, which merge over the themes of its bases.
     #[serde(default, skip_serializing_if = "IndexMap::is_empty")]
     pub themes: IndexMap<String, TokenGroup>,
@@ -75,6 +83,14 @@ impl Origin {
 }
 
 impl Spec {
+    /// The locale a render reads texts from: the chosen one, else the first the spec has strings for.
+    pub fn active_locale(&self) -> Option<&str> {
+        self.locale
+            .as_deref()
+            .filter(|l| self.strings.contains_key(*l))
+            .or_else(|| self.strings.keys().next().map(String::as_str))
+    }
+
     /// A node's props as rendered: component props, then its variant's, its state's and its own.
     pub fn props(&self, node: &Node) -> Props {
         let mut props = Props::new();
@@ -250,7 +266,18 @@ pub struct Screen {
     pub params: Vec<String>,
     #[serde(default, skip_serializing_if = "IndexMap::is_empty")]
     pub data: IndexMap<String, Source>,
+    /// How many sheets of a paper breakpoint the screen prints on.
+    #[serde(default = "one", skip_serializing_if = "is_one")]
+    pub pages: u32,
     pub body: Vec<Node>,
+}
+
+fn one() -> u32 {
+    1
+}
+
+fn is_one(n: &u32) -> bool {
+    *n == 1
 }
 
 /// A GET the app makes for a screen and the JSON file that stands in for its answer when rendering.

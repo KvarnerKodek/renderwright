@@ -12,7 +12,7 @@ pub use diagnostic::Diagnostic;
 pub use diff::diff;
 pub use bundle::bundle;
 pub use io::{
-    ASSETS, Error, FIXTURES, MANIFEST, component_path, from_value, load, read, read_base, read_manifest,
+    ASSETS, Error, FIXTURES, MANIFEST, STRINGS, component_path, from_value, load, read, read_base, read_manifest,
     save, screen_path, theme_path,
 };
 pub use lint::lint;

@@ -1,8 +1,11 @@
 import 'dart:convert';
+import 'dart:math' as math;
 
 import 'bundle.dart';
 
 typedef Scope = Map<String, Object?>;
+
+const localeKey = r'$locale';
 
 const containers = {'stack', 'list', 'grid', 'table'};
 
@@ -63,26 +66,44 @@ num? asNumber(Object? v) {
   return null;
 }
 
-String _group(num n) {
-  final rounded = (n.abs() * 100).round() / 100;
-  final whole = rounded.truncate();
-  final frac = ((rounded - whole) * 100).round();
-  final digits = whole.toString();
+const _commaDecimal = {'hr', 'sr', 'bs', 'sl', 'de', 'fr', 'it', 'es', 'pt', 'nl'};
+
+(String, String) _separators(Scope scope) {
+  final locale = text(scope[localeKey]);
+  final comma = _commaDecimal.contains(locale.split(RegExp('[-_]')).first);
+  String pick(String key, String fallback) {
+    final v = lookup(scope, 't.format.$key');
+    return v is String ? v : fallback;
+  }
+
+  return (
+    pick('thousands', comma ? '\u202f' : ','),
+    pick('decimal', comma ? ',' : '.'),
+  );
+}
+
+String _group(num n, int? decimals, (String, String) seps) {
+  final (thousands, point) = seps;
+  final places = decimals ?? 2;
+  final scale = math.pow(10, places).toDouble();
+  final rounded = (n.abs() * scale).round() / scale;
+  final digits = rounded.truncate().toString();
   final out = StringBuffer();
   for (var i = 0; i < digits.length; i++) {
-    if (i > 0 && (digits.length - i) % 3 == 0) out.write(',');
+    if (i > 0 && (digits.length - i) % 3 == 0) out.write(thousands);
     out.write(digits[i]);
   }
-  if (frac > 0) {
-    out.write('.');
-    out.write(frac.toString().padLeft(2, '0').replaceAll(RegExp(r'0+$'), ''));
-  }
+  var frac = places == 0
+      ? ''
+      : (rounded - rounded.truncate()).toStringAsFixed(places).substring(2);
+  if (decimals == null) frac = frac.replaceAll(RegExp(r'0+$'), '');
+  if (frac.isNotEmpty) out..write(point)..write(frac);
   return (n < 0 && rounded > 0 ? '-' : '') + out.toString();
 }
 
 final _iso = RegExp(r'^\d{4}-\d{2}-\d{2}');
 
-Object? _apply(String filter, Object? value) {
+Object? _apply(String filter, Object? value, (String, String) seps) {
   final colon = filter.indexOf(':');
   final name = (colon < 0 ? filter : filter.substring(0, colon)).trim();
   final arg = colon < 0 ? null : filter.substring(colon + 1).trim();
@@ -92,7 +113,13 @@ Object? _apply(String filter, Object? value) {
       return _iso.hasMatch(s) ? s.substring(0, 10) : s;
     case 'number':
       final n = asNumber(value);
-      return n == null ? text(value) : _group(n);
+      return n == null ? text(value) : _group(n, null, seps);
+    case 'fixed':
+      final n = asNumber(value);
+      final places = int.tryParse(arg ?? '');
+      return n == null || places == null
+          ? text(value)
+          : _group(n, places, seps);
     case 'default':
       return truthy(value) ? value : (arg ?? '');
   }
@@ -107,6 +134,7 @@ Object? _apply(String filter, Object? value) {
 String interpolate(String template, Scope scope) {
   final out = StringBuffer();
   var rest = template;
+  final seps = _separators(scope);
   while (true) {
     final start = rest.indexOf('{{');
     if (start < 0) break;
@@ -120,7 +148,7 @@ String interpolate(String template, Scope scope) {
     final (path, filters) = parts(after.substring(0, end));
     Object? value = lookup(scope, path);
     for (final f in filters) {
-      value = _apply(f, value);
+      value = _apply(f, value, seps);
     }
     out.write(text(value));
     rest = after.substring(end + 2);
@@ -216,10 +244,15 @@ Action interpolateAction(Action a, Scope scope) => Action(
   set: _props(a.set, scope),
 );
 
-Scope fixtureScope(Bundle bundle, Screen screen) => {
-  for (final e in screen.data.entries)
-    e.key: e.value.fixture == null ? null : bundle.fixtures[e.value.fixture],
-};
+Scope fixtureScope(Bundle bundle, Screen screen) {
+  final locale = bundle.activeLocale;
+  return {
+    for (final e in screen.data.entries)
+      e.key: e.value.fixture == null ? null : bundle.fixtures[e.value.fixture],
+    if (locale != null) localeKey: locale,
+    if (locale != null) 't': bundle.strings[locale],
+  };
+}
 
 String primitiveOf(Bundle b, Node n) =>
     b.components[n.component]?.primitive ?? n.component;

@@ -33,7 +33,19 @@ Roots: a data source name, an `each` name (`item` by default), `index` (0-based,
 |---|---|
 | `date` | An ISO timestamp as `YYYY-MM-DD`; other text unchanged. |
 | `number` | A number grouped by thousands with at most 2 decimals; other text unchanged. |
+| `fixed:N` | A number grouped by thousands with exactly N decimals. |
 | `default:x` | `x` when the value is null, false, 0 or empty. |
+
+## Locales
+
+`strings/<locale>.yaml` files, nested names, reach every screen as the root `t`: `{{t.hull.title}}`. The bundle
+carries them as `strings`, a map from locale to the nested texts. The renderer, the CLI (`--locale`) and the
+Flutter runtime (`Bundle.locale`, else the first locale) read the same `t`, and `t.meta.locale` is the locale code
+by convention. The `title` of a screen and every string prop is interpolated, so a figure `src` may be
+`assets/drawings/plan-{{t.meta.locale}}.svg`. The filters `number` and `fixed:N` use the separators of the locale
+(`hr`, `sr`, `bs`, `sl`, `de`, `fr`, `it`, `es`, `pt`, `nl`: thin space and comma; otherwise comma and point),
+which `t.format.thousands` and `t.format.decimal` override. A runtime that renders a bundle must provide `t`,
+the `$locale` scope entry for the filters, and `fixed`.
 
 ## each
 

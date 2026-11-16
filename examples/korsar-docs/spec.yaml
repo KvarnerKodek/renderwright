@@ -6,11 +6,13 @@ overrides:
   - tiles
   - th
   - td
+  - page
 themes:
 - light
 - dark
 page: page
 components:
+- page
 - tiles
 - th
 - td
@@ -21,8 +23,7 @@ components:
 - render
 - facts
 - sheet
-- drawing
-- section_drawing
+- fig
 - split
 - wide
 - plate
@@ -32,7 +33,21 @@ components:
 - offsets
 - checks
 - check
+- steps
 - colophon
+- leaf
+- book
+- c3
+- c4
+- c5
+- c6
+- c7
+- c8
+- c9
+- tcn
+- tcl
+- thn
+- thl
 screens:
 - hull-grp
 - hull-alu

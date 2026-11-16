@@ -1,0 +1,402 @@
+doc:
+  ttl:
+    grp: Korsar d.o.o. · Sentinel USV GRP hull specification
+    alu: Korsar d.o.o. · Sentinel USV aluminium hull specification
+  title:
+    grp: SENTINEL USV · GRP HULL
+    alu: SENTINEL USV · ALUMINIUM HULL
+  meta:
+    p1: Korsar d.o.o. · Rev B · 2026-11-16 · Page 1 of 3
+    p2: Korsar d.o.o. · Rev B · 2026-11-16 · Page 2 of 3
+    p3: Korsar d.o.o. · Rev B · 2026-11-16 · Page 3 of 3
+tile:
+  off: identical hulls
+  len: length
+  beam: beam
+  depth: depth
+  max: max mass each
+  pred: predicted
+alt:
+  render:
+    grp: The catamaran with the GRP hulls and the bridge
+    alu: The catamaran with the aluminium hulls and the bridge
+  ga: Plan and side profile of one hull with fittings and dimensions in millimetres
+  mid: Midship cross-section of one hull
+  strip: Build timeline strip, estimate
+  bp: Body plan, half sections every 100 mm
+  pw: Profile with waterlines and half-breadth plan
+  mould: Mould split plan with the 60 mm release flange
+  core: Core strips laid flat
+  gantt:
+    grp: Build timeline by week
+    alu: Build timeline by week
+  cut: Cutting plan, one hull, 5083 plate
+  frames: Ring frames, doublers and rings with holes
+p1:
+  note: 'Build two identical hulls except the bores: the sonar bore is in the starboard hull only and the camera bore in the port hull only. The bridge (cross tubes and deck housing) is shown for reference and is supplied by Korsar. The outer surface is the datum.'
+lam:
+  grp:
+    '0':
+      k: Shell, bottom, sides, deck
+      v: Sandwich. Outer skin 2 plies 300 g/m² E-glass 0/90. Core 4 mm closed-cell PVC foam 60 kg/m³. Inner skin 1 ply 300 g/m² E-glass 0/90. Epoxy, vacuum infusion or bagging, post-cure to the resin maker.
+    '1':
+      k: Keel and deck edge
+      v: +1 ply 300 g/m² tape, 80 wide, inside along the keel. +2 plies 300 g/m² tape, 50 wide, inside along both deck edges.
+    '2':
+      k: Ring frames F1 to F4
+      v: x 330, 900, 1 450, 1 900. Open rings 25 deep, 4 mm PVC core, 1 ply 300 g/m² each side, taped to the shell with 2 plies, 50 wide. F1 clears the strut pad (x 385 to 585), F3 the sonar pad (x 1 160 to 1 420). Builder may move them.
+    '3':
+      k: Solid pads, no core
+      v: Tube pads 150 × 210, 6 plies. Strut pad 200 × 100, 8 plies. Hatch frame 25 wide round the opening, 6 plies. Bore ring 20 wide, 6 plies. Transom 6 plies solid (Korsar assumption). 300 g/m² E-glass 0/90, staggered.
+    '4':
+      k: Finish
+      v: 'Epoxy fairing, epoxy primer, white 2-pack PU. Fair to 1 mm under a 500 mm batten. Inside sealed, no loose fibre. Keep the fairing thin: the 9.5 kg limit is tight.'
+  alu:
+    '0':
+      k: Material
+      v: Marine plate 5083-H111 (H321 acceptable) for plates, frames and bars. Filler 5183 or 5356. Pulse MIG or TIG. Masses are net plate at 2 660 kg/m³, without weld metal.
+    '1':
+      k: Shell
+      v: 'Hard-chine hull as the model: bottom, bilge and side plates 2 mm, deck plates 1.5 mm with the ridge on the centreline, each in three x segments (0 to 1 100, 1 100 to 1 800, 1 800 to 2 496). Every plate is a developed flat pattern, misfit at most 1.11 mm. One full-length bottom plate would miss by 2.97 mm. Continuous watertight seams.'
+    '2':
+      k: Keel, transom, stem
+      v: Keel bar 30 × 4, x 200 to 1 160, welded both sides on the keel seam. Transom 4 mm at x 0. Stem bar 25 × 6 × 140 at the bow.
+    '3':
+      k: Ring frames F1 to F4
+      v: x 330, 900, 1 450, 1 900. Open rings 2 mm plate, 25 wide, offset 2 inside the shell, weld 40 on 120 pitch. F1 clears the strut doubler (x 385 to 585), F3 the sonar pad (x 1 160 to 1 420). Builder may move them.
+    '4':
+      k: Doublers and rings
+      v: 'Inside, 4 mm unless stated: tube pads 150 × 210, strut pad 200 × 100 × 6, hatch frame 420 × 242, bore rings 4, sonar box 260 × 150 × 22. Tapped holes are blind: none goes through the shell.'
+    '5':
+      k: Finish
+      v: Degrease, epoxy barrier primer, white 2-pack PU. No copper antifouling. Isolate stainless and bronze fixings with sleeves and washers. One zinc anode on the keel bar. Distortion 3 mm or less under a 500 mm batten.
+sec:
+  midship: Midship section, x 1 200
+  lam:
+    grp: Laminate schedule (GRP baseline)
+    alu: Construction schedule (welded aluminium baseline)
+  fit: Fittings
+  timeline: Build timeline (estimate, not a quote)
+  coords: Coordinate system and key dimensions
+  bodyplan: Body plan
+  offsets: Hull offsets, outer surface, every 100 mm. LC and UC are the lower and upper chine, girth is half the girth from the keel to the deck edge
+  profile: Profile, waterlines and half-breadth plan
+  fitc: Fitting coordinates
+  mass: Mass budget per hull
+  hydro: Hydrostatics, one hull volume, both hulls displacement, even keel
+  mould: Mould and plug plan
+  core: Core cut list, 4 mm PVC foam 60 kg/m³, kerf-scored, mm, port and starboard mirrored
+  corefig: Core strips
+  lams: Laminate schedule by zone, one hull. 300 g/m² E-glass 0/90, epoxy, resin to glass 1:1 by weight (assumption)
+  layup: Lay-up sequence (Korsar baseline)
+  cure: Cure and release
+  qtyt: Quantities. The order column is one hull with 15 % waste
+  gantt:
+    grp: 'Build timeline (estimate, not a quote): about 4 to 6 weeks for both hulls, 6 weeks without an existing mould'
+    alu: 'Build timeline (estimate, not a quote): about 2 to 3 weeks for both hulls, 4 weeks if the yard is busy'
+  inspect: Inspection checklist
+  cut: Cutting plan, one hull, 5083 plate on standard 1 250 × 2 500 sheets. DXF of every sheet and part supplied
+  frames: 'Frames, doublers and rings with the holes drawn: red outline is a through hole, dashed is a blind tapped hole (not through)'
+  holes: Through-hole schedule, per hull. The flat coordinates of every hole are in through_holes.csv and the DXF files
+  blind: Blind tapped holes, NOT through, per hull
+  bom: Bill of materials, starboard hull, net plate
+  weld: Weld sequence and distortion control (Korsar proposal)
+h:
+  num: '#'
+  item: Item
+  pos: Position
+  spec: Specification
+  dim: Dimension
+  mm: mm
+  tol: Tolerance or source
+  x: x
+  kz: keel z
+  lcy: LC y
+  lcz: LC z
+  ucy: UC y
+  ucz: UC z
+  crz: crown z
+  gir: girth
+  y: y
+  z: z
+  size: Size
+  kg: kg
+  draft: Draft mm
+  vol: Volume L
+  pf: Pair kg fresh
+  ps: Pair kg sea
+  lcb: LCB mm
+  tpc: TPC kg/cm
+  strip: Core strip
+  len: Length
+  wmax: Width max
+  wmin: Width min
+  carea: cm² each
+  strain: Strain mm
+  qty: Qty
+  zone: Zone
+  area: m²
+  plies: Plies
+  glass: Glass kg
+  q: Quantity
+  one: One hull
+  ord: Order +15 %
+  pair: Pair
+  id: ID
+  feat: Through hole
+  parts: Parts
+  where: Position and note
+  tpart: Part
+  thr: Thread
+  drill: Drill
+  tpat: Count and pitch
+  part: Part
+fit:
+  grp:
+    '0':
+      item: Battery hatch
+      pos: x 430 to 830, y 0
+      spec: Opening 370 × 192, R10 corners assumed. Flange 400 × 222, landing 15 wide, flat to 0.5. M5 threaded inserts at 60 pitch or closer in the frame. Lid and gasket by Korsar.
+    '1':
+      item: Thruster strut pad
+      pos: x 435 to 535, y 0
+      spec: Slot 100 × 50 in the keel, pad 200 × 100, 8 plies. Design load 200 N fore and aft, apply a factor of 3. Bond at least 25 wide all round.
+    '2':
+      item: Cross tube pads (2)
+      pos: x 990 and 1 650
+      spec: Tube Ø60 rests on the deck, axis z 374.5. Pad 150 × 210, 6 plies. Seat block 80 × 70 from z 335. End-cap fixings per the model.
+    '3':
+      item: Sonar bore (stbd only)
+      pos: x 1 290, y 0
+      spec: Ø76 bore, pad 260 × 150 × 22 per the model, solid laminate round the bore, ring 20 wide. Seal the cut core edge with epoxy.
+    '4':
+      item: Camera bore (port only)
+      pos: x 1 290, y 0
+      spec: Ø48 bore (camera body Ø44), pad 120 × 100 × 16 per the model, flush with the keel, edge sealed.
+  alu:
+    '0':
+      item: Battery hatch
+      pos: x 430 to 830, y 0
+      spec: Opening 370 × 192, R10 corners. Hatch frame doubler 420 × 242 × 4 inside the deck, M5 blind tapped holes on the landing mid-line at about 60 pitch. Landing 15 wide, flat to 0.5. Lid and gasket by Korsar.
+    '1':
+      item: Thruster strut pad
+      pos: x 435 to 535, y 0
+      spec: Slot 100 × 50 in the keel, doubler 200 × 100 × 6 inside at x 385 to 585, M6 blind tapped holes, none through the shell. Design load 200 N fore and aft, apply a factor of 3.
+    '2':
+      item: Cross tube pads (2)
+      pos: x 990 and 1 650
+      spec: Tube Ø60 rests on the deck, axis z 374.5. Doubler 150 × 210 × 4 inside the deck, M6 blind tapped holes, none through the deck. Seat block 80 × 70 from z 335.
+    '3':
+      item: Sonar bore (stbd only)
+      pos: x 1 290, y 0
+      spec: Ø76 bore on the keel seam, ring 116 × 116 × 4, box pad 260 × 150 × 22 of 4 mm plate. Weld the seam, then ream the bore.
+    '4':
+      item: Camera bore (port only)
+      pos: x 1 290, y 0
+      spec: Ø48 bore (camera body Ø44) on the keel seam, ring 88 × 88 × 4. Weld the seam, then ream the bore. No pad in this baseline.
+dim:
+  loa: Length overall
+  beam: Beam, maximum (2 × 149.74)
+  depth: Depth at the deck edge, from the keel base line
+  crown: Deck crown above the deck edge, centreline, at most
+  rise: Keel rise at the stem, x 2 496.25
+  space: Hull spacing, centre to centre
+  draft: Draft at the 74.5 kg ready mass, fresh water
+dimt:
+  loa: ±3 (proposal)
+  beam: ±2 (proposal)
+  depth: ±2 (proposal)
+  crown: model
+  rise: model
+  space: ±2 (proposal)
+  draft: model 105.8
+p2:
+  coords: Units are mm. x runs from the stern (0) to the bow, y from the hull centreline (positive to port), z up from the keel base line. Every dimension is to the outer surface. Tolerances marked proposal are Korsar's proposal for the builder to confirm.
+fcz:
+  hatch: deck
+  flange: deck
+  strut: keel
+  tubeA: inside deck
+  tubeF: inside deck
+  sonar: keel
+  cam: keel
+  fr: ring
+fc:
+  hatch: Hatch opening, through
+  flange: Hatch flange
+  strut: Strut slot and doubler
+  tubeA: Tube pad aft
+  tubeF: Tube pad forward
+  axis: Cross tube axes
+  sonar: Sonar bore, stbd
+  cam: Camera bore, port
+  batt: Battery pack 330 × 172 × 215
+  fr: Ring frames F1 to F4
+  thr: Thruster, in the strut
+fcs:
+  hatch: 370 × 192, R10 corners assumed
+  flange: 400 × 222, landing 15
+  strut: slot 100 × 50, doubler 200 × 100 × 6
+  tubeA: 150 × 210, seat block 80 × 70
+  tubeF: 150 × 210, seat block 80 × 70
+  axis: tube Ø60
+  sonar: Ø76, pad 260 × 150 × 22
+  cam: Ø48, body Ø44, pad 120 × 100 × 16
+  batt: base on the bay floor
+  fr: 25 wide
+  thr: Ø100 × 113
+fcn:
+  axis: '374.5'
+mass:
+  grp:
+    core: PVC core 4 mm
+    glass: E-glass 300 g/m²
+    resin: Epoxy resin
+    finish: Fairing, primer, paint (estimate)
+    pred: Predicted total
+    limit: Limit per hull
+    over: Predicted over the limit
+    lean: Lean case, geometry notes
+  alu:
+    bb: Bottom and bilge plates, 2 mm
+    sid: Side plates, 2 mm
+    dec: Deck plates, 1.5 mm
+    fr: Ring frames F1 to F4, 2 mm
+    bars: Transom, keel bar, stem bar
+    dbl: Doublers, rings, sonar box
+    pred: Net plate, starboard hull
+    port: Net plate, port hull
+    limit: Limit, weld metal not included
+p3:
+  mould: 'Female mould in two parts: the hull shell mould (bottom, bilge, side) split at the deck edge, z 330, with a 60 mm release flange all round, and a flat-table deck mould. Sides are vertical, so the mould has 0° draft there. Every waterline above z 60 is single-peaked, so the part pulls upward, but 0° draft on 2.5 m of wall is the main sticking risk. 1° draft moves the deck edge out 5.7 mm and is not in the model. Male plug: tooling foam from sections every 50 mm (plug_stations_50mm.csv) or CNC from hull_outer_envelope_port.step.'
+  core: 'Strain is the largest edge length mismatch a strip must take up on the hull. Split strips B and C further if they do not lay flat. Solid areas have no core: pads, strut, hatch frame, bore ring, transom. Frame ring cores F1 to F4: 4 mm, 25 wide, perimeters 1 173, 1 183, 1 062 and 826 mm.'
+  cut: 'One hull: one 1.5 mm sheet (16 % used), one 2 mm sheet (61 %), 4 mm and 6 mm parts from remnants. Two hulls need two 2 mm sheets. Part gap 6 mm.'
+core:
+  CORE_A: Core strip A, x 0 to 1 100
+  CORE_B: Core strip B, x 1 100 to 1 800
+  CORE_C: Core strip C, x 1 800 to 2 496
+zone:
+  '0': Bottom outer skin
+  '1': Bilge outer skin
+  '2': Side outer skin
+  '3': Deck outer skin
+  '4': Bottom inner skin
+  '5': Bilge inner skin
+  '6': Side inner skin
+  '7': Deck inner skin
+  '8': Keel tape inside
+  '9': Deck edge tape inside
+  '10': Frame cloth, both faces
+  '11': Frame tape to the shell
+  '12': Tube pads, solid
+  '13': Strut pad, solid
+  '14': Hatch frame, solid
+  '15': Bore ring, solid
+  '16': Transom, solid
+lay:
+  '0': Clean and seal the mould, apply release agent, mark the 60 mm flange.
+  '1': Lay the 2 outer plies, staggered joints, then the core strips A, B, C butted with a gap of 1 to 2 mm.
+  '2': Lay the inner ply, the keel tape and the deck edge tape, solid areas without core.
+  '3': Peel ply, flow mesh, bag, infuse the epoxy under vacuum.
+  '4': Build the 4 mm core rings F1 to F4 with 1 ply each side and bond them with 2 plies of 50 wide tape.
+  '5': Bond the deck to the shell flange, cut the hatch opening and the bores after the pads are cured.
+cure:
+  '0': Cure and post-cure to the resin maker's schedule before demoulding.
+  '1': Release the part upward with air at the flange. Never lever against the laminate.
+  '2': Trim the flange at the deck edge, z 330, and break the sharp edges.
+  '3': Fair, prime and paint last. Weigh the hull before and after fairing.
+qty:
+  skin: Outer skin area, m²
+  glass: E-glass 300 g/m², m²
+  glasskg: E-glass, kg
+  resin: Epoxy resin, kg
+  corem: PVC core 4 mm, m²
+  corek: PVC core, kg
+chk:
+  grp:
+    '0': 'Mass 9.5 kg or less per hull as delivered. The model predicts 9.81 kg with fairing, primer and paint: keep the fairing thin and report the actual mass.'
+    '1': Outer surface within ±2 mm of the model offsets (proposal). Hulls identical. Pad stations x 990 and 1 650 within ±2 mm.
+    '2': Leak test 5 kPa for 10 minutes with the hatch fitted, no loss. Battery bay clear of the 330 × 172 × 215 pack by 8 or more.
+    '3': Bore gauge Ø76 (starboard) and Ø48 (port) passes. Hatch landing flat to 0.5.
+    '4': 'Mark port or starboard and a serial on the stern. Supply the laminate record: materials, batches, cure.'
+  alu:
+    '0': 'Mass 16 kg or less per hull as delivered. Net plate is 15.40 kg (starboard) and 14.87 kg (port) before weld metal: weigh and report.'
+    '1': Outer surface within ±2 mm of the model offsets (proposal). Hulls identical. Pad stations x 990 and 1 650 within ±2 mm.
+    '2': Leak test 5 kPa for 10 minutes with the hatch fitted, no loss. Battery bay clear of the 330 × 172 × 215 pack by 8 or more.
+    '3': Bore gauge Ø76 (starboard) and Ø48 (port) passes. Hatch landing flat to 0.5. No tapped hole shows daylight through the shell.
+    '4': Mark port or starboard and a serial on the stern. Supply plate certificates and welder qualifications.
+id:
+  A: A
+  B: B
+  C: C
+  D: D
+  E: E
+  F: F
+  G: G
+  H: H
+  TPD_aft__TPD_fwd: TPD_aft, TPD_fwd
+  M6: M6
+  SPD: SPD
+  HFR: HFR
+  M5: M5
+th:
+  A: Hatch opening 370 × 192, R10
+  B: Sonar bore Ø76, starboard only
+  C: Camera bore Ø48, port only
+  D: Limber hole Ø12, 4 per hull
+  E: Limber notch R8 (Ø16), 2 per hull
+  F: Keel bar slot 5 × 32, 2 per hull
+  G: Weld drain Ø6, 8 per hull
+  H: Cable passage Ø14, 8 per hull
+thp:
+  A: DEC_A, HFR
+  B: RNG_S, SPT, BOT_B
+  C: RNG_C, BOT_B
+  D: F1, F2
+  E: F3, F4
+  F: F1, F2
+  G: F1 to F4
+  H: F1 to F4
+thw:
+  A: hull x 630, y 0, deck. One per hull
+  B: x 1 290, y 0, on the keel seam. Weld the seam, then ream
+  C: x 1 290, y 0, on the keel seam. Weld the seam, then ream
+  D: y ±18, z 19.5, two per frame
+  E: keel centreline, one per frame
+  F: keel centreline, one per frame
+  G: y ±45, two per frame
+  H: near the deck edge, two per frame, DXF coordinates
+tapd:
+  TPD: D5
+  SPD: D5
+  HFR: D4.2
+tapn:
+  TPD: 4 each, pitch 100 × 160
+  SPD: 4, pitch 80 × 30
+  HFR: 22, on the landing mid-line, about 60 pitch
+bom:
+  bot: Bottom plates, 2 mm
+  bil: Bilge plates, 2 mm
+  sid: Side plates, 2 mm
+  dec: Deck plates, 1.5 mm
+  fr: Ring frames F1 to F4, 2 mm
+  trn: Transom, 4 mm
+  kbr: Keel bar, 4 mm
+  stm: Stem bar, 6 mm
+  tpd: Tube pad doublers, 4 mm
+  spd: Strut pad doubler, 6 mm
+  hfr: Hatch frame doubler, 4 mm
+  rng: Bore ring, 4 mm
+  sp: Sonar box, 4 mm
+weld:
+  '0': Set the keel line and the four ring frames on a flat jig, stations every 100 mm from the offsets.
+  '1': Tack the bottom, bilge and side plates to the frames and to each other, 50 mm tacks every 150 mm, edge gap 0 to 1 mm.
+  '2': Weld the chine seams and the keel seam by pulse MIG in 150 mm back-steps, port and starboard in turn to balance the heat.
+  '3': Weld the keel bar and the frames, 40 on 120 pitch, staggered. Fit the deck plates, ridge on the centreline, and weld the deck edge from the middle outwards.
+  '4': Weld the transom and the stem bar. Ring-weld the bore rings and the sonar box. Ream the bores and cut the hatch opening after welding, fit the doublers last.
+  '5': Keep the hull within 3 mm under a 500 mm batten. Straighten locally with heat or a press, never with weld.
+meta:
+  locale: en
+format:
+  thousands:  
+  decimal: .

@@ -4,7 +4,7 @@ use renderwright_render::{Browser, Cell, Level, Target};
 use renderwright_spec::{Spec, bundle, diff, lint, load, read_base, save};
 
 pub const USAGE: &str = "usage: renderwright <html|pdf|png|check> <spec-dir> <screen> \
-[--theme NAME] [--breakpoint NAME] [--outline L0|L1|L2] [-o FILE]\n       renderwright fmt|diff <spec-dir>\n       renderwright bundle <spec-dir> -o FILE";
+[--theme NAME] [--breakpoint NAME] [--locale NAME] [--outline L0|L1|L2] [-o FILE]\n       renderwright fmt|diff <spec-dir>\n       renderwright bundle <spec-dir> -o FILE";
 
 const CHROMES: &[&str] = &[
     "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
@@ -30,6 +30,7 @@ pub struct Args {
     pub screen: String,
     pub theme: Option<String>,
     pub breakpoint: Option<String>,
+    pub locale: Option<String>,
     pub outline: Option<Level>,
     pub out: Option<PathBuf>,
 }
@@ -53,6 +54,7 @@ pub fn parse<I: IntoIterator<Item = String>>(args: I) -> Result<Args, String> {
         screen: String::new(),
         theme: None,
         breakpoint: None,
+        locale: None,
         outline: None,
         out: None,
     };
@@ -61,6 +63,7 @@ pub fn parse<I: IntoIterator<Item = String>>(args: I) -> Result<Args, String> {
         match arg.as_str() {
             "--theme" => parsed.theme = Some(value("--theme")?),
             "--breakpoint" => parsed.breakpoint = Some(value("--breakpoint")?),
+            "--locale" => parsed.locale = Some(value("--locale")?),
             "--outline" => {
                 parsed.outline = Some(match value("--outline")?.as_str() {
                     "L0" => Level::L0,
@@ -133,7 +136,14 @@ pub struct Output {
 }
 
 pub async fn run(args: &Args) -> Result<Output, String> {
-    let spec = load(&args.dir).map_err(|e| e.to_string())?;
+    let mut spec = load(&args.dir).map_err(|e| e.to_string())?;
+    if let Some(locale) = &args.locale {
+        if !spec.strings.contains_key(locale) {
+            let known: Vec<_> = spec.strings.keys().cloned().collect();
+            return Err(format!("no locale `{locale}` in the spec, it has {}", known.join(", ")));
+        }
+        spec.locale = Some(locale.clone());
+    }
     if args.command == Command::Fmt {
         save(&spec, &args.dir).map_err(|e| e.to_string())?;
         return Ok(Output {

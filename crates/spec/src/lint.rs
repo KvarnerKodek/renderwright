@@ -1,4 +1,7 @@
-use crate::model::Spec;
+use crate::model::{Node, Scalar, Spec};
+use serde_json::Value;
+
+const TEXT_PROPS: &[&str] = &["alt", "label", "placeholder", "title"];
 
 /// Where a spec bypasses its tokens or repeats its base: raw colours in its SVG assets and font sizes in SVGs
 /// without a viewBox (with one, sizes are in drawing units),
@@ -25,6 +28,7 @@ pub fn lint(spec: &Spec, base: Option<&Spec>) -> Vec<String> {
             ));
         }
     }
+    out.extend(locale_lint(spec));
     let Some(base) = base else { return out };
     for name in &spec.overrides.components {
         if let (Some(a), Some(b)) = (spec.components.get(name), base.components.get(name))
@@ -55,6 +59,91 @@ pub fn lint(spec: &Spec, base: Option<&Spec>) -> Vec<String> {
                 out.push(format!("theme/{theme}: `{}` repeats the base value, remove it", token.path));
             }
         }
+    }
+    out
+}
+
+fn keys(value: &Value, prefix: &str, out: &mut Vec<String>) {
+    match value {
+        Value::Object(map) => map.iter().for_each(|(k, v)| keys(v, &join(prefix, k), out)),
+        Value::Array(items) => items.iter().enumerate().for_each(|(i, v)| keys(v, &join(prefix, &i.to_string()), out)),
+        _ => out.push(prefix.to_owned()),
+    }
+}
+
+fn join(prefix: &str, key: &str) -> String {
+    if prefix.is_empty() { key.to_owned() } else { format!("{prefix}.{key}") }
+}
+
+fn bare(text: &str) -> String {
+    let mut out = String::new();
+    let mut rest = text;
+    while let Some(start) = rest.find("{{") {
+        out.push_str(&rest[..start]);
+        match rest[start..].find("}}") {
+            Some(end) => rest = &rest[start + end + 2..],
+            None => return out,
+        }
+    }
+    out.push_str(rest);
+    out
+}
+
+fn raw_texts(node: &Node, at: &str, out: &mut Vec<String>) {
+    let mut texts: Vec<&str> = node.text.iter().map(String::as_str).collect();
+    for key in TEXT_PROPS {
+        if let Some(Scalar::Str(s)) = node.props.get(*key) {
+            texts.push(s);
+        }
+    }
+    for text in texts {
+        if bare(text).chars().any(char::is_alphabetic) {
+            out.push(format!("{at}: raw text `{text}`, move it to strings/<locale>.yaml"));
+        }
+    }
+    for child in &node.children {
+        raw_texts(child, at, out);
+    }
+}
+
+/// Where the locales disagree on keys and where a screen or component holds text outside the strings.
+fn locale_lint(spec: &Spec) -> Vec<String> {
+    let mut out = Vec::new();
+    if spec.strings.is_empty() {
+        return out;
+    }
+    let sets: Vec<(&String, Vec<String>)> = spec
+        .strings
+        .iter()
+        .map(|(locale, value)| {
+            let mut found = Vec::new();
+            keys(value, "", &mut found);
+            (locale, found)
+        })
+        .collect();
+    for (locale, own) in &sets {
+        for (other, theirs) in &sets {
+            for key in theirs.iter().filter(|k| !own.contains(k)) {
+                out.push(format!("strings/{locale}: missing `{key}` defined in {other}"));
+            }
+        }
+    }
+    for (name, screen) in &spec.screens {
+        if spec.origin.screens.contains(name) {
+            continue;
+        }
+        let at = format!("screen/{name}");
+        if bare(&screen.title).chars().any(char::is_alphabetic) {
+            out.push(format!("{at}: raw title `{}`, move it to strings/<locale>.yaml", screen.title));
+        }
+        screen.body.iter().for_each(|n| raw_texts(n, &at, &mut out));
+    }
+    for (name, component) in &spec.components {
+        if spec.origin.components.contains(name) {
+            continue;
+        }
+        let at = format!("component/{name}");
+        component.children.iter().for_each(|n| raw_texts(n, &at, &mut out));
     }
     out
 }

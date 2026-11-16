@@ -51,6 +51,7 @@ pub fn bundle(spec: &Spec) -> Value {
         "components": spec.components,
         "screens": spec.screens,
         "fixtures": spec.fixtures,
+        "strings": spec.strings,
         "assets": assets,
     })
 }

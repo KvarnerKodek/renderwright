@@ -203,7 +203,7 @@ class Asset {
 }
 
 class Bundle {
-  const Bundle({
+  Bundle({
     required this.name,
     required this.breakpoints,
     required this.page,
@@ -211,6 +211,8 @@ class Bundle {
     required this.components,
     required this.screens,
     required this.fixtures,
+    this.strings = const {},
+    this.locale,
     required this.assets,
   });
   final String name;
@@ -220,6 +222,11 @@ class Bundle {
   final Map<String, Component> components;
   final Map<String, Screen> screens;
   final Map<String, Object?> fixtures;
+  final Map<String, Object?> strings;
+  String? locale;
+
+  String? get activeLocale =>
+      strings.containsKey(locale) ? locale : strings.keys.firstOrNull;
   final Map<String, Asset> assets;
 
   factory Bundle.fromJson(Json j) {
@@ -247,6 +254,7 @@ class Bundle {
       screens: _map(j['screens'])
           .map((k, v) => MapEntry(k, Screen.fromJson(_map(v)))),
       fixtures: _map(j['fixtures']),
+      strings: _map(j['strings']),
       assets: _map(j['assets']).map(
         (k, v) => MapEntry(
           k,
