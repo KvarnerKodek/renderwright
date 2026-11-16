@@ -1,0 +1,9 @@
+primitive: pre
+props:
+  background: '{color.codebg}'
+  color: '{color.codeink}'
+  margin_bottom: '{space.12}'
+  margin_top: '{space.12}'
+  padding: '{space.20}'
+  radius: '{radius.12}'
+  typography: '{type.mono}'

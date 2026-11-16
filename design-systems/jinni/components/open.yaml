@@ -1,0 +1,9 @@
+primitive: button
+props:
+  background: '{color.accentbg}'
+  border: '{border.tabsel}'
+  color: '{color.accent}'
+  padding_x: '{space.18}'
+  padding_y: '{space.12}'
+  radius: '{radius.9}'
+  typography: '{type.lead}'

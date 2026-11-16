@@ -1,0 +1,14 @@
+primitive: button
+props:
+  background: '{color.white}'
+  border: '{border.tab}'
+  color: '{color.tabink}'
+  padding_x: '{space.13}'
+  padding_y: '{space.9}'
+  radius: '{radius.9}'
+  typography: '{type.tab}'
+states:
+  selected:
+    background: '{color.accentbg}'
+    border: '{border.tabsel}'
+    color: '{color.accent}'

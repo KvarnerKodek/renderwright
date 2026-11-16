@@ -46,6 +46,7 @@
           "props": {"$ref": "#/$defs/props"},
           "variants": {"type": "object", "additionalProperties": {"$ref": "#/$defs/props"}},
           "states": {"type": "object", "additionalProperties": {"$ref": "#/$defs/props"}},
+          "at": {"type": "object", "additionalProperties": {"$ref": "#/$defs/props"}},
           "variant_states": {"type": "object", "additionalProperties": {"type": "object", "additionalProperties": {"$ref": "#/$defs/props"}}},
           "children": {"type": "array", "items": {"$ref": "#/$defs/node"}}
         }

@@ -1,0 +1,5 @@
+primitive: panel
+props:
+  center: inline
+  maxwidth: '{size.wide}'
+  padding_x: '{space.24}'

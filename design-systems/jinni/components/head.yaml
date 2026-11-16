@@ -1,0 +1,5 @@
+primitive: stack
+props:
+  background: '{color.white}'
+  padding_top: '{space.30}'
+  padding_x: '{space.40}'

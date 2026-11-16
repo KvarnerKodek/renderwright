@@ -1,0 +1,4 @@
+primitive: media
+props:
+  border: '{border.line}'
+  radius: '{radius.12}'

@@ -1,0 +1,5 @@
+primitive: text
+props:
+  color: '{color.muted}'
+  margin_bottom: '{space.0}'
+  typography: '{type.small}'

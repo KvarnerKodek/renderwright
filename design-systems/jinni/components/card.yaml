@@ -1,0 +1,8 @@
+primitive: card
+props:
+  background: '{color.white}'
+  border: '{border.line}'
+  margin_bottom: '{space.20}'
+  margin_top: '{space.20}'
+  padding: '{space.24}'
+  radius: '{radius.24}'

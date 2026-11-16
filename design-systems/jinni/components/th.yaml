@@ -1,0 +1,10 @@
+primitive: cell
+props:
+  background: '{color.thbg}'
+  case: uppercase
+  color: '{color.mutedth}'
+  head: true
+  padding_x: '{space.16}'
+  padding_y: '{space.14}'
+  rule: '{border.line}'
+  typography: '{type.th}'

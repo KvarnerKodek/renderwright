@@ -1,0 +1,3 @@
+primitive: link
+props:
+  color: '{color.violet}'

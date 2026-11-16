@@ -1,0 +1,5 @@
+primitive: heading
+props:
+  level: 3
+  margin_bottom: '{space.8}'
+  typography: '{type.h3}'

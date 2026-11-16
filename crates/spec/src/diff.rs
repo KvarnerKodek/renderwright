@@ -131,6 +131,13 @@ fn spec_entity(spec: &Spec) -> Entity {
                 e.children.insert(format!(".{kind}.{layer}"), child);
             }
         }
+        for (query, p) in &c.at {
+            let child = Entity {
+                fields: props(p).collect(),
+                children: IndexMap::new(),
+            };
+            e.children.insert(format!(".at.{query}"), child);
+        }
         for (variant, states) in &c.variant_states {
             for (state, p) in states {
                 let child = Entity {

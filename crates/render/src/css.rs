@@ -13,7 +13,7 @@ h1,h2,h3,h4,h5,h6,p{font:inherit}
 button,input{font:inherit;color:inherit;background:none;border:0}
 a{color:inherit}
 img{display:block;max-width:100%}
-[data-rw-primitive=\"stack\"],[data-rw-primitive=\"card\"]{display:flex;flex-direction:column}
+[data-rw-primitive=\"stack\"],[data-rw-primitive=\"card\"],[data-rw-primitive=\"reveal\"]{display:flex;flex-direction:column}
 [data-rw-primitive=\"nav\"]{display:flex;flex-direction:row;align-items:center}
 [data-rw-primitive=\"grid\"]{display:grid}
 [data-rw-primitive=\"media\"]{--rw_scrim:transparent}
@@ -183,6 +183,9 @@ fn number(v: &Value) -> Option<String> {
 
 fn measure(v: &Value) -> Option<String> {
     let unit = v.get("unit")?.as_str()?;
+    if unit == "css" {
+        return v.get("value")?.as_str().map(str::to_owned);
+    }
     matches!(unit, "px" | "rem" | "ms" | "s")
         .then_some(format!("{}{unit}", number(v.get("value")?)?))
 }
@@ -339,6 +342,7 @@ pub(crate) fn declarations(prop: &str, value: &Scalar) -> Vec<(&'static str, Str
         "textalign" => keyword(prop).map(|w| ("text-align", w.to_string())),
         "clip" => keyword(prop).map(|w| ("overflow", w.to_string())),
         "whitespace" => keyword(prop).map(|w| ("white-space", w.to_string())),
+        "display" => keyword(prop).map(|w| ("display", w.to_string())),
         "span" => count(prop, value).map(|n| ("grid-column", format!("span {n}"))),
         "columns" => count(prop, value).map(|n| {
             (

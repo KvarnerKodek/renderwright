@@ -1,0 +1,4 @@
+primitive: tabs
+props:
+  tab: stage
+  tablist: flowbar

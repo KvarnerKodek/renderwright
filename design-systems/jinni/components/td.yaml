@@ -1,0 +1,5 @@
+primitive: cell
+props:
+  padding_x: '{space.16}'
+  padding_y: '{space.14}'
+  rule: '{border.line}'

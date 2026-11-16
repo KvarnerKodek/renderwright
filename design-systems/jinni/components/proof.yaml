@@ -1,0 +1,9 @@
+primitive: grid
+props:
+  center: inline
+  gap: '{space.14}'
+  margin_bottom: '{space.24}'
+  maxwidth: '{size.wide}'
+  padding_top: '{space.24}'
+  padding_x: '{space.24}'
+  track: '{size.tile}'

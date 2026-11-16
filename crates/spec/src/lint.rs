@@ -64,7 +64,9 @@ fn raw_colours(text: &str) -> Vec<String> {
     let mut out = Vec::new();
     let mut i = 0;
     while i < bytes.len() {
-        if bytes[i] == b'#' {
+        if !text.is_char_boundary(i) {
+            i += 1;
+        } else if bytes[i] == b'#' {
             let hex: String = text[i + 1..]
                 .chars()
                 .take_while(char::is_ascii_hexdigit)
@@ -114,5 +116,10 @@ mod tests {
         assert_eq!(raw_colours(svg), ["#0a7f93", "rgb(1,2,3)"]);
         assert_eq!(raw_font_sizes(svg).len(), 2);
         assert!(raw_colours("<a href=\"#top\">").is_empty());
+    }
+
+    #[test]
+    fn scans_text_with_multibyte_characters() {
+        assert_eq!(raw_colours("<text>0.34 \u{b7} baseline</text><path fill=\"#bdb2ec\"/>"), ["#bdb2ec"]);
     }
 }

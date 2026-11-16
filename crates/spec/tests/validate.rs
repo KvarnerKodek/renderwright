@@ -120,7 +120,7 @@ fn unknown_primitive() {
         "components/card.yaml",
         "primitive: stack",
         "primitive: carousel",
-        "components/card.yaml:primitive: expected a primitive (stack, grid, text, heading, button, link, input, card, media, nav, badge, table, row, cell, list, item, figure, inline, strong, code, pre, details, tabs, panel, tablist, sub, shell, chart), found `carousel`",
+        "components/card.yaml:primitive: expected a primitive (stack, grid, text, heading, button, link, input, card, media, nav, badge, table, row, cell, list, item, figure, inline, strong, code, pre, details, tabs, panel, tablist, sub, shell, chart, slot, reveal), found `carousel`",
     );
 }
 
@@ -270,7 +270,7 @@ fn dimension_with_an_unknown_unit() {
         "tokens/light.tokens.json",
         "\"value\": 6,\n        \"unit\": \"px\"",
         "\"value\": 6,\n        \"unit\": \"pt\"",
-        "tokens/light.tokens.json:radius.md.$value: expected {\"value\": <number>, \"unit\": px|rem}, found an object",
+        "tokens/light.tokens.json:radius.md.$value: expected {\"value\": <number>, \"unit\": px|rem|css}, found an object",
     );
 }
 
@@ -459,4 +459,49 @@ fn a_component_that_holds_itself() {
         "radius: '{radius.md}'\nchildren:\n- component: card\n",
         "components/card.yaml:children: expected no component that holds itself, found card -> card",
     );
+}
+
+#[test]
+fn a_responsive_layer_needs_a_max_width_query() {
+    rejects(
+        "components/button.yaml",
+        "primitive: button\n",
+        "primitive: button\nat:\n  min-width:400:\n    padding: '{space.2}'\n",
+        "components/button.yaml:at.min-width:400: expected `max-width:<px>`, found `min-width:400`",
+    );
+}
+
+#[test]
+fn a_responsive_layer_checks_its_props() {
+    rejects(
+        "components/button.yaml",
+        "primitive: button\n",
+        "primitive: button\nat:\n  max-width:400:\n    padding: 12\n",
+        "components/button.yaml:at.max-width:400.padding: expected a {token} reference to a dimension token, found literal `12`",
+    );
+}
+
+fn with_space(value: &str) -> Result<(), String> {
+    let dir = tempfile::tempdir().unwrap();
+    save(&read(&minimal()).unwrap(), dir.path()).unwrap();
+    let path = dir.path().join("tokens/light.tokens.json");
+    let text = fs::read_to_string(&path).unwrap();
+    let from = "\"value\": 8,\n        \"unit\": \"px\"";
+    assert_eq!(text.matches(from).count(), 1);
+    fs::write(&path, text.replace(from, value)).unwrap();
+    load(dir.path()).map(|_| ()).map_err(|e| e.to_string())
+}
+
+#[test]
+fn a_dimension_token_takes_a_css_expression() {
+    assert_eq!(
+        with_space("\"value\": \"clamp(18px, 4vw, 54px)\",\n        \"unit\": \"css\""),
+        Ok(())
+    );
+}
+
+#[test]
+fn a_css_expression_cannot_carry_declarations() {
+    let error = with_space("\"value\": \"1px;color:red\",\n        \"unit\": \"css\"").unwrap_err();
+    assert!(error.contains("tokens/light.tokens.json:space.2"), "{error}");
 }

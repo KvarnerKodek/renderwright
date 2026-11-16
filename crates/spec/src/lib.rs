@@ -21,4 +21,4 @@ pub use model::{
     Screen, Source, Spec, VOID_PRIMITIVES,
 };
 pub use tokens::{Deprecated, ResolvedToken, Token, TokenGroup, TokenNode, TokenType, token_ref};
-pub use validate::{CONTENT_PROPS, COUNT_PROPS, DESIGN_PROPS, LAYOUT_PROPS, validate};
+pub use validate::{CONTENT_PROPS, COUNT_PROPS, DESIGN_PROPS, LAYOUT_PROPS, max_width, validate};

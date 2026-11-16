@@ -1,0 +1,3 @@
+primitive: code
+props:
+  typography: '{type.code}'

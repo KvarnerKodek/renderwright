@@ -1,0 +1,4 @@
+primitive: table
+props:
+  background: '{color.white}'
+  typography: '{type.btn}'

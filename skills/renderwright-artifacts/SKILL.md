@@ -20,7 +20,7 @@ every page the same look, in light and dark, so several documents differ only in
 ```
 spec.yaml                 name, breakpoints, themes, page (component styling <body>), components, screens
 tokens/<theme>.tokens.json  W3C DTCG: color, font, space, size, radius, type (typography), border
-components/<name>.yaml    primitive, props, variants, states, children
+components/<name>.yaml    primitive, props, variants, states, at, children
 screens/<name>.yaml       title, body: [nodes]
 assets/                   svg figures and images, referenced as assets/<path>
 ```
@@ -68,6 +68,17 @@ overrides:
 - `renderwright diff <dir>` shows where a child diverges from its base. `check` also lints raw colours in
   SVG assets and overrides or tokens that repeat the base.
 - Change a base token once and every child, PDF, page and app follows.
+- `design-systems/jinni` is the base of the jinni pages (violet palette, own tokens; it does not extend
+  `korsar` because a base with a dark theme would force dark tokens on a light-only page). Export
+  `RENDERWRIGHT_DESIGN_SYSTEMS=<repo>/design-systems` so a bare name resolves; `tools/render-jinni.sh` does.
+
+## Responsive and interactive pages
+- `at: {"max-width:800": {prop: value}}` on a component replaces props under that viewport width (media
+  rule). A dimension token may be `{"value": "clamp(32px,5vw,54px)", "unit": "css"}`. `display: none` hides.
+  The Flutter runtime ignores `at` and css-unit tokens.
+- `reveal` holds triggers and named panels: any node with `shows: <name>` (button, row) shows the descendant
+  `panel` with `name: <name>`; `initial` names the one open first (a name matching none hides all). Use it
+  where `tabs` cannot, e.g. rows that open an inspector.
 
 ## Apps from the same spec
 - Screens take `params`, `data` sources (`get` URL plus a `fixture` for rendering) and bind with

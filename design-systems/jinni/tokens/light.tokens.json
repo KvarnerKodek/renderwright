@@ -1,0 +1,1402 @@
+{
+  "color": {
+    "$type": "color",
+    "line": {
+      "$value": "#e5e5ee"
+    },
+    "paper": {
+      "$value": "#fafafc"
+    },
+    "ink": {
+      "$value": "#242738"
+    },
+    "violet": {
+      "$value": "#6852da"
+    },
+    "muted": {
+      "$value": "#6b7084"
+    },
+    "white": {
+      "$value": "#ffffff"
+    },
+    "clear": {
+      "$value": "#ffffff00"
+    },
+    "soft": {
+      "$value": "#efecfc"
+    },
+    "greenbg": {
+      "$value": "#eaf5f0"
+    },
+    "green": {
+      "$value": "#247b66"
+    },
+    "amberbg": {
+      "$value": "#fcf3df"
+    },
+    "amber": {
+      "$value": "#946624"
+    },
+    "redbg": {
+      "$value": "#faebed"
+    },
+    "red": {
+      "$value": "#b34a52"
+    },
+    "pressline": {
+      "$value": "#c8bff2"
+    },
+    "calloutink": {
+      "$value": "#4b417e"
+    },
+    "tree": {
+      "$value": "#f6f6fa"
+    },
+    "treesel": {
+      "$value": "#f0edfc"
+    },
+    "rowline": {
+      "$value": "#eeeef4"
+    },
+    "wbborder": {
+      "$value": "#e4def8"
+    },
+    "wbbg": {
+      "$value": "#fcfbff"
+    },
+    "inspbg": {
+      "$value": "#f8f7fc"
+    },
+    "kernelline": {
+      "$value": "#c8bdf6"
+    },
+    "modline": {
+      "$value": "#e1dbf6"
+    },
+    "modbg": {
+      "$value": "#ffffffc9"
+    },
+    "dash": {
+      "$value": "#cfcedd"
+    },
+    "codebg": {
+      "$value": "#252637"
+    },
+    "codeink": {
+      "$value": "#e9e8f3"
+    },
+    "formula": {
+      "$value": "#54458c"
+    },
+    "addbg": {
+      "$value": "#eaf5ef"
+    },
+    "addink": {
+      "$value": "#286f55"
+    },
+    "rmbg": {
+      "$value": "#faedef"
+    },
+    "rmink": {
+      "$value": "#9d4a55"
+    },
+    "thbg": {
+      "$value": "#f5f4fa"
+    },
+    "mutedth": {
+      "$value": "#5f647a"
+    },
+    "bg": {
+      "$value": "#f5f4fa"
+    },
+    "tag": {
+      "$value": "#eeebfa"
+    },
+    "tagink": {
+      "$value": "#615198"
+    },
+    "link": {
+      "$value": "#6250ce"
+    },
+    "tabline": {
+      "$value": "#ddd9ea"
+    },
+    "accent": {
+      "$value": "#6952dc"
+    },
+    "tint": {
+      "$value": "#f7f5fc"
+    },
+    "tabink": {
+      "$value": "#5a5568"
+    },
+    "accentbg": {
+      "$value": "#f0ebfb"
+    },
+    "accentline": {
+      "$value": "#c9b8f2"
+    },
+    "purple": {
+      "$value": "#6246d9"
+    },
+    "secondary": {
+      "$value": "#eeebf9"
+    },
+    "flowbg": {
+      "$value": "#f0ecfa"
+    },
+    "flowline": {
+      "$value": "#e2daf5"
+    },
+    "loopline": {
+      "$value": "#d3c5ed"
+    },
+    "noteline": {
+      "$value": "#a18bd6"
+    },
+    "notebg": {
+      "$value": "#f2eefb"
+    },
+    "coral": {
+      "$value": "#ef866f"
+    },
+    "chartline": {
+      "$value": "#bdb2ec"
+    }
+  },
+  "font": {
+    "$type": "fontFamily",
+    "sans": {
+      "$value": [
+        "-apple-system",
+        "BlinkMacSystemFont",
+        "Segoe UI",
+        "sans-serif"
+      ]
+    },
+    "mono": {
+      "$value": [
+        "ui-monospace",
+        "SFMono-Regular",
+        "Menlo",
+        "monospace"
+      ]
+    },
+    "serif": {
+      "$value": [
+        "Georgia",
+        "serif"
+      ]
+    }
+  },
+  "space": {
+    "$type": "dimension",
+    "36": {
+      "$value": {
+        "value": 36,
+        "unit": "px"
+      }
+    },
+    "28": {
+      "$value": {
+        "value": 28,
+        "unit": "px"
+      }
+    },
+    "9": {
+      "$value": {
+        "value": 9,
+        "unit": "px"
+      }
+    },
+    "29": {
+      "$value": {
+        "value": 29,
+        "unit": "px"
+      }
+    },
+    "16": {
+      "$value": {
+        "value": 16,
+        "unit": "px"
+      }
+    },
+    "10": {
+      "$value": {
+        "value": 10,
+        "unit": "px"
+      }
+    },
+    "8": {
+      "$value": {
+        "value": 8,
+        "unit": "px"
+      }
+    },
+    "14": {
+      "$value": {
+        "value": 14,
+        "unit": "px"
+      }
+    },
+    "13": {
+      "$value": {
+        "value": 13,
+        "unit": "px"
+      }
+    },
+    "0": {
+      "$value": {
+        "value": 0,
+        "unit": "px"
+      }
+    },
+    "22": {
+      "$value": {
+        "value": 22,
+        "unit": "px"
+      }
+    },
+    "5": {
+      "$value": {
+        "value": 5,
+        "unit": "px"
+      }
+    },
+    "11": {
+      "$value": {
+        "value": 11,
+        "unit": "px"
+      }
+    },
+    "6": {
+      "$value": {
+        "value": 6,
+        "unit": "px"
+      }
+    },
+    "12": {
+      "$value": {
+        "value": 12,
+        "unit": "px"
+      }
+    },
+    "15": {
+      "$value": {
+        "value": 15,
+        "unit": "px"
+      }
+    },
+    "30": {
+      "$value": {
+        "value": 30,
+        "unit": "px"
+      }
+    },
+    "20": {
+      "$value": {
+        "value": 20,
+        "unit": "px"
+      }
+    },
+    "24": {
+      "$value": {
+        "value": 24,
+        "unit": "px"
+      }
+    },
+    "3": {
+      "$value": {
+        "value": 3,
+        "unit": "px"
+      }
+    },
+    "18": {
+      "$value": {
+        "value": 18,
+        "unit": "px"
+      }
+    },
+    "7": {
+      "$value": {
+        "value": 7,
+        "unit": "px"
+      }
+    },
+    "26": {
+      "$value": {
+        "value": 26,
+        "unit": "px"
+      }
+    },
+    "25": {
+      "$value": {
+        "value": 25,
+        "unit": "px"
+      }
+    },
+    "17": {
+      "$value": {
+        "value": 17,
+        "unit": "px"
+      }
+    },
+    "48": {
+      "$value": {
+        "value": 48,
+        "unit": "px"
+      }
+    },
+    "32": {
+      "$value": {
+        "value": 32,
+        "unit": "px"
+      }
+    },
+    "40": {
+      "$value": {
+        "value": 40,
+        "unit": "px"
+      }
+    },
+    "54": {
+      "$value": {
+        "value": 54,
+        "unit": "px"
+      }
+    },
+    "70": {
+      "$value": {
+        "value": 70,
+        "unit": "px"
+      }
+    },
+    "37": {
+      "$value": {
+        "value": 37,
+        "unit": "px"
+      }
+    },
+    "19": {
+      "$value": {
+        "value": 19,
+        "unit": "px"
+      }
+    },
+    "4": {
+      "$value": {
+        "value": 4,
+        "unit": "px"
+      }
+    },
+    "21": {
+      "$value": {
+        "value": 21,
+        "unit": "px"
+      }
+    }
+  },
+  "radius": {
+    "$type": "dimension",
+    "20": {
+      "$value": {
+        "value": 20,
+        "unit": "px"
+      }
+    },
+    "16": {
+      "$value": {
+        "value": 16,
+        "unit": "px"
+      }
+    },
+    "12": {
+      "$value": {
+        "value": 12,
+        "unit": "px"
+      }
+    },
+    "9": {
+      "$value": {
+        "value": 9,
+        "unit": "px"
+      }
+    },
+    "10": {
+      "$value": {
+        "value": 10,
+        "unit": "px"
+      }
+    },
+    "18": {
+      "$value": {
+        "value": 18,
+        "unit": "px"
+      }
+    },
+    "8": {
+      "$value": {
+        "value": 8,
+        "unit": "px"
+      }
+    },
+    "7": {
+      "$value": {
+        "value": 7,
+        "unit": "px"
+      }
+    },
+    "11": {
+      "$value": {
+        "value": 11,
+        "unit": "px"
+      }
+    },
+    "100": {
+      "$value": {
+        "value": 100,
+        "unit": "px"
+      }
+    },
+    "14": {
+      "$value": {
+        "value": 14,
+        "unit": "px"
+      }
+    },
+    "24": {
+      "$value": {
+        "value": 24,
+        "unit": "px"
+      }
+    },
+    "17": {
+      "$value": {
+        "value": 17,
+        "unit": "px"
+      }
+    }
+  },
+  "size": {
+    "$type": "dimension",
+    "wide": {
+      "$value": {
+        "value": 1280,
+        "unit": "px"
+      }
+    },
+    "mark": {
+      "$value": {
+        "value": 27,
+        "unit": "px"
+      }
+    },
+    "h1": {
+      "$value": {
+        "value": 850,
+        "unit": "px"
+      }
+    },
+    "lede": {
+      "$value": {
+        "value": 800,
+        "unit": "px"
+      }
+    },
+    "intro": {
+      "$value": {
+        "value": 740,
+        "unit": "px"
+      }
+    },
+    "col3": {
+      "$value": {
+        "value": 300,
+        "unit": "px"
+      }
+    },
+    "col2": {
+      "$value": {
+        "value": 420,
+        "unit": "px"
+      }
+    },
+    "tree": {
+      "$value": {
+        "value": 205,
+        "unit": "px"
+      }
+    },
+    "main": {
+      "$value": {
+        "value": 360,
+        "unit": "px"
+      }
+    },
+    "col4": {
+      "$value": {
+        "value": 200,
+        "unit": "px"
+      }
+    },
+    "module": {
+      "$value": {
+        "value": 290,
+        "unit": "px"
+      }
+    },
+    "key": {
+      "$value": {
+        "value": 150,
+        "unit": "px"
+      }
+    },
+    "val": {
+      "$value": {
+        "value": 220,
+        "unit": "px"
+      }
+    },
+    "stage": {
+      "$value": {
+        "value": 130,
+        "unit": "px"
+      }
+    },
+    "para": {
+      "$value": {
+        "value": 740,
+        "unit": "px"
+      }
+    },
+    "stat": {
+      "$value": {
+        "value": 220,
+        "unit": "px"
+      }
+    },
+    "shot": {
+      "$value": {
+        "value": 420,
+        "unit": "px"
+      }
+    },
+    "phone": {
+      "$value": {
+        "value": 390,
+        "unit": "px"
+      }
+    },
+    "tile": {
+      "$value": {
+        "value": 220,
+        "unit": "px"
+      }
+    },
+    "doc": {
+      "$value": {
+        "value": 1040,
+        "unit": "px"
+      }
+    },
+    "lead": {
+      "$value": {
+        "value": 700,
+        "unit": "px"
+      }
+    },
+    "flow": {
+      "$value": {
+        "value": 150,
+        "unit": "px"
+      }
+    },
+    "number": {
+      "$value": {
+        "value": 28,
+        "unit": "px"
+      }
+    },
+    "step": {
+      "$value": {
+        "value": 200,
+        "unit": "px"
+      }
+    },
+    "full": {
+      "$value": {
+        "value": "100%",
+        "unit": "css"
+      }
+    },
+    "zero": {
+      "$value": {
+        "value": 0,
+        "unit": "px"
+      }
+    },
+    "dot": {
+      "$value": {
+        "value": 6,
+        "unit": "px"
+      }
+    }
+  },
+  "type": {
+    "$type": "typography",
+    "body": {
+      "$value": {
+        "fontFamily": "{font.sans}",
+        "fontSize": {
+          "value": 15,
+          "unit": "px"
+        },
+        "fontWeight": 400,
+        "lineHeight": 1.55,
+        "letterSpacing": {
+          "value": 0,
+          "unit": "px"
+        }
+      }
+    },
+    "brand": {
+      "$value": {
+        "fontFamily": "{font.sans}",
+        "fontSize": {
+          "value": 13,
+          "unit": "px"
+        },
+        "fontWeight": 700,
+        "lineHeight": 1.55,
+        "letterSpacing": {
+          "value": 1.56,
+          "unit": "px"
+        }
+      }
+    },
+    "h1": {
+      "$value": {
+        "fontFamily": "{font.sans}",
+        "fontSize": {
+          "value": "clamp(32px,5vw,54px)",
+          "unit": "css"
+        },
+        "fontWeight": 700,
+        "lineHeight": 1.12,
+        "letterSpacing": {
+          "value": "-0.045em",
+          "unit": "css"
+        }
+      }
+    },
+    "h2": {
+      "$value": {
+        "fontFamily": "{font.sans}",
+        "fontSize": {
+          "value": 25,
+          "unit": "px"
+        },
+        "fontWeight": 700,
+        "lineHeight": 1.55,
+        "letterSpacing": {
+          "value": -0.63,
+          "unit": "px"
+        }
+      }
+    },
+    "h3": {
+      "$value": {
+        "fontFamily": "{font.sans}",
+        "fontSize": {
+          "value": 16,
+          "unit": "px"
+        },
+        "fontWeight": 700,
+        "lineHeight": 1.55,
+        "letterSpacing": {
+          "value": 0,
+          "unit": "px"
+        }
+      }
+    },
+    "lede": {
+      "$value": {
+        "fontFamily": "{font.sans}",
+        "fontSize": {
+          "value": 18,
+          "unit": "px"
+        },
+        "fontWeight": 400,
+        "lineHeight": 1.55,
+        "letterSpacing": {
+          "value": 0,
+          "unit": "px"
+        }
+      }
+    },
+    "small": {
+      "$value": {
+        "fontFamily": "{font.sans}",
+        "fontSize": {
+          "value": 12,
+          "unit": "px"
+        },
+        "fontWeight": 400,
+        "lineHeight": 1.55,
+        "letterSpacing": {
+          "value": 0,
+          "unit": "px"
+        }
+      }
+    },
+    "p14": {
+      "$value": {
+        "fontFamily": "{font.sans}",
+        "fontSize": {
+          "value": 14,
+          "unit": "px"
+        },
+        "fontWeight": 400,
+        "lineHeight": 1.55,
+        "letterSpacing": {
+          "value": 0,
+          "unit": "px"
+        }
+      }
+    },
+    "tab": {
+      "$value": {
+        "fontFamily": "{font.sans}",
+        "fontSize": {
+          "value": 15,
+          "unit": "px"
+        },
+        "fontWeight": 400,
+        "lineHeight": 1.55,
+        "letterSpacing": {
+          "value": 0,
+          "unit": "px"
+        }
+      }
+    },
+    "tabsel": {
+      "$value": {
+        "fontFamily": "{font.sans}",
+        "fontSize": {
+          "value": 15,
+          "unit": "px"
+        },
+        "fontWeight": 600,
+        "lineHeight": 1.55,
+        "letterSpacing": {
+          "value": 0,
+          "unit": "px"
+        }
+      }
+    },
+    "eyebrow": {
+      "$value": {
+        "fontFamily": "{font.sans}",
+        "fontSize": {
+          "value": 11,
+          "unit": "px"
+        },
+        "fontWeight": 700,
+        "lineHeight": 1.55,
+        "letterSpacing": {
+          "value": 1.1,
+          "unit": "px"
+        }
+      }
+    },
+    "pill": {
+      "$value": {
+        "fontFamily": "{font.sans}",
+        "fontSize": {
+          "value": 11,
+          "unit": "px"
+        },
+        "fontWeight": 400,
+        "lineHeight": 1.55,
+        "letterSpacing": {
+          "value": 0,
+          "unit": "px"
+        }
+      }
+    },
+    "btn": {
+      "$value": {
+        "fontFamily": "{font.sans}",
+        "fontSize": {
+          "value": 13,
+          "unit": "px"
+        },
+        "fontWeight": 400,
+        "lineHeight": 1.55,
+        "letterSpacing": {
+          "value": 0,
+          "unit": "px"
+        }
+      }
+    },
+    "tree": {
+      "$value": {
+        "fontFamily": "{font.sans}",
+        "fontSize": {
+          "value": 13,
+          "unit": "px"
+        },
+        "fontWeight": 400,
+        "lineHeight": 1.55,
+        "letterSpacing": {
+          "value": 0,
+          "unit": "px"
+        }
+      }
+    },
+    "treesel": {
+      "$value": {
+        "fontFamily": "{font.sans}",
+        "fontSize": {
+          "value": 13,
+          "unit": "px"
+        },
+        "fontWeight": 600,
+        "lineHeight": 1.55,
+        "letterSpacing": {
+          "value": 0,
+          "unit": "px"
+        }
+      }
+    },
+    "mono": {
+      "$value": {
+        "fontFamily": "{font.mono}",
+        "fontSize": {
+          "value": 12,
+          "unit": "px"
+        },
+        "fontWeight": 400,
+        "lineHeight": 1.7,
+        "letterSpacing": {
+          "value": 0,
+          "unit": "px"
+        }
+      }
+    },
+    "btnb": {
+      "$value": {
+        "fontFamily": "{font.sans}",
+        "fontSize": {
+          "value": 13,
+          "unit": "px"
+        },
+        "fontWeight": 700,
+        "lineHeight": 1.55,
+        "letterSpacing": {
+          "value": 0,
+          "unit": "px"
+        }
+      }
+    },
+    "summary": {
+      "$value": {
+        "fontFamily": "{font.sans}",
+        "fontSize": {
+          "value": 15,
+          "unit": "px"
+        },
+        "fontWeight": 600,
+        "lineHeight": 1.55,
+        "letterSpacing": {
+          "value": 0,
+          "unit": "px"
+        }
+      }
+    },
+    "formula": {
+      "$value": {
+        "fontFamily": "{font.serif}",
+        "fontSize": {
+          "value": 18,
+          "unit": "px"
+        },
+        "fontWeight": 400,
+        "lineHeight": 1.7,
+        "letterSpacing": {
+          "value": 0,
+          "unit": "px"
+        }
+      }
+    },
+    "formulasub": {
+      "$value": {
+        "fontFamily": "{font.serif}",
+        "fontSize": {
+          "value": 12,
+          "unit": "px"
+        },
+        "fontWeight": 400,
+        "lineHeight": 1.2,
+        "letterSpacing": {
+          "value": 0,
+          "unit": "px"
+        }
+      }
+    },
+    "boldsm": {
+      "$value": {
+        "fontFamily": "{font.sans}",
+        "fontSize": {
+          "value": 12,
+          "unit": "px"
+        },
+        "fontWeight": 700,
+        "lineHeight": 1.55,
+        "letterSpacing": {
+          "value": 0,
+          "unit": "px"
+        }
+      }
+    },
+    "th": {
+      "$value": {
+        "fontFamily": "{font.sans}",
+        "fontSize": {
+          "value": 11,
+          "unit": "px"
+        },
+        "fontWeight": 700,
+        "lineHeight": 1.55,
+        "letterSpacing": {
+          "value": 0.77,
+          "unit": "px"
+        }
+      }
+    },
+    "code": {
+      "$value": {
+        "fontFamily": "{font.mono}",
+        "fontSize": {
+          "value": 13,
+          "unit": "px"
+        },
+        "fontWeight": 400,
+        "lineHeight": 1.55,
+        "letterSpacing": {
+          "value": 0,
+          "unit": "px"
+        }
+      }
+    },
+    "step": {
+      "$value": {
+        "fontFamily": "{font.sans}",
+        "fontSize": {
+          "value": 12,
+          "unit": "px"
+        },
+        "fontWeight": 700,
+        "lineHeight": 1.55,
+        "letterSpacing": {
+          "value": 0,
+          "unit": "px"
+        }
+      }
+    },
+    "tag": {
+      "$value": {
+        "fontFamily": "{font.sans}",
+        "fontSize": {
+          "value": 12,
+          "unit": "px"
+        },
+        "fontWeight": 400,
+        "lineHeight": 1.55,
+        "letterSpacing": {
+          "value": 0,
+          "unit": "px"
+        }
+      }
+    },
+    "statvalue": {
+      "$value": {
+        "fontFamily": "{font.sans}",
+        "fontSize": {
+          "value": 28,
+          "unit": "px"
+        },
+        "fontWeight": 700,
+        "lineHeight": 1.55,
+        "letterSpacing": {
+          "value": 0,
+          "unit": "px"
+        }
+      }
+    },
+    "lead": {
+      "$value": {
+        "fontFamily": "{font.sans}",
+        "fontSize": {
+          "value": 15,
+          "unit": "px"
+        },
+        "fontWeight": 400,
+        "lineHeight": 1.2,
+        "letterSpacing": {
+          "value": 0,
+          "unit": "px"
+        }
+      }
+    },
+    "tilevalue": {
+      "$value": {
+        "fontFamily": "{font.sans}",
+        "fontSize": {
+          "value": 25,
+          "unit": "px"
+        },
+        "fontWeight": 700,
+        "lineHeight": 1.2,
+        "letterSpacing": {
+          "value": 0,
+          "unit": "px"
+        }
+      }
+    },
+    "small13": {
+      "$value": {
+        "fontFamily": "{font.sans}",
+        "fontSize": {
+          "value": 13,
+          "unit": "px"
+        },
+        "fontWeight": 400,
+        "lineHeight": 1.7,
+        "letterSpacing": {
+          "value": 0,
+          "unit": "px"
+        }
+      }
+    },
+    "small12": {
+      "$value": {
+        "fontFamily": "{font.sans}",
+        "fontSize": {
+          "value": 12,
+          "unit": "px"
+        },
+        "fontWeight": 400,
+        "lineHeight": 1.7,
+        "letterSpacing": {
+          "value": 0,
+          "unit": "px"
+        }
+      }
+    },
+    "flowhead": {
+      "$value": {
+        "fontFamily": "{font.sans}",
+        "fontSize": {
+          "value": 14,
+          "unit": "px"
+        },
+        "fontWeight": 700,
+        "lineHeight": 1.7,
+        "letterSpacing": {
+          "value": 0,
+          "unit": "px"
+        }
+      }
+    },
+    "th13": {
+      "$value": {
+        "fontFamily": "{font.sans}",
+        "fontSize": {
+          "value": 13,
+          "unit": "px"
+        },
+        "fontWeight": 600,
+        "lineHeight": 1.7,
+        "letterSpacing": {
+          "value": 0,
+          "unit": "px"
+        }
+      }
+    },
+    "lede16": {
+      "$value": {
+        "fontFamily": "{font.sans}",
+        "fontSize": {
+          "value": 16,
+          "unit": "px"
+        },
+        "fontWeight": 400,
+        "lineHeight": 1.55,
+        "letterSpacing": {
+          "value": 0,
+          "unit": "px"
+        }
+      }
+    },
+    "h1fit": {
+      "$value": {
+        "fontFamily": "{font.sans}",
+        "fontSize": {
+          "value": "clamp(32px,5vw,54px)",
+          "unit": "css"
+        },
+        "fontWeight": 700,
+        "lineHeight": 1.21,
+        "letterSpacing": {
+          "value": "-0.045em",
+          "unit": "css"
+        }
+      }
+    }
+  },
+  "border": {
+    "$type": "border",
+    "line": {
+      "$value": {
+        "width": {
+          "value": 1,
+          "unit": "px"
+        },
+        "style": "solid",
+        "color": "{color.line}"
+      }
+    },
+    "tabrest": {
+      "$value": {
+        "width": {
+          "value": 3,
+          "unit": "px"
+        },
+        "style": "solid",
+        "color": "{color.clear}"
+      }
+    },
+    "tabsel": {
+      "$value": {
+        "width": {
+          "value": 3,
+          "unit": "px"
+        },
+        "style": "solid",
+        "color": "{color.violet}"
+      }
+    },
+    "press": {
+      "$value": {
+        "width": {
+          "value": 1,
+          "unit": "px"
+        },
+        "style": "solid",
+        "color": "{color.pressline}"
+      }
+    },
+    "accent": {
+      "$value": {
+        "width": {
+          "value": 3,
+          "unit": "px"
+        },
+        "style": "solid",
+        "color": "{color.violet}"
+      }
+    },
+    "rowline": {
+      "$value": {
+        "width": {
+          "value": 1,
+          "unit": "px"
+        },
+        "style": "solid",
+        "color": "{color.rowline}"
+      }
+    },
+    "wb": {
+      "$value": {
+        "width": {
+          "value": 1,
+          "unit": "px"
+        },
+        "style": "solid",
+        "color": "{color.wbborder}"
+      }
+    },
+    "kernel": {
+      "$value": {
+        "width": {
+          "value": 1,
+          "unit": "px"
+        },
+        "style": "solid",
+        "color": "{color.kernelline}"
+      }
+    },
+    "mod": {
+      "$value": {
+        "width": {
+          "value": 1,
+          "unit": "px"
+        },
+        "style": "solid",
+        "color": "{color.modline}"
+      }
+    },
+    "modsel": {
+      "$value": {
+        "width": {
+          "value": 1,
+          "unit": "px"
+        },
+        "style": "solid",
+        "color": "{color.violet}"
+      }
+    },
+    "dash": {
+      "$value": {
+        "width": {
+          "value": 1,
+          "unit": "px"
+        },
+        "style": "dashed",
+        "color": "{color.dash}"
+      }
+    },
+    "tab": {
+      "$value": {
+        "width": {
+          "value": 1,
+          "unit": "px"
+        },
+        "style": "solid",
+        "color": "{color.tabline}"
+      }
+    },
+    "flow": {
+      "$value": {
+        "width": {
+          "value": 1,
+          "unit": "px"
+        },
+        "style": "solid",
+        "color": "{color.flowline}"
+      }
+    },
+    "loop": {
+      "$value": {
+        "width": {
+          "value": 2,
+          "unit": "px"
+        },
+        "style": "solid",
+        "color": "{color.loopline}"
+      }
+    },
+    "note": {
+      "$value": {
+        "width": {
+          "value": 3,
+          "unit": "px"
+        },
+        "style": "solid",
+        "color": "{color.noteline}"
+      }
+    },
+    "none": {
+      "$value": {
+        "width": {
+          "value": 0,
+          "unit": "px"
+        },
+        "style": "solid",
+        "color": "#00000000"
+      }
+    }
+  },
+  "shadow": {
+    "$type": "shadow",
+    "lift": {
+      "$value": {
+        "offsetX": {
+          "value": 0,
+          "unit": "px"
+        },
+        "offsetY": {
+          "value": 12,
+          "unit": "px"
+        },
+        "blur": {
+          "value": 45,
+          "unit": "px"
+        },
+        "spread": {
+          "value": 0,
+          "unit": "px"
+        },
+        "color": "#24273808"
+      }
+    },
+    "ring": {
+      "$value": {
+        "offsetX": {
+          "value": 0,
+          "unit": "px"
+        },
+        "offsetY": {
+          "value": 0,
+          "unit": "px"
+        },
+        "blur": {
+          "value": 0,
+          "unit": "px"
+        },
+        "spread": {
+          "value": 2,
+          "unit": "px"
+        },
+        "color": "#6852da16"
+      }
+    },
+    "dotring": {
+      "$value": {
+        "offsetX": {
+          "value": 0,
+          "unit": "px"
+        },
+        "offsetY": {
+          "value": 0,
+          "unit": "px"
+        },
+        "blur": {
+          "value": 0,
+          "unit": "px"
+        },
+        "spread": {
+          "value": 4,
+          "unit": "px"
+        },
+        "color": "#efecfc"
+      }
+    }
+  },
+  "gradient": {
+    "$type": "gradient",
+    "kernel": {
+      "$value": [
+        {
+          "color": "#f6f3ff",
+          "position": 0
+        },
+        {
+          "color": "#fff8f5",
+          "position": 1
+        }
+      ]
+    }
+  }
+}

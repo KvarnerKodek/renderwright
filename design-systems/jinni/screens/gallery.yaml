@@ -1,0 +1,35 @@
+title: Jinni design system
+body:
+- component: page
+  children:
+  - component: head
+    children:
+    - component: eyebrow
+      text: Jinni · design system
+    - component: h1
+      variant: fit
+      text: One look for every Jinni page.
+    - component: lead
+      text: Tokens, type and the shared components. A page extends this and defines only its own content.
+  - component: proof
+    children:
+    - component: tile
+      children:
+      - component: tilevalue
+        text: '32'
+      - component: tilelabel
+        text: Shared components
+    - component: tile
+      children:
+      - component: tilevalue
+        text: Light
+      - component: tilelabel
+        text: Theme
+  - component: card
+    children:
+    - component: h3
+      text: A card
+    - component: para
+      text: Cards hold one idea. Page-specific components extend the base through overrides.
+    - component: codeblock
+      text: 'extends: [jinni]'

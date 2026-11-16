@@ -1,0 +1,56 @@
+name: jinni
+breakpoints:
+  web:
+    width: 1280
+    height: 900
+    fluid: true
+  tablet:
+    width: 768
+    height: 1024
+    fluid: true
+  mobile:
+    width: 390
+    height: 844
+    fluid: true
+  narrow:
+    width: 320
+    height: 640
+    fluid: true
+themes:
+- light
+page: page
+components:
+- anchor
+- card
+- check
+- checks
+- codeblock
+- datatable
+- emph
+- eyebrow
+- flow
+- h1
+- h2
+- h3
+- head
+- i
+- inlinecode
+- intro
+- lead
+- open
+- page
+- para
+- proof
+- shot
+- tab
+- tabbar
+- td
+- th
+- tile
+- tilelabel
+- tilevalue
+- tr
+- view
+- views
+screens:
+- gallery

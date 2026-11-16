@@ -397,6 +397,7 @@ fn every_type() -> Spec {
             variants: Default::default(),
             states: Default::default(),
             variant_states: Default::default(),
+            at: Default::default(),
             children: Default::default(),
         },
     );
@@ -706,4 +707,93 @@ fn a_variant_state_gets_its_own_rule() {
           {opacity:var(--rw-opacity\\.hover)}"
     ));
     assert!(!doc.contains("[data-rw-component=\"button\"][data-rw-state=\"hover\"]{"));
+}
+
+#[test]
+fn responsive_layers_become_media_rules_after_the_base_rules() {
+    let mut spec = minimal();
+    let button = spec.components.get_mut("button").unwrap();
+    button.at.insert("max-width:800".into(), props(&[("padding", "{space.4}")]));
+    button.at.insert("max-width:400".into(), props(&[("padding", "{space.2}")]));
+    assert_eq!(validate(&spec), vec![]);
+    let doc = html(&spec, &cell(screen("home"), "desktop", "light")).unwrap();
+    let wide = doc.find("@media (max-width:800px)").unwrap();
+    let narrow = doc.find("@media (max-width:400px)").unwrap();
+    let base = doc.find("[data-rw-component=\"button\"]{").unwrap();
+    assert!(base < wide && wide < narrow);
+    assert!(doc[wide..narrow].contains("padding:var(--rw-space\\.4)"));
+}
+
+#[test]
+fn a_css_dimension_reaches_the_stylesheet_unchanged() {
+    let mut spec = minimal();
+    let dimension = serde_json::json!({"value": "clamp(18px, 4vw, 54px)", "unit": "css"});
+    let tokens = serde_json::to_value(&spec.themes["light"]).unwrap();
+    let mut tokens = tokens;
+    tokens["space"]["2"]["$value"] = dimension;
+    spec.themes.insert("light".into(), serde_json::from_value(tokens).unwrap());
+    let doc = html(&spec, &cell(screen("home"), "desktop", "light")).unwrap();
+    assert!(doc.contains("--rw-space\\.2:clamp(18px, 4vw, 54px)"));
+}
+
+fn component_of(primitive: &str, pairs: &[(&str, &str)]) -> Component {
+    Component {
+        primitive: primitive.into(),
+        props: props(pairs),
+        variants: Default::default(),
+        states: Default::default(),
+        variant_states: Default::default(),
+        at: Default::default(),
+        children: Default::default(),
+    }
+}
+
+#[test]
+fn a_reveal_links_triggers_to_named_panels() {
+    let mut spec = minimal();
+    spec.components.insert("group".into(), component_of("reveal", &[("initial", "first")]));
+    spec.components.insert("row".into(), component_of("button", &[("shows", "second")]));
+    spec.components.insert("pane".into(), component_of("panel", &[]));
+    let node = |component: &str, pairs: &[(&str, &str)], text: &str| Node {
+        component: component.into(),
+        props: props(pairs),
+        text: Some(text.into()),
+        ..Node::default()
+    };
+    let group = Node {
+        component: "group".into(),
+        children: vec![
+            node("row", &[], "Show second"),
+            node("pane", &[("name", "first")], "First body"),
+            node("pane", &[("name", "second")], "Second body"),
+        ],
+        ..Node::default()
+    };
+    spec.screens.insert("revealing".into(), Screen {
+        title: "Revealing".into(),
+        params: Vec::new(),
+        data: Default::default(),
+        body: vec![group],
+    });
+    assert_eq!(validate(&spec), vec![]);
+    let doc = html(&spec, &cell(screen("revealing"), "desktop", "light")).unwrap();
+    assert!(doc.contains("data-rw-initial=\"first\""));
+    assert!(doc.contains("data-rw-shows=\"second\""));
+    assert!(doc.contains("data-rw-name=\"first\"") && doc.contains("data-rw-name=\"second\""));
+    assert!(doc.contains("role=\"region\""));
+    assert!(doc.contains("data-rw-primitive=reveal"));
+}
+
+#[test]
+fn a_responsive_layer_can_hide_a_component() {
+    let mut spec = minimal();
+    let button = spec.components.get_mut("button").unwrap();
+    button.at.insert(
+        "max-width:600".into(),
+        [("display".to_owned(), Scalar::Str("none".into()))].into_iter().collect(),
+    );
+    assert_eq!(validate(&spec), vec![]);
+    let doc = html(&spec, &cell(screen("home"), "desktop", "light")).unwrap();
+    assert!(doc.contains("@media (max-width:600px)"));
+    assert!(doc.contains("display:none"));
 }

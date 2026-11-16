@@ -1,0 +1,9 @@
+primitive: heading
+props:
+  level: 1
+  margin_bottom: '{space.10}'
+  margin_top: '{space.10}'
+  typography: '{type.h1}'
+variants:
+  fit:
+    typography: '{type.h1fit}'

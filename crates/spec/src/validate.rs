@@ -60,6 +60,7 @@ pub const LAYOUT_PROPS: &[(&str, &[&str])] = &[
     ("center", &["inline"]),
     ("clip", &["hidden", "auto"]),
     ("whitespace", &["nowrap", "normal"]),
+    ("display", &["none"]),
 ];
 
 /// Whole-number properties and their inclusive range.
@@ -79,6 +80,8 @@ pub const CONTENT_PROPS: &[&str] = &[
     "tab",
     "tablist",
     "kind",
+    "shows",
+    "initial",
     "series",
     "x",
     "y",
@@ -280,7 +283,7 @@ impl Validator<'_> {
         let want = match kind {
             TokenType::Color if value.as_str().is_some_and(is_hex_color) => return,
             TokenType::Color => "a hex colour such as `#34e7b8`",
-            TokenType::Dimension => return self.measure(theme, path, value, &["px", "rem"]),
+            TokenType::Dimension => return self.measure(theme, path, value, &["px", "rem", "css"]),
             TokenType::Duration => return self.measure(theme, path, value, &["ms", "s"]),
             TokenType::FontFamily
                 if value.is_string()
@@ -351,10 +354,13 @@ impl Validator<'_> {
     fn measure(&mut self, theme: &Theme, path: &str, value: &Value, units: &[&str]) {
         let valid = value.as_object().is_some_and(|m| {
             m.len() == 2
-                && m.get("value").is_some_and(Value::is_number)
-                && m.get("unit")
-                    .and_then(Value::as_str)
-                    .is_some_and(|u| units.contains(&u))
+                && m.get("unit").and_then(Value::as_str).is_some_and(|u| {
+                    units.contains(&u)
+                        && match u {
+                            "css" => m.get("value").and_then(Value::as_str).is_some_and(css_expression),
+                            _ => m.get("value").is_some_and(Value::is_number),
+                        }
+                })
         });
         if !valid {
             let want = format!("{{\"value\": <number>, \"unit\": {}}}", units.join("|"));
@@ -430,6 +436,13 @@ impl Validator<'_> {
         }
         for (state, props) in &component.states {
             self.props(file, &format!("states.{state}"), props);
+        }
+        for (query, props) in &component.at {
+            let at = format!("at.{query}");
+            if max_width(query).is_none() {
+                self.push(file, at.clone(), expected("`max-width:<px>`", format!("`{query}`")));
+            }
+            self.props(file, &at, props);
         }
         for (variant, states) in &component.variant_states {
             let at = format!("variant_states.{variant}");
@@ -1048,4 +1061,15 @@ pub(crate) fn holds_itself(spec: &Spec, name: &str) -> Option<Vec<String>> {
     let component = spec.components.get(name)?;
     let mut chain = vec![name.to_owned()];
     reach(spec, &component.children, name, &mut chain).then_some(chain)
+}
+
+pub fn max_width(query: &str) -> Option<u32> {
+    query.strip_prefix("max-width:")?.parse().ok()
+}
+
+fn css_expression(text: &str) -> bool {
+    !text.is_empty()
+        && text
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || " .,%()+-*/".contains(c))
 }

@@ -4,7 +4,7 @@ use std::fmt::Write;
 use base64::Engine;
 use base64::engine::general_purpose::STANDARD;
 use renderwright_spec::bind::{expand, fixture_scope};
-use renderwright_spec::{Component, Node, Props, Scalar, Spec, VOID_PRIMITIVES, token_ref};
+use renderwright_spec::{Component, Node, Props, Scalar, Spec, VOID_PRIMITIVES, max_width, token_ref};
 
 use crate::css::{self, block, count, declarations};
 use crate::matrix::{Cell, Target};
@@ -93,6 +93,7 @@ pub fn html(spec: &Spec, cell: &Cell) -> Result<String, Error> {
     for (name, component) in &spec.components {
         component_rules(&mut out, name, component);
     }
+    responsive_rules(&mut out, spec);
     if spec.components.values().any(|c| c.primitive == "shell") {
         out.push_str(css::SHELL_NARROW);
     }
@@ -114,6 +115,9 @@ pub fn html(spec: &Spec, cell: &Cell) -> Result<String, Error> {
     if out[body..].contains("data-rw-primitive=\"tabs\"") {
         out.push_str(TABS_SCRIPT);
     }
+    if out[body..].contains("data-rw-primitive=\"reveal\"") {
+        out.push_str(REVEAL_SCRIPT);
+    }
     out.push_str("</body>\n</html>\n");
     Ok(out)
 }
@@ -125,6 +129,18 @@ b.forEach((x,i)=>x.addEventListener('click',()=>b.forEach((y,j)=>{\
 y.setAttribute('aria-selected',j==i);\
 j==i?y.setAttribute('data-rw-state','selected'):y.removeAttribute('data-rw-state');\
 p[j].hidden=j!=i})))})\
+</script>\n";
+
+const REVEAL_SCRIPT: &str = "<script>\
+document.querySelectorAll('[data-rw-primitive=reveal]').forEach(r=>{\
+const own=e=>e.closest('[data-rw-primitive=reveal]')===r;\
+const show=n=>{r.querySelectorAll('[data-rw-name]').forEach(p=>{if(own(p))p.hidden=p.dataset.rwName!==n});\
+r.querySelectorAll('[data-rw-shows]').forEach(t=>{if(!own(t))return;const on=t.dataset.rwShows===n;\
+on?t.setAttribute('data-rw-state','selected'):t.removeAttribute('data-rw-state');t.setAttribute('aria-pressed',on)})};\
+r.querySelectorAll('[data-rw-shows]').forEach(t=>{if(!own(t))return;\
+t.addEventListener('click',()=>show(t.dataset.rwShows));\
+t.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();show(t.dataset.rwShows)}})});\
+show(r.dataset.rwInitial||'')})\
 </script>\n";
 
 fn component_rules(out: &mut String, name: &str, component: &Component) {
@@ -156,6 +172,33 @@ fn component_rules(out: &mut String, name: &str, component: &Component) {
         let decls: Vec<_> = props.iter().flat_map(|(k, v)| declarations(k, v)).collect();
         if !decls.is_empty() {
             writeln!(out, "{selector}{{{}}}", block(&decls)).unwrap();
+        }
+    }
+}
+
+fn responsive_rules(out: &mut String, spec: &Spec) {
+    let mut queries: Vec<(u32, &str)> = spec
+        .components
+        .values()
+        .flat_map(|c| c.at.keys())
+        .filter_map(|q| Some((max_width(q)?, q.as_str())))
+        .collect();
+    queries.sort_by_key(|(width, _)| std::cmp::Reverse(*width));
+    queries.dedup();
+    for (width, query) in queries {
+        let mut rules = String::new();
+        for (name, component) in &spec.components {
+            let Some(props) = component.at.get(query) else {
+                continue;
+            };
+            let decls: Vec<_> = props.iter().flat_map(|(k, v)| declarations(k, v)).collect();
+            if !decls.is_empty() {
+                let selector = format!("[data-rw-component={}]", css::string(name));
+                writeln!(rules, "{selector}{{{}}}", block(&decls)).unwrap();
+            }
+        }
+        if !rules.is_empty() {
+            write!(out, "@media (max-width:{width}px){{\n{rules}}}\n").unwrap();
         }
     }
 }
@@ -247,11 +290,14 @@ fn node_at(out: &mut String, spec: &Spec, node: &Node, hidden: bool) {
             attrs.push(("open", String::new()));
         }
         "panel" => {
-            attrs.push(("role", "tabpanel".to_owned()));
-            if hidden {
+            let named = attr("name");
+            attrs.push(("role", if named.is_some() { "region" } else { "tabpanel" }.to_owned()));
+            if hidden || named.is_some() {
                 attrs.push(("hidden", String::new()));
             }
+            attrs.extend(named.map(|n| ("data-rw-name", n)));
         }
+        "reveal" => attrs.extend(attr("initial").map(|i| ("data-rw-initial", i))),
         "button" if tag == "button" => attrs.push(("type", "button".to_owned())),
         "button" | "link" => attrs.extend(named(&[("href", "href")])),
         "input" => {
@@ -264,6 +310,13 @@ fn node_at(out: &mut String, spec: &Spec, node: &Node, hidden: bool) {
             attrs.extend(node.text.clone().map(|t| ("value", t)));
         }
         _ => {}
+    }
+    if let Some(shows) = attr("shows") {
+        attrs.push(("data-rw-shows", shows));
+        if !matches!(tag, "button" | "a") {
+            attrs.push(("role", "button".to_owned()));
+            attrs.push(("tabindex", "0".to_owned()));
+        }
     }
     if let Some(action) = &node.action {
         attrs.push((

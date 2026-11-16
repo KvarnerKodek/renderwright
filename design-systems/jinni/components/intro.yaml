@@ -1,0 +1,8 @@
+primitive: stack
+props:
+  align: start
+  direction: row
+  gap: '{space.20}'
+  justify: between
+  margin_bottom: '{space.24}'
+  wrap: wrap
