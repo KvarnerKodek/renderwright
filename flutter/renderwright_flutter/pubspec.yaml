@@ -1,0 +1,64 @@
+name: renderwright_flutter
+description: Runs a renderwright bundle as a Flutter app, so one spec renders as HTML, PDF and an iPad app.
+version: 0.1.0
+publish_to: none
+
+environment:
+  sdk: ^3.13.7
+  flutter: ">=3.27.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_svg: ^2.2.4
+  http: ^1.6.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+
+flutter:
+  fonts:
+    - family: Inter
+      fonts:
+        - asset: fonts/Inter.ttf
+          weight: 300
+        - asset: fonts/Inter.ttf
+          weight: 400
+        - asset: fonts/Inter.ttf
+          weight: 500
+        - asset: fonts/Inter.ttf
+          weight: 600
+        - asset: fonts/Inter.ttf
+          weight: 700
+        - asset: fonts/Inter.ttf
+          weight: 800
+    - family: Space Grotesk
+      fonts:
+        - asset: fonts/SpaceGrotesk.ttf
+          weight: 300
+        - asset: fonts/SpaceGrotesk.ttf
+          weight: 400
+        - asset: fonts/SpaceGrotesk.ttf
+          weight: 500
+        - asset: fonts/SpaceGrotesk.ttf
+          weight: 600
+        - asset: fonts/SpaceGrotesk.ttf
+          weight: 700
+        - asset: fonts/SpaceGrotesk.ttf
+          weight: 800
+    - family: JetBrains Mono
+      fonts:
+        - asset: fonts/JetBrainsMono.ttf
+          weight: 300
+        - asset: fonts/JetBrainsMono.ttf
+          weight: 400
+        - asset: fonts/JetBrainsMono.ttf
+          weight: 500
+        - asset: fonts/JetBrainsMono.ttf
+          weight: 600
+        - asset: fonts/JetBrainsMono.ttf
+          weight: 700
+        - asset: fonts/JetBrainsMono.ttf
+          weight: 800
