@@ -114,6 +114,8 @@ const BASE: &[&str] = &[
     "disc",
     "1.1em",
     "auto",
+    "pre-wrap",
+    "anywhere",
 ];
 
 /// Values that are not design values: the base stylesheet's, layout keywords and column counts.
@@ -127,6 +129,8 @@ fn structural() -> BTreeSet<String> {
     values.extend((*min..=*max).map(|n| format!("repeat({n},minmax(0,1fr))")));
     let (_, min, max) = COUNT_PROPS.iter().find(|(k, ..)| *k == "span").unwrap();
     values.extend((*min..=*max).map(|n| format!("span {n}")));
+    values.insert("none!important".into());
+    values.extend(["1 1 var()", "0 1 var()"].map(String::from));
     values.insert("var()".into());
     values.insert("repeat(auto-fit,minmax(min(var(),100%),1fr))".into());
     values
@@ -244,6 +248,7 @@ fn matrix_grows_with_the_spec() {
             width: 768,
             height: 1024,
             paper: false,
+            fluid: false,
         },
     );
     assert_eq!(
@@ -374,6 +379,7 @@ fn every_type() -> Spec {
                 "typography" => "{font.body}",
                 "shadow" => "{lift}",
                 "border" => "{line}",
+                "gradient" => "{fill}",
                 "number" => "{half}",
                 other => panic!("no probe token of type {other}"),
             };
@@ -456,7 +462,12 @@ fn every_design_prop_becomes_css() {
          border:var(--rw-line);opacity:var(--rw-half);\
          grid-template-columns:repeat(auto-fit,minmax(min(var(--rw-size\\.s),100%),1fr));\
          --rw_scrim:var(--rw-base\\.link);width:var(--rw-size\\.s);border-bottom:var(--rw-line);\
-         border-top:var(--rw-line)}"
+         border-top:var(--rw-line);border-left:var(--rw-line);flex:1 1 var(--rw-size\\.s);min-width:0;\
+         flex:0 1 var(--rw-size\\.s);min-width:0;max-width:var(--rw-size\\.s);\
+         background:var(--rw-fill);padding-inline:var(--rw-size\\.s);\
+         padding-block:var(--rw-size\\.s);padding-top:var(--rw-size\\.s);\
+         margin-top:var(--rw-size\\.s);margin-bottom:var(--rw-size\\.s);\
+         border-right:var(--rw-line)}"
     );
 }
 

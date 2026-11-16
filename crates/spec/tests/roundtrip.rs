@@ -318,7 +318,7 @@ fn spec() -> impl Strategy<Value = Spec> {
         .prop_map(|(title, body)| Screen { title, body });
     (
         text(),
-        prop::collection::vec((name(), any::<u32>(), any::<u32>(), any::<bool>()), 0..3),
+        prop::collection::vec((name(), any::<u32>(), any::<u32>(), any::<bool>(), any::<bool>()), 0..3),
         prop::collection::vec((name(), token_group()), 0..3),
         prop::collection::vec((name(), component), 0..3),
         prop::collection::vec((name(), screen), 0..3),
@@ -329,13 +329,14 @@ fn spec() -> impl Strategy<Value = Spec> {
                 name,
                 breakpoints: breakpoints
                     .into_iter()
-                    .map(|(n, width, height, paper)| {
+                    .map(|(n, width, height, paper, fluid)| {
                         (
                             n,
                             Breakpoint {
                                 width,
                                 height,
                                 paper,
+                                fluid,
                             },
                         )
                     })

@@ -81,11 +81,15 @@ pub fn html(spec: &Spec, cell: &Cell) -> Result<String, Error> {
     };
     let mut out = format!(
         "<!doctype html>\n<html lang=\"en\" data-rw-theme=\"{}\" data-rw-breakpoint=\"{}\">\n\
-         <head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width={}\">\n\
+         <head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"{}\">\n\
          <title>{}</title>\n<style>\n{}\n{}",
         esc(&cell.theme),
         esc(&cell.breakpoint),
-        breakpoint.width,
+        if breakpoint.fluid {
+            "width=device-width,initial-scale=1".to_owned()
+        } else {
+            format!("width={}", breakpoint.width)
+        },
         esc(title),
         css::theme_rule(theme),
         css::BASE,
@@ -103,13 +107,26 @@ pub fn html(spec: &Spec, cell: &Cell) -> Result<String, Error> {
         .unwrap();
     }
     write!(out, "</style>\n</head>\n<body{body_attrs}>\n").unwrap();
+    let body = out.len();
     for node in nodes.iter() {
         node_html(&mut out, spec, node);
         out.push('\n');
     }
+    if out[body..].contains("data-rw-primitive=\"tabs\"") {
+        out.push_str(TABS_SCRIPT);
+    }
     out.push_str("</body>\n</html>\n");
     Ok(out)
 }
+
+const TABS_SCRIPT: &str = "<script>\
+document.querySelectorAll('[data-rw-primitive=tabs]').forEach(t=>{\
+const b=[...t.querySelectorAll(':scope>[role=tablist]>[role=tab]')],p=[...t.querySelectorAll(':scope>[role=tabpanel]')];\
+b.forEach((x,i)=>x.addEventListener('click',()=>b.forEach((y,j)=>{\
+y.setAttribute('aria-selected',j==i);\
+j==i?y.setAttribute('data-rw-state','selected'):y.removeAttribute('data-rw-state');\
+p[j].hidden=j!=i})))})\
+</script>\n";
 
 fn component_rules(out: &mut String, name: &str, component: &Component) {
     let base = format!("[data-rw-component={}]", css::string(name));
@@ -145,6 +162,10 @@ fn component_rules(out: &mut String, name: &str, component: &Component) {
 }
 
 fn node_html(out: &mut String, spec: &Spec, node: &Node) {
+    node_at(out, spec, node, false);
+}
+
+fn node_at(out: &mut String, spec: &Spec, node: &Node, hidden: bool) {
     let props = spec.props(node);
     let primitive = spec
         .components
@@ -184,6 +205,12 @@ fn node_html(out: &mut String, spec: &Spec, node: &Node) {
         "list" => "ul",
         "item" => "li",
         "figure" => "figure",
+        "inline" => "span",
+        "strong" => "strong",
+        "sub" => "sub",
+        "code" => "code",
+        "pre" => "pre",
+        "details" => "details",
         _ => "div",
     };
     write!(out, "<{tag}").unwrap();
@@ -217,6 +244,15 @@ fn node_html(out: &mut String, spec: &Spec, node: &Node) {
             .collect::<Vec<_>>()
     };
     match primitive {
+        "details" if props.get("open") == Some(&Scalar::Bool(true)) => {
+            attrs.push(("open", String::new()));
+        }
+        "panel" => {
+            attrs.push(("role", "tabpanel".to_owned()));
+            if hidden {
+                attrs.push(("hidden", String::new()));
+            }
+        }
         "button" if tag == "button" => attrs.push(("type", "button".to_owned())),
         "button" | "link" => attrs.extend(named(&[("href", "href")])),
         "input" => {
@@ -269,15 +305,75 @@ fn node_html(out: &mut String, spec: &Spec, node: &Node) {
         }
         out.push_str("><div data-rw-overlay>");
     } else if let Some(text) = &node.text {
-        out.push_str(&esc(text));
+        match primitive {
+            "details" => write!(out, "<summary>{}</summary>", esc(text)).unwrap(),
+            "pre" => out.push_str(&esc(text)),
+            _ => out.push_str(&esc(text).replace('\n', "<br>")),
+        }
     }
-    for child in spec.children(node) {
-        node_html(out, spec, child);
+    if primitive == "tabs" {
+        let children = spec.children(node);
+        let listed = children.iter().any(|c| is(spec, c, "tablist"));
+        if !listed {
+            let list = props.get("tablist").map(scalar).unwrap_or_default();
+            tab_controls(out, spec, node, &props, &list);
+        }
+        let mut shown = false;
+        for child in children {
+            if is(spec, child, "tablist") {
+                tab_controls(out, spec, node, &props, &child.component);
+                continue;
+            }
+            let panel = is(spec, child, "panel");
+            node_at(out, spec, child, panel && shown);
+            shown |= panel;
+        }
+    } else {
+        for child in spec.children(node) {
+            node_html(out, spec, child);
+        }
     }
     if overlay {
         out.push_str("</div>");
     }
     write!(out, "</{tag}>").unwrap();
+}
+
+fn is(spec: &Spec, node: &Node, want: &str) -> bool {
+    let primitive = spec
+        .components
+        .get(&node.component)
+        .map_or(node.component.as_str(), |c| c.primitive.as_str());
+    primitive == want
+}
+
+/// The tab list of a tabs node: one button per panel, the first selected.
+fn tab_controls(out: &mut String, spec: &Spec, node: &Node, props: &Props, list: &str) {
+    let name = |key: &str| props.get(key).map(scalar).unwrap_or_default();
+    let primitive = spec
+        .components
+        .get(list)
+        .map_or("stack", |c| c.primitive.as_str());
+    write!(
+        out,
+        "<div role=\"tablist\" data-rw-component=\"{}\" data-rw-primitive=\"{primitive}\">",
+        esc(list)
+    )
+    .unwrap();
+    let panels = spec.children(node).iter().filter(|c| is(spec, c, "panel"));
+    for (i, panel) in panels.enumerate() {
+        let label = spec.props(panel).get("label").map(scalar).unwrap_or_default();
+        let state = if i == 0 { " data-rw-state=\"selected\"" } else { "" };
+        write!(
+            out,
+            "<button type=\"button\" role=\"tab\" data-rw-component=\"{}\" data-rw-primitive=\"button\"{state} aria-selected=\"{}\">{}</button>",
+            esc(&name("tab")),
+            i == 0,
+            esc(&label).replace('\n', "<br>")
+        )
+        .unwrap();
+    }
+    out.push_str("</div>");
 }
 
 /// A file of the spec as a `data:` URI; any other `src` is returned as it is.

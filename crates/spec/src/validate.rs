@@ -28,6 +28,17 @@ pub const DESIGN_PROPS: &[(&str, TokenType)] = &[
     ("width", TokenType::Dimension),
     ("rule", TokenType::Border),
     ("rule_top", TokenType::Border),
+    ("rule_left", TokenType::Border),
+    ("basis", TokenType::Dimension),
+    ("fixed", TokenType::Dimension),
+    ("maxwidth", TokenType::Dimension),
+    ("gradient", TokenType::Gradient),
+    ("padding_x", TokenType::Dimension),
+    ("padding_y", TokenType::Dimension),
+    ("padding_top", TokenType::Dimension),
+    ("margin_top", TokenType::Dimension),
+    ("margin_bottom", TokenType::Dimension),
+    ("rule_right", TokenType::Border),
 ];
 
 /// Keyword properties and the words each accepts.
@@ -41,6 +52,9 @@ pub const LAYOUT_PROPS: &[(&str, &[&str])] = &[
     ("wrap", &["wrap", "nowrap"]),
     ("case", &["uppercase", "lowercase", "none"]),
     ("textalign", &["start", "center", "end"]),
+    ("center", &["inline"]),
+    ("clip", &["hidden", "auto"]),
+    ("whitespace", &["nowrap", "normal"]),
 ];
 
 /// Whole-number properties and their inclusive range.
@@ -56,6 +70,9 @@ pub const CONTENT_PROPS: &[&str] = &[
     "placeholder",
     "label",
     "head",
+    "open",
+    "tab",
+    "tablist",
 ];
 
 const FONT_WEIGHTS: &[&str] = &[
@@ -594,6 +611,9 @@ impl Validator<'_> {
             ),
         }
         self.props(file, &join(path, "props"), &node.props);
+        if primitive == "tabs" {
+            self.tabs(file, path, node);
+        }
         for (i, child) in node.children.iter().enumerate() {
             self.node(file, &format!("{path}.children[{i}]"), child, ids);
         }
@@ -603,6 +623,50 @@ impl Validator<'_> {
         {
             let at = format!("{path}({})", node.component);
             self.body_ids(file, &at, &component.children, ids);
+        }
+    }
+
+    fn tabs(&mut self, file: &Path, path: &str, node: &Node) {
+        let props = self.spec.props(node);
+        let listed = self.spec.children(node).iter().any(|c| {
+            self.spec
+                .components
+                .get(&c.component)
+                .is_some_and(|x| x.primitive == "tablist")
+        });
+        let wanted: &[(&str, &str)] = if listed {
+            &[("tab", "button")]
+        } else {
+            &[("tab", "button"), ("tablist", "stack")]
+        };
+        for &(key, primitive) in wanted {
+            let primitives = [primitive];
+            let found = match props.get(key) {
+                Some(Scalar::Str(name)) => name.as_str(),
+                _ => "",
+            };
+            let ok = self
+                .spec
+                .components
+                .get(found)
+                .is_some_and(|c| primitives.contains(&c.primitive.as_str()));
+            if !ok {
+                let want = format!("a {} component for `{key}`", primitives[0]);
+                let found = if found.is_empty() { "none".to_owned() } else { format!("`{found}`") };
+                self.push(file, join(path, &format!("props.{key}")), expected(want, found));
+            }
+        }
+        let children = self.spec.children(node);
+        let panels = children.iter().any(|c| {
+            self.spec
+                .components
+                .get(&c.component)
+                .map_or(c.component.as_str(), |x| x.primitive.as_str())
+                == "panel"
+        });
+        if !panels {
+            let found = format!("{} children", children.len());
+            self.push(file, join(path, "children"), expected("one or more panels", found));
         }
     }
 

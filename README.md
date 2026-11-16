@@ -58,6 +58,26 @@ Without `RENDERWRIGHT_CHROME` the CLI tries Google Chrome and chromium in their 
 server renders the same with `GET /v1/specs/{id}/render?...&format=pdf` and the MCP `render` tool with
 `format: pdf` and `out`.
 
+## Pages with panels
+
+A fluid breakpoint (`fluid: true`) renders a page that reflows to the window, so a shipped HTML file
+declares `width=device-width` and its grids, `basis` and `fixed` columns and wrapping rows do the
+responsive work. `tabs` holds `panel` nodes, each with a `label`, and shows one at a time with a small
+built-in script; a `tab` prop names the button component (its `selected` state styles the active tab)
+and the bar is either a `tablist` prop naming a stack component or a `tablist` node among the children,
+which puts it between other content. Other children stay visible. `details` takes its summary from
+`text` and `open: true`, `pre` keeps its whitespace, `inline`, `strong`, `code`, `sub` and `link`
+are the inline primitives, and `\n` in the text of any other node is a line break.
+
+More props: `padding_x`, `padding_y`, `padding_top`, `margin_top`, `margin_bottom`, `rule_left`,
+`rule_right`, `maxwidth`, `basis` (a growing column), `fixed` (a column of that width that shrinks),
+`gradient`, `center: inline`, `clip: hidden|auto` and `whitespace: nowrap|normal`. Generic font
+families (`sans-serif`, `-apple-system`...) are written unquoted, so a spec can use a system stack.
+
+`tools/render-jinni.sh` regenerates the pages of `../jinni/output` from their specs
+(`<page>.renderwright/`): the architecture page, the two Board evidence pages, the spec-core
+implementation page and the company implementation page.
+
 ## Testing
 
 `bash check.sh` runs every cargo test in the workspace and the viewer's tests and build; the root

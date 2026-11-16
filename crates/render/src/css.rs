@@ -26,6 +26,13 @@ div[data-rw-primitive=\"media\"]>img{width:100%;height:100%;object-fit:cover}
 [data-rw-primitive=\"list\"]{display:grid;list-style:none}
 [data-rw-primitive=\"item\"]{display:list-item;list-style:disc;margin-left:1.1em}
 [data-rw-primitive=\"figure\"]>svg{display:block;width:100%;height:auto}
+[hidden]{display:none!important}
+[data-rw-primitive=\"tabs\"]{display:flex;flex-direction:column}
+[role=\"tablist\"]{display:flex;overflow:auto}
+[data-rw-primitive=\"tablist\"]{flex-direction:row}
+[role=\"tab\"]{cursor:pointer}
+[data-rw-primitive=\"pre\"]{white-space:pre-wrap;overflow-wrap:anywhere}
+[data-rw-primitive=\"details\"]>summary{cursor:pointer}
 ";
 
 const LETTER_SPACING: &str = "\\.\\$letterSpacing";
@@ -194,13 +201,36 @@ fn font_weight(v: &Value) -> Option<String> {
 
 fn font_family(v: &Value) -> Option<String> {
     match v {
-        Value::String(name) => Some(string(name)),
+        Value::String(name) => Some(family(name)),
         Value::Array(names) => names
             .iter()
-            .map(|n| n.as_str().map(string))
+            .map(|n| n.as_str().map(family))
             .collect::<Option<Vec<_>>>()
             .map(|n| n.join(",")),
         _ => None,
+    }
+}
+
+const GENERIC_FAMILIES: &[&str] = &[
+    "serif",
+    "sans-serif",
+    "monospace",
+    "cursive",
+    "fantasy",
+    "system-ui",
+    "ui-serif",
+    "ui-sans-serif",
+    "ui-monospace",
+    "-apple-system",
+    "BlinkMacSystemFont",
+];
+
+/// A font family name: a generic keyword as it is, any other name quoted.
+fn family(name: &str) -> String {
+    if GENERIC_FAMILIES.contains(&name) {
+        name.to_owned()
+    } else {
+        string(name)
     }
 }
 
@@ -243,6 +273,21 @@ pub(crate) fn declarations(prop: &str, value: &Scalar) -> Vec<(&'static str, Str
             "width" => "width",
             "rule" => "border-bottom",
             "rule_top" => "border-top",
+            "rule_left" => "border-left",
+            "rule_right" => "border-right",
+            "gradient" => "background",
+            "padding_top" => "padding-top",
+            "margin_top" => "margin-top",
+            "margin_bottom" => "margin-bottom",
+            "padding_x" => "padding-inline",
+            "padding_y" => "padding-block",
+            "maxwidth" => "max-width",
+            "fixed" => {
+                return vec![("flex", format!("0 1 {var}")), ("min-width", "0".to_owned())];
+            }
+            "basis" => {
+                return vec![("flex", format!("1 1 {var}")), ("min-width", "0".to_owned())];
+            }
             "scrim" => "--rw_scrim",
             "track" => {
                 let columns = format!("repeat(auto-fit,minmax(min({var},100%),1fr))");
@@ -255,6 +300,12 @@ pub(crate) fn declarations(prop: &str, value: &Scalar) -> Vec<(&'static str, Str
             _ => return Vec::new(),
         };
         return vec![(property, var)];
+    }
+    if prop == "center" && matches!(value, Scalar::Str(s) if s == "inline") {
+        return vec![
+            ("margin-inline", "auto".to_owned()),
+            ("width", "100%".to_owned()),
+        ];
     }
     let keyword = |key: &str| match value {
         Scalar::Str(s) => LAYOUT_PROPS
@@ -276,6 +327,8 @@ pub(crate) fn declarations(prop: &str, value: &Scalar) -> Vec<(&'static str, Str
         "wrap" => keyword(prop).map(|w| ("flex-wrap", w.to_string())),
         "case" => keyword(prop).map(|w| ("text-transform", w.to_string())),
         "textalign" => keyword(prop).map(|w| ("text-align", w.to_string())),
+        "clip" => keyword(prop).map(|w| ("overflow", w.to_string())),
+        "whitespace" => keyword(prop).map(|w| ("white-space", w.to_string())),
         "span" => count(prop, value).map(|n| ("grid-column", format!("span {n}"))),
         "columns" => count(prop, value).map(|n| {
             (

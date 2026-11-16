@@ -109,8 +109,8 @@ fn unknown_component() {
     rejects(
         "screens/home.yaml",
         "component: card",
-        "component: panel",
-        "screens/home.yaml:body[0].component: expected a component listed in spec.yaml or a primitive, found `panel`",
+        "component: sidebar",
+        "screens/home.yaml:body[0].component: expected a component listed in spec.yaml or a primitive, found `sidebar`",
     );
 }
 
@@ -120,7 +120,7 @@ fn unknown_primitive() {
         "components/card.yaml",
         "primitive: stack",
         "primitive: carousel",
-        "components/card.yaml:primitive: expected a primitive (stack, grid, text, heading, button, link, input, card, media, nav, badge, table, row, cell, list, item, figure), found `carousel`",
+        "components/card.yaml:primitive: expected a primitive (stack, grid, text, heading, button, link, input, card, media, nav, badge, table, row, cell, list, item, figure, inline, strong, code, pre, details, tabs, panel, tablist, sub), found `carousel`",
     );
 }
 

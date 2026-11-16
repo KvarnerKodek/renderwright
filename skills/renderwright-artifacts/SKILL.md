@@ -42,6 +42,19 @@ figure`. A component is a primitive plus design props; a node is `component`, `t
 - Fonts available offline: Inter, JetBrains Mono, Space Grotesk. Nothing loads from the network.
 - Write generated specs as JSON-flavoured YAML if easier, then run `renderwright fmt <dir>` for canonical files.
 
+## Pages with panels (web artifacts)
+- A breakpoint with `fluid: true` makes a responsive page: its HTML declares `width=device-width`. Use
+  `track`, `basis` (growing column), `fixed` (column of a width that shrinks) and `wrap` for layout.
+- `tabs` holds `panel` nodes (each with `label`); `props.tab` names the button component, whose `selected`
+  state styles the active tab; the bar is `props.tablist` (a stack component) or a `tablist` node among the
+  children. Children that are not panels stay visible. A small script switches panels.
+- Also `details` (`text` is the summary, `open: true`), `pre`, inline `inline strong code sub link`, and
+  `\n` in text for a line break. Spacing props `padding_x padding_y padding_top margin_top margin_bottom`,
+  `maxwidth`, `rule_left rule_right`, `gradient`, `center: inline`, `clip: hidden|auto`, `whitespace`.
+- A system font stack as a token (`-apple-system`, `sans-serif`) is written unquoted and needs no font.
+- `renderwright check` measures every panel, hidden ones too. Also drive the HTML in a browser at 390 and
+  320 wide: click each tab and confirm one panel shows and the page does not scroll sideways.
+
 ## Commands
 ```
 renderwright check <dir> <screen> [--theme T] [--breakpoint B] [--outline L1]   # issues, exit 1 on any

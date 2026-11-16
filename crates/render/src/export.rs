@@ -410,6 +410,12 @@ fn shared_styles(shown: &[&TreeNode]) -> Vec<(String, Vec<String>)> {
         .collect()
 }
 
+const INLINE: &[&str] = &["inline", "strong", "code", "sub", "link"];
+
+fn inline(node: &TreeNode) -> bool {
+    INLINE.contains(&node.primitive.as_str())
+}
+
 /// Adds overlaps between siblings, drops an overflow that comes from deeper down and is reported
 /// there, and returns the axes on which `nodes` or their descendants overflow.
 fn settle(nodes: &mut [TreeNode]) -> Vec<Axis> {
@@ -438,7 +444,7 @@ fn settle(nodes: &mut [TreeNode]) -> Vec<Axis> {
             let (a, b) = (nodes[earlier].bounds, nodes[later].bounds);
             let width = (a.x + a.width).min(b.x + b.width) - a.x.max(b.x);
             let height = (a.y + a.height).min(b.y + b.height) - a.y.max(b.y);
-            if width > 0 && height > 0 {
+            if width > 0 && height > 0 && !(inline(&nodes[earlier]) && inline(&nodes[later])) {
                 let with = nodes[earlier].label();
                 nodes[later].issues.push(Issue::Overlap {
                     with,
@@ -563,6 +569,22 @@ mod tests {
             issues: vec![],
             children: vec![],
         }
+    }
+
+    #[test]
+    fn wrapped_inline_siblings_do_not_overlap_but_blocks_do() {
+        let mut line = node("p", None, None, &[]);
+        for primitive in ["inline", "strong", "inline"] {
+            let mut part = node(primitive, None, None, &[]);
+            part.bounds.width = 100;
+            line.children.push(part);
+        }
+        let mut stack = node("stack", None, None, &[]);
+        stack.children = vec![node("card", None, None, &[]), node("card", None, None, &[])];
+        let mut nodes = vec![line, stack];
+        settle(&mut nodes);
+        assert!(nodes[0].children.iter().all(|c| c.issues.is_empty()));
+        assert_eq!(nodes[1].children[1].issues.len(), 1);
     }
 
     fn tree() -> Tree {

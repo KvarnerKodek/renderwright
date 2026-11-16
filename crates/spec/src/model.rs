@@ -88,6 +88,9 @@ pub struct Breakpoint {
     /// A page of paper: PDFs take this size and content below its height is an issue.
     #[serde(default, skip_serializing_if = "is_false")]
     pub paper: bool,
+    /// A page that reflows to the window, so its HTML declares the device width.
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub fluid: bool,
 }
 
 fn is_false(b: &bool) -> bool {
@@ -96,7 +99,8 @@ fn is_false(b: &bool) -> bool {
 
 pub const PRIMITIVES: &[&str] = &[
     "stack", "grid", "text", "heading", "button", "link", "input", "card", "media", "nav", "badge",
-    "table", "row", "cell", "list", "item", "figure",
+    "table", "row", "cell", "list", "item", "figure", "inline", "strong", "code", "pre", "details",
+    "tabs", "panel", "tablist", "sub",
 ];
 
 /// Primitives that hold no children.
