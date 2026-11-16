@@ -1,0 +1,68 @@
+---
+name: renderwright-artifacts
+description: Generate artifacts, documents and PDFs from a renderwright design spec (tokens, components, screens) instead of hand-written HTML. Use when the user wants a one-pager, spec sheet, datasheet, report, landing page or any page that should share a theme with other pages, needs a PDF, or says renderwright.
+---
+
+# Artifacts from a renderwright spec
+
+A spec is text files: tokens per theme, components, screens. The CLI renders it in a real browser to HTML,
+PNG or PDF, and measures problems (contrast, overflow, overlap, content below the page). One spec gives
+every page the same look, in light and dark, so several documents differ only in content.
+
+## When
+- A document or page that will be repeated, restyled or sit beside others: spec sheets, one-pagers,
+  reports, marketing screens. Use `examples/korsar-docs` as the template for A4 documents and
+  `examples/harbor` for web screens.
+- A PDF of exactly one page or a fixed page size.
+- Not for a one-off interactive tool or a chart-heavy dashboard: write HTML and use the Artifact tool.
+
+## Layout of a spec directory
+```
+spec.yaml                 name, breakpoints, themes, page (component styling <body>), components, screens
+tokens/<theme>.tokens.json  W3C DTCG: color, font, space, size, radius, type (typography), border
+components/<name>.yaml    primitive, props, variants, states, children
+screens/<name>.yaml       title, body: [nodes]
+assets/                   svg figures and images, referenced as assets/<path>
+```
+Primitives: `stack grid text heading button link input card media nav badge table row cell list item
+figure`. A component is a primitive plus design props; a node is `component`, `text`, `props`, `children`,
+`variant`, `id`.
+
+## Authoring rules
+- Design values are token references only: `padding: '{space.3}'`, `typography: '{type.body}'`, `color:
+  '{color.ink}'`. Literals fail validation. Props: color background padding margin gap radius typography
+  shadow border opacity track scrim width rule rule_top (tokens); direction align justify wrap case
+  textalign (keywords); level columns span (numbers); `src alt href head` (content).
+- `columns: 12` on a grid with `span: N` on children gives unequal columns. `table > row > cell`, `cell`
+  with `head: true` is a header. `list > item` takes `columns`.
+- A breakpoint with `paper: true` is a page: `a4-portrait` 794x1123, `a4-landscape` 1123x794.
+- A `figure` takes an SVG under `assets/` and inlines it. Inside the SVG, style with the page's tokens:
+  `var(--rw-color\.ink)`, so the figure follows the theme.
+- A `media` `src` may be `assets/render.png`.
+- Fonts available offline: Inter, JetBrains Mono, Space Grotesk. Nothing loads from the network.
+- Write generated specs as JSON-flavoured YAML if easier, then run `renderwright fmt <dir>` for canonical files.
+
+## Commands
+```
+renderwright check <dir> <screen> [--theme T] [--breakpoint B] [--outline L1]   # issues, exit 1 on any
+renderwright pdf   <dir> <screen> [--theme T] [--breakpoint B] -o out.pdf
+renderwright png   <dir> <screen> ... -o out.png
+renderwright html  <dir> <screen> ... -o out.html
+renderwright fmt   <dir>
+```
+Build once in the renderwright repo: `cargo build --release -p renderwright-cli`; the binary is
+`target/release/renderwright`. Set `RENDERWRIGHT_CHROME` to a Chrome or chrome-headless-shell binary
+(on macOS `/Applications/Google Chrome.app/Contents/MacOS/Google Chrome` is found by default).
+
+## Verify, always
+1. `check` prints `no issues` or each measured issue with its node. Fix every one: clipped or overflowing
+   text, overlaps, contrast, and `overflow y N > H` on `doc` meaning the content is taller than the page.
+2. Rasterise and look: `pdftoppm -r 130 -png out.pdf page`, then read the PNG. Check text size, drawings,
+   alignment, both themes. Compare against the previous version when there is one.
+3. For a PDF confirm the page count (`pdfinfo out.pdf | grep Pages`).
+
+## Publish
+- PDF: deliver the file with SendUserFile.
+- Web page: `renderwright html ... -o page.html`, then publish the file with the Artifact tool (the
+  HTML is self-contained; fonts are inlined by the renderer and nothing else is fetched).
+- Keep the spec directory with the project so the next document reuses the theme.

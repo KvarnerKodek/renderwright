@@ -1,0 +1,6 @@
+primitive: stack
+props:
+  background: '{color.paper}'
+  color: '{color.ink}'
+  typography: '{type.body}'
+  padding: '{space.page}'

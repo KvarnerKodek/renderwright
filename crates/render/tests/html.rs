@@ -107,6 +107,13 @@ const BASE: &[&str] = &[
     "cover",
     "flex-end",
     "var(--rw_scrim)",
+    "collapse",
+    "top",
+    "start",
+    "list-item",
+    "disc",
+    "1.1em",
+    "auto",
 ];
 
 /// Values that are not design values: the base stylesheet's, layout keywords and column counts.
@@ -118,6 +125,8 @@ fn structural() -> BTreeSet<String> {
     }
     let (_, min, max) = COUNT_PROPS.iter().find(|(k, ..)| *k == "columns").unwrap();
     values.extend((*min..=*max).map(|n| format!("repeat({n},minmax(0,1fr))")));
+    let (_, min, max) = COUNT_PROPS.iter().find(|(k, ..)| *k == "span").unwrap();
+    values.extend((*min..=*max).map(|n| format!("span {n}")));
     values.insert("var()".into());
     values.insert("repeat(auto-fit,minmax(min(var(),100%),1fr))".into());
     values
@@ -234,6 +243,7 @@ fn matrix_grows_with_the_spec() {
         Breakpoint {
             width: 768,
             height: 1024,
+            paper: false,
         },
     );
     assert_eq!(
@@ -445,7 +455,8 @@ fn every_design_prop_becomes_css() {
          letter-spacing:var(--rw-font\\.body\\.\\$letterSpacing);box-shadow:var(--rw-lift);\
          border:var(--rw-line);opacity:var(--rw-half);\
          grid-template-columns:repeat(auto-fit,minmax(min(var(--rw-size\\.s),100%),1fr));\
-         --rw_scrim:var(--rw-base\\.link)}"
+         --rw_scrim:var(--rw-base\\.link);width:var(--rw-size\\.s);border-bottom:var(--rw-line);\
+         border-top:var(--rw-line)}"
     );
 }
 
@@ -667,7 +678,7 @@ fn unknown_cells_are_errors() {
 
 #[test]
 fn a_variant_state_gets_its_own_rule() {
-    let spec = load(&example("seatropy")).unwrap();
+    let spec = load(&example("harbor")).unwrap();
     let target = Target::Component {
         name: "button".into(),
         variant: Some("secondary".into()),

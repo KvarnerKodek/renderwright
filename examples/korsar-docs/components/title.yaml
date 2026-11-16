@@ -1,0 +1,4 @@
+primitive: heading
+props:
+  level: 1
+  typography: '{type.title}'

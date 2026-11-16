@@ -1,0 +1,4 @@
+primitive: stack
+props:
+  gap: '{space.4}'
+  span: 8

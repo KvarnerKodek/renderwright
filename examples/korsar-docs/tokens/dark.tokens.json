@@ -1,0 +1,332 @@
+{
+  "color": {
+    "$type": "color",
+    "paper": {
+      "$value": "#0a141c",
+      "$description": "Page surface"
+    },
+    "ink": {
+      "$value": "#e8f1f5",
+      "$description": "Primary text and drawing outlines"
+    },
+    "ink2": {
+      "$value": "#b7cad4",
+      "$description": "Secondary ink in drawings"
+    },
+    "mute": {
+      "$value": "#9db3bf",
+      "$description": "Secondary text"
+    },
+    "faint": {
+      "$value": "#6b8494",
+      "$description": "Guide lines in drawings"
+    },
+    "teal": {
+      "$value": "#4cc3d6",
+      "$description": "Dimensions, table heads, bores and pads"
+    },
+    "amber": {
+      "$value": "#f2a64a",
+      "$description": "Fitting markers and the battery bay"
+    },
+    "panel": {
+      "$value": "#101f2a",
+      "$description": "Tiles and plates"
+    },
+    "line": {
+      "$value": "#2d4556",
+      "$description": "Hairlines"
+    },
+    "hull": {
+      "$value": "#16293a",
+      "$description": "Hull fill in drawings"
+    },
+    "tealtint": {
+      "$value": "#12323b",
+      "$description": "Pad and bore fill"
+    },
+    "ambertint": {
+      "$value": "#33261a",
+      "$description": "Battery hatch fill"
+    },
+    "metal": {
+      "$value": "#5f7686",
+      "$description": "Tubes in drawings"
+    },
+    "onamber": {
+      "$value": "#0c1e2b",
+      "$description": "Text on amber markers"
+    }
+  },
+  "font": {
+    "$type": "fontFamily",
+    "sans": {
+      "$value": [
+        "Inter",
+        "sans-serif"
+      ]
+    },
+    "head": {
+      "$value": [
+        "Space Grotesk",
+        "Inter",
+        "sans-serif"
+      ]
+    },
+    "mono": {
+      "$value": [
+        "JetBrains Mono",
+        "monospace"
+      ]
+    }
+  },
+  "space": {
+    "$type": "dimension",
+    "1": {
+      "$value": {
+        "value": 2,
+        "unit": "px"
+      }
+    },
+    "2": {
+      "$value": {
+        "value": 3,
+        "unit": "px"
+      }
+    },
+    "3": {
+      "$value": {
+        "value": 6,
+        "unit": "px"
+      }
+    },
+    "4": {
+      "$value": {
+        "value": 6,
+        "unit": "px"
+      }
+    },
+    "5": {
+      "$value": {
+        "value": 12,
+        "unit": "px"
+      }
+    },
+    "6": {
+      "$value": {
+        "value": 16,
+        "unit": "px"
+      }
+    },
+    "page": {
+      "$value": {
+        "value": 20,
+        "unit": "px"
+      }
+    }
+  },
+  "size": {
+    "$type": "dimension",
+    "label": {
+      "$value": {
+        "value": 112,
+        "unit": "px"
+      }
+    },
+    "position": {
+      "$value": {
+        "value": 132,
+        "unit": "px"
+      }
+    },
+    "stub": {
+      "$value": {
+        "value": 142,
+        "unit": "px"
+      }
+    },
+    "index": {
+      "$value": {
+        "value": 18,
+        "unit": "px"
+      }
+    }
+  },
+  "radius": {
+    "$type": "dimension",
+    "card": {
+      "$value": {
+        "value": 6,
+        "unit": "px"
+      }
+    }
+  },
+  "type": {
+    "$type": "typography",
+    "title": {
+      "$value": {
+        "fontFamily": "{font.head}",
+        "fontSize": {
+          "value": 20,
+          "unit": "px"
+        },
+        "fontWeight": "bold",
+        "lineHeight": 1.3
+      }
+    },
+    "meta": {
+      "$value": {
+        "fontFamily": "{font.mono}",
+        "fontSize": {
+          "value": 8,
+          "unit": "px"
+        },
+        "fontWeight": "normal",
+        "lineHeight": 1.4,
+        "letterSpacing": {
+          "value": 0.3,
+          "unit": "px"
+        }
+      }
+    },
+    "h2": {
+      "$value": {
+        "fontFamily": "{font.head}",
+        "fontSize": {
+          "value": 11.5,
+          "unit": "px"
+        },
+        "fontWeight": "semi-bold",
+        "lineHeight": 1.3
+      }
+    },
+    "tile": {
+      "$value": {
+        "fontFamily": "{font.head}",
+        "fontSize": {
+          "value": 14,
+          "unit": "px"
+        },
+        "fontWeight": "bold",
+        "lineHeight": 1.3
+      }
+    },
+    "caption": {
+      "$value": {
+        "fontFamily": "{font.sans}",
+        "fontSize": {
+          "value": 8.8,
+          "unit": "px"
+        },
+        "fontWeight": "normal",
+        "lineHeight": 1.35
+      }
+    },
+    "body": {
+      "$value": {
+        "fontFamily": "{font.sans}",
+        "fontSize": {
+          "value": 9.2,
+          "unit": "px"
+        },
+        "fontWeight": "normal",
+        "lineHeight": 1.35
+      }
+    },
+    "strong": {
+      "$value": {
+        "fontFamily": "{font.sans}",
+        "fontSize": {
+          "value": 9.2,
+          "unit": "px"
+        },
+        "fontWeight": "semi-bold",
+        "lineHeight": 1.35
+      }
+    },
+    "mono": {
+      "$value": {
+        "fontFamily": "{font.mono}",
+        "fontSize": {
+          "value": 8.8,
+          "unit": "px"
+        },
+        "fontWeight": "normal",
+        "lineHeight": 1.35
+      }
+    },
+    "head": {
+      "$value": {
+        "fontFamily": "{font.mono}",
+        "fontSize": {
+          "value": 7.8,
+          "unit": "px"
+        },
+        "fontWeight": "semi-bold",
+        "lineHeight": 1.35,
+        "letterSpacing": {
+          "value": 0.5,
+          "unit": "px"
+        }
+      }
+    },
+    "fine": {
+      "$value": {
+        "fontFamily": "{font.mono}",
+        "fontSize": {
+          "value": 7.5,
+          "unit": "px"
+        },
+        "fontWeight": "normal",
+        "lineHeight": 1.3,
+        "letterSpacing": {
+          "value": 0.3,
+          "unit": "px"
+        }
+      }
+    }
+  },
+  "border": {
+    "$type": "border",
+    "line": {
+      "$value": {
+        "color": "{color.line}",
+        "width": {
+          "value": 1,
+          "unit": "px"
+        },
+        "style": "solid"
+      }
+    },
+    "cell": {
+      "$value": {
+        "color": "{color.line}",
+        "width": {
+          "value": 1,
+          "unit": "px"
+        },
+        "style": "solid"
+      }
+    },
+    "head": {
+      "$value": {
+        "color": "{color.ink}",
+        "width": {
+          "value": 1,
+          "unit": "px"
+        },
+        "style": "solid"
+      }
+    },
+    "bar": {
+      "$value": {
+        "color": "{color.ink}",
+        "width": {
+          "value": 2,
+          "unit": "px"
+        },
+        "style": "solid"
+      }
+    }
+  }
+}

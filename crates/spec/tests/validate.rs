@@ -120,7 +120,7 @@ fn unknown_primitive() {
         "components/card.yaml",
         "primitive: stack",
         "primitive: carousel",
-        "components/card.yaml:primitive: expected a primitive (stack, grid, text, heading, button, link, input, card, media, nav, badge), found `carousel`",
+        "components/card.yaml:primitive: expected a primitive (stack, grid, text, heading, button, link, input, card, media, nav, badge, table, row, cell, list, item, figure), found `carousel`",
     );
 }
 

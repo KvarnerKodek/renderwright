@@ -1,0 +1,3 @@
+primitive: figure
+props:
+  src: assets/drawings/hull.svg

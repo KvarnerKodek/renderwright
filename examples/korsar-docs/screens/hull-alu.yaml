@@ -1,0 +1,421 @@
+title: Korsar d.o.o. · Sentinel USV aluminium hull specification
+body:
+- component: doc
+  children:
+  - component: bar
+    children:
+    - component: masthead
+      children:
+      - component: title
+        text: SENTINEL USV · ALUMINIUM HULL
+      - component: meta
+        text: Korsar d.o.o. · Rev A · 2026-11-16
+    - component: rule
+  - component: hero
+    children:
+    - component: render
+      props:
+        alt: The catamaran with the aluminium hulls and the bridge
+        src: assets/render.png
+    - component: facts
+      children:
+      - component: tiles
+        children:
+        - component: tile
+          children:
+          - component: tile_value
+            text: 2 off
+          - component: tile_label
+            text: identical hulls
+        - component: tile
+          children:
+          - component: tile_value
+            text: 2 500
+          - component: tile_label
+            text: length
+        - component: tile
+          children:
+          - component: tile_value
+            text: '300'
+          - component: tile_label
+            text: beam
+        - component: tile
+          children:
+          - component: tile_value
+            text: '330'
+          - component: tile_label
+            text: depth
+        - component: tile
+          children:
+          - component: tile_value
+            text: 16 kg
+          - component: tile_label
+            text: max mass each
+        - component: tile
+          children:
+          - component: tile_value
+            text: 14.5 kg
+          - component: tile_label
+            text: predicted
+      - component: note
+        text: Build two identical hulls. The bridge (cross tubes and deck housing) is shown for reference and is supplied by Korsar d.o.o. The outer surface is the datum.
+  - component: sheet
+    children:
+    - component: drawing
+  - component: split
+    children:
+    - component: wide
+      children:
+      - component: section_title
+        text: Construction schedule (welded aluminium baseline)
+      - component: schedule
+        children:
+        - component: tr
+          children:
+          - component: td
+            variant: label
+            text: Material
+          - component: td
+            text: Marine plate 5083-H111 or H321. Frames and bars 5083 or 5052. Filler 5183 or 5356. MIG pulse or TIG.
+        - component: tr
+          children:
+          - component: td
+            variant: label
+            text: Shell
+          - component: td
+            text: Bottom and sides 2 mm. Deck 1.5 mm. Roll the R120 bilge, or form it from segments within ±3 mm of the offsets. Continuous watertight seam welds. Keel centreline flat bar 30 × 4, x 200 to 1 300.
+        - component: tr
+          children:
+          - component: td
+            variant: label
+            text: Frames F1 to F4
+          - component: td
+            text: x 400, 900, 1 380, 1 900. Open rings 2 mm plate, 25 deep, intermittent weld 40 on 120 pitch to the shell. Keep clear of the battery bay x 460 to 800, the equipment bay x 960 to 1 240 and the sonar bore. Builder may move them.
+        - component: tr
+          children:
+          - component: td
+            variant: label
+            text: Doubler plates inside
+          - component: td
+            text: Tube pads 150 × 210 × 4. Strut pad 200 × 100 × 6. Hatch frame 25 wide × 4 round the opening. Bore rings 20 wide × 4. Tapped blind, no hole through the shell.
+        - component: tr
+          children:
+          - component: td
+            variant: label
+            text: Finish
+          - component: td
+            text: Degrease, epoxy barrier primer, white 2-pack PU. No copper antifouling. Isolate stainless and bronze fixings with sleeves and washers. One zinc anode on the keel bar. Distortion 3 mm or less under a 500 mm batten.
+    - component: plate
+      children:
+      - component: section_title
+        text: Midship section, x 800
+      - component: section_drawing
+  - component: doc
+    children:
+    - component: section_title
+      text: Fittings
+    - component: fittings
+      children:
+      - component: tr
+        children:
+        - component: th
+          variant: index
+          text: '#'
+        - component: th
+          variant: label
+          text: Item
+        - component: th
+          variant: position
+          text: Position
+        - component: th
+          text: Specification
+      - component: tr
+        children:
+        - component: td
+          variant: index
+          text: '1'
+        - component: td
+          variant: item
+          text: Battery hatch
+        - component: td
+          variant: position
+          text: x 430 to 830, y 0
+        - component: td
+          text: Opening 370 × 192. Flange 400 × 222, landing 15 wide, flat to 0.5. M5 blind tapped holes at 60 pitch in the 4 mm frame. Lid and gasket by Korsar d.o.o.
+      - component: tr
+        children:
+        - component: td
+          variant: index
+          text: '2'
+        - component: td
+          variant: item
+          text: Thruster strut pad
+        - component: td
+          variant: position
+          text: x 435 to 535, y 0
+        - component: td
+          text: Strut 100 × 50, 75 deep. Design load 200 N fore and aft, apply a factor of 3. M6 blind tapped holes in the 6 mm doubler, pattern per the model.
+      - component: tr
+        children:
+        - component: td
+          variant: index
+          text: '3'
+        - component: td
+          variant: item
+          text: Cross tube pads (2)
+        - component: td
+          variant: position
+          text: x 990 and 1 650
+        - component: td
+          text: Tube Ø60 rests on the deck crown, axis z 374. Tube end 30 past the hull centreline. M6 blind tapped holes in the 4 mm doubler, pattern per the model.
+      - component: tr
+        children:
+        - component: td
+          variant: index
+          text: '4'
+        - component: td
+          variant: item
+          text: Sonar bore (stbd only)
+        - component: td
+          variant: position
+          text: x 1 290, y 0
+        - component: td
+          text: Ø76 bore, pad 260 × 150 × 22 per the model, built as a welded boxed pad. Ring weld all round.
+      - component: tr
+        children:
+        - component: td
+          variant: index
+          text: '5'
+        - component: td
+          variant: item
+          text: Camera window (port only)
+        - component: td
+          variant: position
+          text: x 1 290, y 0
+        - component: td
+          text: Ø44 bore flush with the keel, ring weld all round. No pad.
+  - component: doc
+    children:
+    - component: caption
+      children:
+      - component: section_title
+        text: Hull offsets, outer surface
+      - component: note
+        text: The 3D model (STL) supplied with this sheet governs where the table is coarse.
+    - component: offsets
+      children:
+      - component: tr
+        children:
+        - component: th
+          variant: stub
+          text: Station from stern, mm
+        - component: th
+          variant: num
+          text: '0'
+        - component: th
+          variant: num
+          text: '200'
+        - component: th
+          variant: num
+          text: '400'
+        - component: th
+          variant: num
+          text: '600'
+        - component: th
+          variant: num
+          text: '800'
+        - component: th
+          variant: num
+          text: '1000'
+        - component: th
+          variant: num
+          text: '1200'
+        - component: th
+          variant: num
+          text: '1400'
+        - component: th
+          variant: num
+          text: '1600'
+        - component: th
+          variant: num
+          text: '1800'
+        - component: th
+          variant: num
+          text: '2000'
+        - component: th
+          variant: num
+          text: '2200'
+        - component: th
+          variant: num
+          text: '2400'
+        - component: th
+          variant: num
+          text: '2500'
+      - component: tr
+        children:
+        - component: td
+          variant: rowhead
+          text: Half beam
+        - component: td
+          variant: num
+          text: '143'
+        - component: td
+          variant: num
+          text: '145'
+        - component: td
+          variant: num
+          text: '147'
+        - component: td
+          variant: num
+          text: '148'
+        - component: td
+          variant: num
+          text: '150'
+        - component: td
+          variant: num
+          text: '148'
+        - component: td
+          variant: num
+          text: '146'
+        - component: td
+          variant: num
+          text: '136'
+        - component: td
+          variant: num
+          text: '121'
+        - component: td
+          variant: num
+          text: '101'
+        - component: td
+          variant: num
+          text: '77'
+        - component: td
+          variant: num
+          text: '49'
+        - component: td
+          variant: num
+          text: '17'
+        - component: td
+          variant: num
+          text: '1'
+      - component: tr
+        children:
+        - component: td
+          variant: rowhead
+          text: Keel above base line
+        - component: td
+          variant: num
+          text: '0'
+        - component: td
+          variant: num
+          text: '0'
+        - component: td
+          variant: num
+          text: '0'
+        - component: td
+          variant: num
+          text: '0'
+        - component: td
+          variant: num
+          text: '0'
+        - component: td
+          variant: num
+          text: '0'
+        - component: td
+          variant: num
+          text: '0'
+        - component: td
+          variant: num
+          text: '1'
+        - component: td
+          variant: num
+          text: '9'
+        - component: td
+          variant: num
+          text: '30'
+        - component: td
+          variant: num
+          text: '64'
+        - component: td
+          variant: num
+          text: '110'
+        - component: td
+          variant: num
+          text: '167'
+        - component: td
+          variant: num
+          text: '198'
+      - component: tr
+        children:
+        - component: td
+          variant: rowhead
+          text: Deck above base line
+        - component: td
+          variant: num
+          text: '341'
+        - component: td
+          variant: num
+          text: '342'
+        - component: td
+          variant: num
+          text: '342'
+        - component: td
+          variant: num
+          text: '334'
+        - component: td
+          variant: num
+          text: '334'
+        - component: td
+          variant: num
+          text: '347'
+        - component: td
+          variant: num
+          text: '342'
+        - component: td
+          variant: num
+          text: '341'
+        - component: td
+          variant: num
+          text: '340'
+        - component: td
+          variant: num
+          text: '338'
+        - component: td
+          variant: num
+          text: '336'
+        - component: td
+          variant: num
+          text: '334'
+        - component: td
+          variant: num
+          text: '331'
+        - component: td
+          variant: num
+          text: '330'
+  - component: doc
+    children:
+    - component: section_title
+      text: Acceptance
+    - component: checks
+      children:
+      - component: check
+        text: 'Mass 16 kg or less per hull as delivered. Predicted 14.5 kg: shell 11.7, frames and bars 1.3, doublers and frames 1.5. Record the actual mass.'
+      - component: check
+        text: Outer surface within ±3 mm of the model. Hulls identical. Pad stations x 990 and 1 650 within ±2 mm.
+      - component: check
+        text: Leak test 5 kPa for 10 minutes with the hatch fitted, no loss.
+      - component: check
+        text: Battery bay clear of the 330 × 172 × 215 pack by 8 or more. Wall there 4 or less.
+      - component: check
+        text: Bore gauge Ø76 passes. Hatch landing flat to 0.5.
+      - component: check
+        text: Mark port or starboard and a serial on the stern. Supply the plate certificates and the welder qualifications.
+  - component: bar
+    children:
+    - component: hairline
+    - component: colophon
+      children:
+      - component: fine
+        text: Korsar d.o.o. · Sentinel USV aluminium hull specification
+      - component: fine
+        text: Dimensions in mm · x from stern · y from hull centreline · z up from keel

@@ -1,0 +1,20 @@
+[package]
+name = "renderwright-cli"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[[bin]]
+name = "renderwright"
+path = "src/main.rs"
+
+[lib]
+path = "src/lib.rs"
+
+[dependencies]
+renderwright-render = { path = "../render" }
+renderwright-spec = { path = "../spec" }
+tokio = { version = "1", features = ["rt-multi-thread", "macros"] }
+
+[dev-dependencies]
+tempfile = "3.27"

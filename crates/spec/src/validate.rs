@@ -25,6 +25,9 @@ pub const DESIGN_PROPS: &[(&str, TokenType)] = &[
     ("opacity", TokenType::Number),
     ("track", TokenType::Dimension),
     ("scrim", TokenType::Color),
+    ("width", TokenType::Dimension),
+    ("rule", TokenType::Border),
+    ("rule_top", TokenType::Border),
 ];
 
 /// Keyword properties and the words each accepts.
@@ -37,13 +40,23 @@ pub const LAYOUT_PROPS: &[(&str, &[&str])] = &[
     ),
     ("wrap", &["wrap", "nowrap"]),
     ("case", &["uppercase", "lowercase", "none"]),
+    ("textalign", &["start", "center", "end"]),
 ];
 
 /// Whole-number properties and their inclusive range.
-pub const COUNT_PROPS: &[(&str, i64, i64)] = &[("level", 1, 6), ("columns", 1, 12)];
+pub const COUNT_PROPS: &[(&str, i64, i64)] = &[("level", 1, 6), ("columns", 1, 12), ("span", 1, 12)];
 
 /// Properties that carry content rather than design, so they may hold literals.
-pub const CONTENT_PROPS: &[&str] = &["src", "alt", "href", "type", "name", "placeholder", "label"];
+pub const CONTENT_PROPS: &[&str] = &[
+    "src",
+    "alt",
+    "href",
+    "type",
+    "name",
+    "placeholder",
+    "label",
+    "head",
+];
 
 const FONT_WEIGHTS: &[&str] = &[
     "thin",
@@ -129,6 +142,9 @@ pub fn validate(spec: &Spec) -> Vec<Diagnostic> {
             "page".into(),
             expected(want, format!("`{page}`")),
         );
+    }
+    for (name, bytes) in &spec.assets {
+        v.asset(name, bytes);
     }
     for (name, component) in &spec.components {
         v.component(&component_path(name), name, component);
@@ -374,6 +390,9 @@ impl Validator<'_> {
             );
         }
         self.props(file, "props", &component.props);
+        if component.primitive == "figure" {
+            self.figure(file, &component.props);
+        }
         for (variant, props) in &component.variants {
             self.props(file, &format!("variants.{variant}"), props);
         }
@@ -411,9 +430,46 @@ impl Validator<'_> {
         }
     }
 
+    fn asset(&mut self, name: &str, bytes: &[u8]) {
+        if !name.ends_with(".svg") {
+            return;
+        }
+        let text = String::from_utf8_lossy(bytes).to_lowercase();
+        let found = ["<script", "javascript:", "<foreignobject"]
+            .into_iter()
+            .find(|word| text.contains(word));
+        if let Some(word) = found {
+            self.push(
+                Path::new(name),
+                String::new(),
+                expected("an svg without scripts", format!("`{word}`")),
+            );
+        }
+    }
+
+    fn figure(&mut self, file: &Path, props: &Props) {
+        let svg = matches!(props.get("src"), Some(Scalar::Str(s)) if s.ends_with(".svg") && self.spec.assets.contains_key(s));
+        if !svg {
+            let found = props.get("src").map_or("no src".to_owned(), literal);
+            self.push(
+                file,
+                "props.src".to_owned(),
+                expected("an svg file under assets/", found),
+            );
+        }
+    }
+
     fn props(&mut self, file: &Path, path: &str, props: &Props) {
         for (key, value) in props {
             let at = join(path, key);
+            if key == "src"
+                && let Scalar::Str(s) = value
+                && s.starts_with("assets/")
+                && !self.spec.assets.contains_key(s)
+            {
+                self.push(file, at, expected("a file under assets/", format!("`{s}`")));
+                continue;
+            }
             let want = DESIGN_PROPS.iter().find(|(k, _)| k == key).map(|(_, t)| *t);
             let reference = match value {
                 Scalar::Str(s) => token_ref(s),

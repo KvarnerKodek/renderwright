@@ -14,6 +14,7 @@ use crate::tokens::{TokenGroup, group_from_value};
 use crate::validate::validate;
 
 pub const MANIFEST: &str = "spec.yaml";
+pub const ASSETS: &str = "assets";
 
 #[derive(Debug, thiserror::Error)]
 pub enum Error {
@@ -69,7 +70,43 @@ pub fn read(dir: &Path) -> Result<Spec, Error> {
         page: manifest.page,
         components: read_all(&manifest.components, |n| read_yaml(dir, &component_path(n)))?,
         screens: read_all(&manifest.screens, |n| read_yaml(dir, &screen_path(n)))?,
+        assets: read_assets(dir)?,
     })
+}
+
+/// Every file under `assets/` of the spec directory, by its `/`-separated path from `dir`.
+fn read_assets(dir: &Path) -> Result<IndexMap<String, Vec<u8>>, Error> {
+    fn walk(root: &Path, dir: &Path, out: &mut Vec<(String, Vec<u8>)>) -> Result<(), Error> {
+        let io = |source| Error::Io {
+            path: dir.to_owned(),
+            source,
+        };
+        let entries = match fs::read_dir(dir) {
+            Ok(entries) => entries,
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(()),
+            Err(e) => return Err(io(e)),
+        };
+        for entry in entries {
+            let path = entry.map_err(io)?.path();
+            if path.is_dir() {
+                walk(root, &path, out)?;
+            } else {
+                let name = path
+                    .strip_prefix(root)
+                    .expect("a file under the root")
+                    .components()
+                    .map(|c| c.as_os_str().to_string_lossy())
+                    .collect::<Vec<_>>()
+                    .join("/");
+                out.push((name, fs::read(&path).map_err(io)?));
+            }
+        }
+        Ok(())
+    }
+    let mut files = Vec::new();
+    walk(dir, &dir.join(ASSETS), &mut files)?;
+    files.sort_by(|a, b| a.0.cmp(&b.0));
+    Ok(files.into_iter().collect())
 }
 
 /// Reads only `spec.yaml`, which names every other file of the spec.
@@ -137,6 +174,9 @@ pub fn save(spec: &Spec, dir: &Path) -> Result<(), Error> {
         let path = dir.join(screen_path(name));
         write(&path, to_yaml(&path, screen)?)?;
         written.insert(path);
+    }
+    for (name, bytes) in &spec.assets {
+        write_bytes(&dir.join(name), bytes)?;
     }
     remove_stale(dir, &written)
 }
@@ -272,6 +312,10 @@ fn to_json<T: Serialize>(path: &Path, value: &T) -> Result<String, Error> {
 }
 
 fn write(path: &Path, contents: String) -> Result<(), Error> {
+    write_bytes(path, contents.as_bytes())
+}
+
+fn write_bytes(path: &Path, contents: &[u8]) -> Result<(), Error> {
     let io = |source| Error::Io {
         path: path.to_owned(),
         source,

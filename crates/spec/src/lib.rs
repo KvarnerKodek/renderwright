@@ -8,7 +8,7 @@ mod validate;
 pub use diagnostic::Diagnostic;
 pub use diff::diff;
 pub use io::{
-    Error, MANIFEST, component_path, from_value, load, read, read_manifest, save, screen_path,
+    ASSETS, Error, MANIFEST, component_path, from_value, load, read, read_manifest, save, screen_path,
     theme_path,
 };
 pub use model::{

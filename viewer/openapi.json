@@ -551,7 +551,7 @@
         ],
         "responses": {
           "200": {
-            "description": "A full-page PNG, or the page's HTML with format=html",
+            "description": "A full-page PNG, the page's HTML with format=html, or its PDF with format=pdf",
             "content": {
               "image/png": {
                 "schema": {
@@ -566,6 +566,16 @@
               "text/html": {
                 "schema": {
                   "type": "string"
+                }
+              },
+              "application/pdf": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "integer",
+                    "format": "int32",
+                    "minimum": 0
+                  }
                 }
               }
             }

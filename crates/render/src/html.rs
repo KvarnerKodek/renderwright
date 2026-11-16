@@ -1,6 +1,8 @@
 use std::borrow::Cow;
 use std::fmt::Write;
 
+use base64::Engine;
+use base64::engine::general_purpose::STANDARD;
 use renderwright_spec::{Component, Node, Props, Scalar, Spec, VOID_PRIMITIVES, token_ref};
 
 use crate::css::{self, block, count, declarations};
@@ -91,6 +93,15 @@ pub fn html(spec: &Spec, cell: &Cell) -> Result<String, Error> {
     for (name, component) in &spec.components {
         component_rules(&mut out, name, component);
     }
+    if breakpoint.paper {
+        let (w, h) = (breakpoint.width, breakpoint.height);
+        writeln!(
+            out,
+            "@page{{size:{w}px {h}px;margin:0}}\nhtml{{-webkit-print-color-adjust:exact;print-color-adjust:exact}}\n\
+             @media print{{html,body{{width:{w}px;height:{h}px;overflow:clip}}}}"
+        )
+        .unwrap();
+    }
     write!(out, "</style>\n</head>\n<body{body_attrs}>\n").unwrap();
     for node in nodes.iter() {
         node_html(&mut out, spec, node);
@@ -166,6 +177,13 @@ fn node_html(out: &mut String, spec: &Spec, node: &Node) {
         "media" => "div",
         "nav" => "nav",
         "badge" => "span",
+        "table" => "table",
+        "row" => "tr",
+        "cell" if props.get("head") == Some(&Scalar::Bool(true)) => "th",
+        "cell" => "td",
+        "list" => "ul",
+        "item" => "li",
+        "figure" => "figure",
         _ => "div",
     };
     write!(out, "<{tag}").unwrap();
@@ -214,7 +232,7 @@ fn node_html(out: &mut String, spec: &Spec, node: &Node) {
     }
     let mut image = Vec::new();
     if primitive == "media" {
-        image.extend(named(&[("src", "src")]));
+        image.extend(attr("src").map(|src| ("src", asset_src(spec, &src))));
         let alt = attr("alt")
             .or_else(|| node.text.clone())
             .unwrap_or_default();
@@ -236,6 +254,11 @@ fn node_html(out: &mut String, spec: &Spec, node: &Node) {
         write!(out, " {name}=\"{}\"", esc(&value)).unwrap();
     }
     out.push('>');
+    if primitive == "figure" {
+        out.push_str(&attr("src").map(|src| svg(spec, &src)).unwrap_or_default());
+        out.push_str("</figure>");
+        return;
+    }
     if VOID_PRIMITIVES.contains(&primitive) || tag == "img" {
         return;
     }
@@ -255,6 +278,33 @@ fn node_html(out: &mut String, spec: &Spec, node: &Node) {
         out.push_str("</div>");
     }
     write!(out, "</{tag}>").unwrap();
+}
+
+/// A file of the spec as a `data:` URI; any other `src` is returned as it is.
+fn asset_src(spec: &Spec, src: &str) -> String {
+    let Some(bytes) = spec.assets.get(src) else {
+        return src.to_owned();
+    };
+    let mime = match src.rsplit('.').next() {
+        Some("png") => "image/png",
+        Some("jpg" | "jpeg") => "image/jpeg",
+        Some("webp") => "image/webp",
+        Some("gif") => "image/gif",
+        Some("svg") => "image/svg+xml",
+        _ => "application/octet-stream",
+    };
+    format!("data:{mime};base64,{}", STANDARD.encode(bytes))
+}
+
+/// The markup of an svg file of the spec without its prolog, so the page's styles and fonts apply.
+fn svg(spec: &Spec, src: &str) -> String {
+    let text = spec
+        .assets
+        .get(src)
+        .map(|b| String::from_utf8_lossy(b).into_owned())
+        .unwrap_or_default();
+    let at = text.find("<svg").unwrap_or(text.len());
+    text[at..].trim_end().to_owned()
 }
 
 fn scalar(value: &Scalar) -> String {

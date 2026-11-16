@@ -21,6 +21,11 @@ div[data-rw-primitive=\"media\"]>img{width:100%;height:100%;object-fit:cover}
 [data-rw-overlay]{display:flex;flex-direction:column;justify-content:flex-end;background:var(--rw_scrim)}
 [data-rw-primitive=\"button\"],[data-rw-primitive=\"badge\"]{display:inline-flex;align-items:center;justify-content:center}
 [data-rw-primitive=\"button\"]{cursor:pointer;text-decoration:none}
+[data-rw-primitive=\"table\"]{width:100%;border-collapse:collapse}
+[data-rw-primitive=\"cell\"]{vertical-align:top;text-align:start}
+[data-rw-primitive=\"list\"]{display:grid;list-style:none}
+[data-rw-primitive=\"item\"]{display:list-item;list-style:disc;margin-left:1.1em}
+[data-rw-primitive=\"figure\"]>svg{display:block;width:100%;height:auto}
 ";
 
 const LETTER_SPACING: &str = "\\.\\$letterSpacing";
@@ -235,6 +240,9 @@ pub(crate) fn declarations(prop: &str, value: &Scalar) -> Vec<(&'static str, Str
             "shadow" => "box-shadow",
             "border" => "border",
             "opacity" => "opacity",
+            "width" => "width",
+            "rule" => "border-bottom",
+            "rule_top" => "border-top",
             "scrim" => "--rw_scrim",
             "track" => {
                 let columns = format!("repeat(auto-fit,minmax(min({var},100%),1fr))");
@@ -267,6 +275,8 @@ pub(crate) fn declarations(prop: &str, value: &Scalar) -> Vec<(&'static str, Str
         }),
         "wrap" => keyword(prop).map(|w| ("flex-wrap", w.to_string())),
         "case" => keyword(prop).map(|w| ("text-transform", w.to_string())),
+        "textalign" => keyword(prop).map(|w| ("text-align", w.to_string())),
+        "span" => count(prop, value).map(|n| ("grid-column", format!("span {n}"))),
         "columns" => count(prop, value).map(|n| {
             (
                 "grid-template-columns",

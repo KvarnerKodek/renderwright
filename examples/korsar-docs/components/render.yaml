@@ -1,0 +1,4 @@
+primitive: media
+props:
+  radius: '{radius.card}'
+  span: 4

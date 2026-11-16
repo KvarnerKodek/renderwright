@@ -1,0 +1,5 @@
+primitive: grid
+props:
+  columns: 12
+  gap: '{space.5}'
+  align: start

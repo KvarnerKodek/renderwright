@@ -273,7 +273,9 @@ async fn edit(
     *used = tick;
     let mut value = serde_json::to_value(&*spec).expect("a spec serialises");
     json_patch::patch(&mut value, &patch).map_err(|e| fail(StatusCode::UNPROCESSABLE_ENTITY, e))?;
+    let assets = std::mem::take(&mut spec.assets);
     *spec = spec::from_value(value.clone())?;
+    spec.assets = assets;
     Ok(Json(value))
 }
 
@@ -384,6 +386,7 @@ pub enum Format {
     #[default]
     Png,
     Html,
+    Pdf,
 }
 
 #[derive(Deserialize, IntoParams)]
@@ -394,9 +397,10 @@ pub struct RenderQuery {
 }
 
 #[utoipa::path(get, path = "/v1/specs/{id}/render", params(("id" = String, Path), CellRef, RenderQuery), responses(
-    (status = OK, description = "A full-page PNG, or the page's HTML with format=html", content(
+    (status = OK, description = "A full-page PNG, the page's HTML with format=html, or its PDF with format=pdf", content(
         (Vec<u8> = "image/png"),
         (String = "text/html"),
+        (Vec<u8> = "application/pdf"),
     )),
     (status = BAD_REQUEST, body = Errors),
     (status = NOT_FOUND, body = Errors),
@@ -422,6 +426,11 @@ async fn render(
             let (spec, cell) = (&spec, &cell);
             let shot = with_browser(&state, |b| async move { b.render(spec, cell).await }).await?;
             ([(header::CONTENT_TYPE, "image/png")], shot.png).into_response()
+        }
+        Format::Pdf => {
+            let (spec, cell) = (&spec, &cell);
+            let pdf = with_browser(&state, |b| async move { b.pdf(spec, cell).await }).await?;
+            ([(header::CONTENT_TYPE, "application/pdf")], pdf).into_response()
         }
     })
 }

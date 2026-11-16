@@ -16,6 +16,9 @@ pub struct Spec {
     pub page: Option<String>,
     pub components: IndexMap<String, Component>,
     pub screens: IndexMap<String, Screen>,
+    /// The files under `assets/`, by path from the spec directory; not part of its JSON form.
+    #[serde(skip)]
+    pub assets: IndexMap<String, Vec<u8>>,
 }
 
 impl Spec {
@@ -82,14 +85,22 @@ impl From<&Spec> for Manifest {
 pub struct Breakpoint {
     pub width: u32,
     pub height: u32,
+    /// A page of paper: PDFs take this size and content below its height is an issue.
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub paper: bool,
+}
+
+fn is_false(b: &bool) -> bool {
+    !b
 }
 
 pub const PRIMITIVES: &[&str] = &[
     "stack", "grid", "text", "heading", "button", "link", "input", "card", "media", "nav", "badge",
+    "table", "row", "cell", "list", "item", "figure",
 ];
 
 /// Primitives that hold no children.
-pub const VOID_PRIMITIVES: &[&str] = &["input"];
+pub const VOID_PRIMITIVES: &[&str] = &["input", "figure"];
 
 #[derive(Debug, Clone, PartialEq, Serialize)]
 #[serde(untagged)]

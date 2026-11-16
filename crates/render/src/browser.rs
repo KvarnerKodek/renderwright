@@ -12,7 +12,9 @@ use chromiumoxide::cdp::browser_protocol::fetch::{
     self, EventRequestPaused, FailRequestParams, FulfillRequestParams, HeaderEntry,
 };
 use chromiumoxide::cdp::browser_protocol::network::{ErrorReason, SetCacheDisabledParams};
-use chromiumoxide::cdp::browser_protocol::page::{CaptureScreenshotParams, Viewport};
+use chromiumoxide::cdp::browser_protocol::page::{
+    CaptureScreenshotParams, PrintToPdfParams, Viewport,
+};
 use chromiumoxide::error::CdpError;
 use chromiumoxide::listeners::EventStream;
 use chromiumoxide::{BrowserConfig, Page};
@@ -20,7 +22,7 @@ use futures::StreamExt;
 use renderwright_spec::Spec;
 use tokio::task::JoinHandle;
 
-use crate::export::{self, Export, Tree, TreeNode};
+use crate::export::{self, Axis, Export, Issue, Tree, TreeNode};
 use crate::matrix::Cell;
 
 /// The longest one screen may take to render after a spec change, on the machine in PERFORMANCE.md.
@@ -39,11 +41,16 @@ pub const FONTS: &[(&str, &[u8])] = &[
         "JetBrainsMono.woff2",
         include_bytes!("../fonts/JetBrainsMono.woff2"),
     ),
+    (
+        "SpaceGrotesk.woff2",
+        include_bytes!("../fonts/SpaceGrotesk.woff2"),
+    ),
 ];
 
 const PAGE_CSS: &str = "\
 @font-face{font-family:\"Inter\";font-style:normal;font-weight:100 900;font-display:block;src:url(/v1/fonts/Inter.woff2) format(\"woff2\")}
 @font-face{font-family:\"JetBrains Mono\";font-style:normal;font-weight:100 800;font-display:block;src:url(/v1/fonts/JetBrainsMono.woff2) format(\"woff2\")}
+@font-face{font-family:\"Space Grotesk\";font-style:normal;font-weight:300 700;font-display:block;src:url(/v1/fonts/SpaceGrotesk.woff2) format(\"woff2\")}
 html{font-family:\"Inter\",sans-serif;scrollbar-width:none}
 ::-webkit-scrollbar{display:none}
 *,::before,::after{animation:none!important;transition:none!important;caret-color:transparent!important;scroll-behavior:auto!important}
@@ -183,6 +190,32 @@ impl Browser {
         })
     }
 
+    /// The PDF of one matrix cell, a page of the breakpoint's size with backgrounds printed.
+    pub async fn pdf(&self, spec: &Spec, cell: &Cell) -> Result<Vec<u8>, BrowserError> {
+        let html = crate::html(spec, cell)?;
+        let breakpoint = &spec.breakpoints[&cell.breakpoint];
+        let params = PrintToPdfParams {
+            print_background: Some(true),
+            prefer_css_page_size: Some(true),
+            paper_width: Some(f64::from(breakpoint.width) / 96.0),
+            paper_height: Some(f64::from(breakpoint.height) / 96.0),
+            margin_top: Some(0.0),
+            margin_bottom: Some(0.0),
+            margin_left: Some(0.0),
+            margin_right: Some(0.0),
+            ..PrintToPdfParams::default()
+        };
+        let (pdf, _) = self
+            .with_page(
+                &html,
+                breakpoint.width,
+                breakpoint.height,
+                |page, _| async move { Ok(page.pdf(params).await?) },
+            )
+            .await;
+        pdf
+    }
+
     /// The semantic tree of one matrix cell and, when `crop` names a node id, a PNG of that node.
     pub async fn export(
         &self,
@@ -204,7 +237,17 @@ impl Browser {
                         .await?
                         .into_value()
                         .map_err(|e| CdpError::msg(e.to_string()))?;
-                    let tree = Tree::new(cell.clone(), nodes);
+                    let mut tree = Tree::new(cell.clone(), nodes);
+                    if breakpoint.paper
+                        && content_height > f64::from(breakpoint.height)
+                        && let Some(root) = tree.nodes.first_mut()
+                    {
+                        root.issues.push(Issue::Overflow {
+                            axis: Axis::Y,
+                            content: content_height.ceil() as i64,
+                            room: i64::from(breakpoint.height),
+                        });
+                    }
                     let Some(id) = crop else {
                         return Ok(Export { tree, crop: None });
                     };

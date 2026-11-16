@@ -1,0 +1,26 @@
+primitive: cell
+props:
+  padding: '{space.1}'
+  rule: '{border.cell}'
+variants:
+  label:
+    typography: '{type.strong}'
+    width: '{size.label}'
+  item:
+    width: '{size.label}'
+  position:
+    typography: '{type.mono}'
+    width: '{size.position}'
+  index:
+    typography: '{type.mono}'
+    width: '{size.index}'
+  mono:
+    typography: '{type.mono}'
+  num:
+    typography: '{type.mono}'
+    textalign: end
+  rowhead:
+    typography: '{type.head}'
+    color: '{color.teal}'
+    case: uppercase
+    width: '{size.stub}'

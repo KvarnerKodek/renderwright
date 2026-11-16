@@ -1,0 +1,4 @@
+primitive: grid
+props:
+  columns: 3
+  gap: '{space.2}'

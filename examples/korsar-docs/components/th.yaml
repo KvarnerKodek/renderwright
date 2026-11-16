@@ -1,0 +1,19 @@
+primitive: cell
+props:
+  head: true
+  case: uppercase
+  typography: '{type.head}'
+  color: '{color.teal}'
+  padding: '{space.1}'
+  rule: '{border.head}'
+variants:
+  num:
+    textalign: end
+  index:
+    width: '{size.index}'
+  label:
+    width: '{size.label}'
+  position:
+    width: '{size.position}'
+  stub:
+    width: '{size.stub}'

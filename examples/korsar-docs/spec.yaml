@@ -1,0 +1,52 @@
+name: korsar-docs
+breakpoints:
+  a4-portrait:
+    width: 794
+    height: 1123
+    paper: true
+  a4-landscape:
+    width: 1123
+    height: 794
+    paper: true
+themes:
+- light
+- dark
+page: page
+components:
+- page
+- doc
+- bar
+- masthead
+- title
+- meta
+- rule
+- hairline
+- hero
+- render
+- facts
+- tiles
+- tile
+- tile_value
+- tile_label
+- note
+- sheet
+- drawing
+- section_drawing
+- split
+- wide
+- plate
+- section_title
+- caption
+- schedule
+- fittings
+- offsets
+- tr
+- th
+- td
+- checks
+- check
+- colophon
+- fine
+screens:
+- hull-grp
+- hull-alu

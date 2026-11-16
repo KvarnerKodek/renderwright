@@ -1,0 +1,6 @@
+primitive: stack
+props:
+  direction: row
+  justify: between
+  align: baseline
+  gap: '{space.5}'

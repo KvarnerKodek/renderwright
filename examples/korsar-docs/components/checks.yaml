@@ -1,0 +1,4 @@
+primitive: list
+props:
+  columns: 2
+  gap: '{space.2}'

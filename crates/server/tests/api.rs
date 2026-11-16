@@ -542,7 +542,7 @@ async fn the_document_lists_both_render_formats() {
     let api = get(&app, "/v1/openapi.json").await.json();
     let ok = &api["paths"]["/v1/specs/{id}/render"]["get"]["responses"]["200"]["content"];
     let types: Vec<&String> = ok.as_object().unwrap().keys().collect();
-    assert_eq!(types, ["image/png", "text/html"]);
+    assert_eq!(types, ["image/png", "text/html", "application/pdf"]);
 }
 
 /// The viewer's conformance test reads this snapshot; `RENDERWRIGHT_BLESS=1` rewrites it.
@@ -875,4 +875,32 @@ async fn save_never_writes_outside_the_root() {
     assert_eq!(files(outside.path()), vec![]);
     assert!(!root.path().join("designs").exists());
     assert_eq!(fs::read_dir(&trap).unwrap().count(), 1);
+}
+
+#[tokio::test]
+async fn a_document_renders_as_a_pdf_and_keeps_its_assets_through_an_edit() {
+    let (root, app) = server(Some(chrome()));
+    let docs = renderwright_spec::load(&manifest("../../examples/korsar-docs")).unwrap();
+    renderwright_spec::save(&docs, &root.path().join("korsar-docs")).unwrap();
+    let id = load(&app, "korsar-docs").await;
+    let cell = "screen=hull-grp&breakpoint=a4-portrait&theme=light";
+
+    let edited = patch(
+        &app,
+        &id,
+        json!([{"op": "replace", "path": "/screens/hull-grp/title", "value": "Edited"}]),
+    )
+    .await;
+    assert_eq!(edited.status, StatusCode::OK);
+
+    let pdf = get(&app, &format!("/v1/specs/{id}/render?{cell}&format=pdf")).await;
+    assert_eq!(
+        (pdf.status, pdf.content_type.as_str()),
+        (StatusCode::OK, "application/pdf")
+    );
+    assert!(pdf.body.starts_with(b"%PDF-"));
+    let html = get(&app, &format!("/v1/specs/{id}/render?{cell}&format=html")).await;
+    let html = String::from_utf8(html.body.to_vec()).unwrap();
+    assert!(html.contains("<svg"), "the figure lost its asset");
+    assert!(html.contains("<title>Edited</title>"));
 }

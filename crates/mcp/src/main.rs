@@ -71,6 +71,7 @@ struct Cell {
 enum Format {
     Png,
     Html,
+    Pdf,
 }
 
 #[derive(Deserialize, JsonSchema)]
@@ -78,8 +79,10 @@ struct Render {
     id: String,
     #[serde(flatten)]
     cell: Cell,
-    /// png (default) or html.
+    /// png (default), html or pdf.
     format: Option<Format>,
+    /// With pdf, the file to write the document to.
+    out: Option<String>,
 }
 
 #[derive(Deserialize, JsonSchema)]
@@ -218,7 +221,7 @@ impl Renderwright {
         ))]))
     }
 
-    #[tool(description = "Render one cell as a full-page PNG, or its HTML")]
+    #[tool(description = "Render one cell as a full-page PNG, its HTML, or a PDF written to `out`")]
     async fn render(&self, Parameters(p): Parameters<Render>) -> Reply {
         let query = Query {
             cell: &p.cell,
@@ -236,6 +239,15 @@ impl Renderwright {
         let reply = self.send(self.http.get(url).query(&query)).await?;
         if matches!(p.format, Some(Format::Html)) {
             return text(reply).await;
+        }
+        if matches!(p.format, Some(Format::Pdf)) {
+            let out = p.out.ok_or("a pdf needs `out`, the file to write it to")?;
+            let pdf = reply.bytes().await.map_err(|e| e.to_string())?;
+            std::fs::write(&out, &pdf).map_err(|e| format!("{out}: {e}"))?;
+            return Ok(CallToolResult::success(vec![ContentBlock::text(format!(
+                "wrote {} bytes to {out}",
+                pdf.len()
+            ))]));
         }
         let png = reply.bytes().await.map_err(|e| e.to_string())?;
         Ok(CallToolResult::success(vec![ContentBlock::image(
