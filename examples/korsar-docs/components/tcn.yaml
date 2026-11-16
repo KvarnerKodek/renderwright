@@ -1,0 +1,6 @@
+primitive: cell
+props:
+  padding: '{space.hair}'
+  rule: '{border.cell}'
+  typography: '{type.mono}'
+  textalign: end

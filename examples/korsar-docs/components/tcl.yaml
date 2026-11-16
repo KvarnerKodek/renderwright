@@ -1,0 +1,18 @@
+primitive: cell
+props:
+  padding: '{space.hair}'
+  rule: '{border.cell}'
+variants:
+  mid:
+    width: '{size.mid}'
+  after:
+    padding_left: '{space.5}'
+  long:
+    width: '{size.long}'
+  mono:
+    typography: '{type.mono}'
+  rowhead:
+    typography: '{type.head}'
+    color: '{color.teal}'
+    case: uppercase
+    width: '{size.stub}'

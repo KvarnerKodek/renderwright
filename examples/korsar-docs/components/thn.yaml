@@ -1,0 +1,9 @@
+primitive: cell
+props:
+  head: true
+  case: uppercase
+  typography: '{type.head}'
+  color: '{color.teal}'
+  padding: '{space.hair}'
+  rule: '{border.head}'
+  textalign: end

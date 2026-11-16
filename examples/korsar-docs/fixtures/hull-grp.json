@@ -1,0 +1,439 @@
+{
+  "dim": {
+    "loa": 2995.5,
+    "beam": 299.48199999999997,
+    "depth": 330.0,
+    "crown": 11.980000000000018,
+    "rise": 198.72,
+    "space": 1150,
+    "tube_z": 374.5
+  },
+  "hydro_ready": {
+    "draft_fresh": 95.2,
+    "draft_sea": 93.63,
+    "draft_studio": 94.88,
+    "mass": 75.96883745312277
+  },
+  "off_a": [
+    {
+      "x": 0.0,
+      "kz": 0.0,
+      "lcy": 88.35,
+      "lcz": 22.03,
+      "ucy": 142.5,
+      "ucz": 115.82,
+      "crz": 341.4,
+      "gir": 413.54
+    },
+    {
+      "x": 200.0,
+      "kz": 0.0,
+      "lcy": 89.55,
+      "lcz": 22.33,
+      "ucy": 144.43,
+      "ucz": 117.39,
+      "crz": 341.55,
+      "gir": 414.67
+    },
+    {
+      "x": 400.0,
+      "kz": 0.0,
+      "lcy": 90.63,
+      "lcz": 22.6,
+      "ucy": 146.18,
+      "ucz": 118.81,
+      "crz": 341.69,
+      "gir": 415.69
+    },
+    {
+      "x": 600.0,
+      "kz": 0.0,
+      "lcy": 91.64,
+      "lcz": 22.85,
+      "ucy": 147.8,
+      "ucz": 120.13,
+      "crz": 341.82,
+      "gir": 416.64
+    },
+    {
+      "x": 800.0,
+      "kz": 0.0,
+      "lcy": 92.24,
+      "lcz": 23.0,
+      "ucy": 148.77,
+      "ucz": 120.92,
+      "crz": 341.9,
+      "gir": 417.21
+    },
+    {
+      "x": 1000.0,
+      "kz": 0.0,
+      "lcy": 92.84,
+      "lcz": 23.15,
+      "ucy": 149.74,
+      "ucz": 121.7,
+      "crz": 341.98,
+      "gir": 417.78
+    },
+    {
+      "x": 1200.0,
+      "kz": 0.0,
+      "lcy": 92.03,
+      "lcz": 22.95,
+      "ucy": 148.44,
+      "ucz": 120.64,
+      "crz": 341.87,
+      "gir": 417.02
+    },
+    {
+      "x": 1400.0,
+      "kz": 0.0,
+      "lcy": 91.21,
+      "lcz": 22.74,
+      "ucy": 147.11,
+      "ucz": 119.57,
+      "crz": 341.77,
+      "gir": 416.24
+    }
+  ],
+  "off_b": [
+    {
+      "x": 1600.0,
+      "kz": 0.0,
+      "lcy": 86.51,
+      "lcz": 21.57,
+      "ucy": 139.53,
+      "ucz": 113.4,
+      "crz": 341.16,
+      "gir": 411.79
+    },
+    {
+      "x": 1800.0,
+      "kz": 4.13,
+      "lcy": 79.73,
+      "lcz": 27.85,
+      "ucy": 128.6,
+      "ucz": 112.5,
+      "crz": 340.29,
+      "gir": 398.43
+    },
+    {
+      "x": 2000.0,
+      "kz": 15.65,
+      "lcy": 70.91,
+      "lcz": 41.47,
+      "ucy": 114.37,
+      "ucz": 116.74,
+      "crz": 339.15,
+      "gir": 375.64
+    },
+    {
+      "x": 2200.0,
+      "kz": 33.23,
+      "lcy": 60.71,
+      "lcz": 59.97,
+      "ucy": 97.92,
+      "ucz": 124.42,
+      "crz": 337.83,
+      "gir": 346.33
+    },
+    {
+      "x": 2400.0,
+      "kz": 63.94,
+      "lcy": 47.72,
+      "lcz": 88.16,
+      "ucy": 76.97,
+      "ucz": 138.82,
+      "crz": 336.16,
+      "gir": 303.19
+    },
+    {
+      "x": 2600.0,
+      "kz": 100.69,
+      "lcy": 33.52,
+      "lcz": 120.29,
+      "ucy": 54.06,
+      "ucz": 155.87,
+      "crz": 334.32,
+      "gir": 254.04
+    },
+    {
+      "x": 2800.0,
+      "kz": 145.69,
+      "lcy": 17.66,
+      "lcz": 157.62,
+      "ucy": 28.48,
+      "ucz": 176.36,
+      "crz": 332.28,
+      "gir": 196.59
+    },
+    {
+      "x": 2995.5,
+      "kz": 198.72,
+      "lcy": 0.41,
+      "lcz": 199.03,
+      "ucy": 0.66,
+      "ucz": 199.47,
+      "crz": 330.05,
+      "gir": 131.55
+    }
+  ],
+  "hydro": [
+    {
+      "draft": 80,
+      "vol": 29.35,
+      "pair_fresh": 58.7,
+      "pair_sea": 60.17,
+      "wp": 1.0859,
+      "lcb": 1033.2,
+      "tpc": 10.86
+    },
+    {
+      "draft": 90,
+      "vol": 34.94,
+      "pair_fresh": 69.89,
+      "pair_sea": 71.64,
+      "wp": 1.1521,
+      "lcb": 1046.93,
+      "tpc": 11.52
+    },
+    {
+      "draft": 100,
+      "vol": 40.87,
+      "pair_fresh": 81.74,
+      "pair_sea": 83.78,
+      "wp": 1.2176,
+      "lcb": 1059.64,
+      "tpc": 12.18
+    },
+    {
+      "draft": 106,
+      "vol": 44.58,
+      "pair_fresh": 89.16,
+      "pair_sea": 91.39,
+      "wp": 1.2568,
+      "lcb": 1066.82,
+      "tpc": 12.57
+    },
+    {
+      "draft": 120,
+      "vol": 53.68,
+      "pair_fresh": 107.37,
+      "pair_sea": 110.05,
+      "wp": 1.3378,
+      "lcb": 1082.36,
+      "tpc": 13.38
+    },
+    {
+      "draft": 150,
+      "vol": 74.09,
+      "pair_fresh": 148.18,
+      "pair_sea": 151.89,
+      "wp": 1.3769,
+      "lcb": 1111.28,
+      "tpc": 13.77
+    }
+  ],
+  "mass": {
+    "pred": 11.61,
+    "limit": 11.8,
+    "over": 0.19000000000000128,
+    "core": 0.72,
+    "glass": 3.62,
+    "resin": 4.67,
+    "finish": 2.61,
+    "lam": 9.01,
+    "lean": 9.71
+  },
+  "q": {
+    "outer_skin_area_m2": 2.8956,
+    "core_area_m2": 2.986,
+    "core_kg": 0.72,
+    "glass_kg": 3.62,
+    "resin_kg": 4.67,
+    "fairing_and_finish_kg_estimate": 2.61,
+    "laminate_mass_kg_before_fairing": 9.01,
+    "predicted_hull_mass_kg_incl_fairing_and_paint": 11.61,
+    "lean_infusion_case_hull_mass_kg": 9.71,
+    "glass_m2": 12.066666666666668
+  },
+  "o": {
+    "glass_m2_300gsm": 13.88,
+    "glass_kg": 4.17,
+    "resin_kg": 5.37,
+    "core_m2": 3.434,
+    "core_kg": 0.82
+  },
+  "pair": {
+    "outer_skin_area_m2": 5.791,
+    "core_area_m2": 5.972,
+    "core_kg": 1.44,
+    "glass_kg": 7.24,
+    "resin_kg": 9.34,
+    "fairing_and_finish_kg_estimate": 5.22,
+    "laminate_mass_kg_before_fairing": 18.02,
+    "predicted_hull_mass_kg_incl_fairing_and_paint": 23.22,
+    "lean_infusion_case_hull_mass_kg": 19.42
+  },
+  "lam": [
+    {
+      "area": 0.455,
+      "plies": 2,
+      "kg": 0.273
+    },
+    {
+      "area": 0.5316,
+      "plies": 2,
+      "kg": 0.319
+    },
+    {
+      "area": 1.2085,
+      "plies": 2,
+      "kg": 0.725
+    },
+    {
+      "area": 0.7005,
+      "plies": 2,
+      "kg": 0.42
+    },
+    {
+      "area": 0.455,
+      "plies": 1,
+      "kg": 0.136
+    },
+    {
+      "area": 0.5316,
+      "plies": 1,
+      "kg": 0.159
+    },
+    {
+      "area": 1.2085,
+      "plies": 1,
+      "kg": 0.363
+    },
+    {
+      "area": 0.7005,
+      "plies": 1,
+      "kg": 0.21
+    },
+    {
+      "area": 0.2411,
+      "plies": 1,
+      "kg": 0.072
+    },
+    {
+      "area": 0.3003,
+      "plies": 2,
+      "kg": 0.18
+    },
+    {
+      "area": 0.1818,
+      "plies": 1,
+      "kg": 0.055
+    },
+    {
+      "area": 0.4081,
+      "plies": 2,
+      "kg": 0.245
+    },
+    {
+      "area": 0.063,
+      "plies": 6,
+      "kg": 0.113
+    },
+    {
+      "area": 0.02,
+      "plies": 8,
+      "kg": 0.048
+    },
+    {
+      "area": 0.0306,
+      "plies": 6,
+      "kg": 0.055
+    },
+    {
+      "area": 0.0396,
+      "plies": 6,
+      "kg": 0.071
+    },
+    {
+      "area": 0.0064,
+      "plies": 6,
+      "kg": 0.012
+    },
+    {
+      "area": 0.006,
+      "plies": 6,
+      "kg": 0.011
+    },
+    {
+      "area": 0.0863,
+      "plies": 6,
+      "kg": 0.155
+    }
+  ],
+  "strips": [
+    {
+      "strip": "CORE_A",
+      "x_range_mm": "0 to 1340",
+      "length_mm": 1340.0,
+      "max_width_mm": 568.0,
+      "min_width_mm": 556.49,
+      "width_at_start_mm": 556.49,
+      "width_at_end_mm": 564.47,
+      "area_cm2_each": 75.56,
+      "conformance_strain_mm_max": 0.38,
+      "qty_per_hull_port_and_starboard_mirror": 2.0
+    },
+    {
+      "strip": "CORE_B",
+      "x_range_mm": "1340 to 2150",
+      "length_mm": 811.06,
+      "max_width_mm": 564.47,
+      "min_width_mm": 455.67,
+      "width_at_start_mm": 564.47,
+      "width_at_end_mm": 455.67,
+      "area_cm2_each": 42.56,
+      "conformance_strain_mm_max": 7.39,
+      "qty_per_hull_port_and_starboard_mirror": 2.0
+    },
+    {
+      "strip": "CORE_C",
+      "x_range_mm": "2150 to 2995",
+      "length_mm": 863.59,
+      "max_width_mm": 455.99,
+      "min_width_mm": 128.84,
+      "width_at_start_mm": 455.99,
+      "width_at_end_mm": 128.84,
+      "area_cm2_each": 24.66,
+      "conformance_strain_mm_max": 35.07,
+      "qty_per_hull_port_and_starboard_mirror": 2.0
+    }
+  ],
+  "frames": [
+    {
+      "name": "F1",
+      "x": 100.0,
+      "ring_area_cm2": 252.4,
+      "perimeter_mm": 1107
+    },
+    {
+      "name": "F2",
+      "x": 1340.0,
+      "ring_area_cm2": 255.1,
+      "perimeter_mm": 1177
+    },
+    {
+      "name": "F3",
+      "x": 1790.0,
+      "ring_area_cm2": 237.8,
+      "perimeter_mm": 1048
+    },
+    {
+      "name": "F4",
+      "x": 2400.0,
+      "ring_area_cm2": 163.7,
+      "perimeter_mm": 748
+    }
+  ]
+}

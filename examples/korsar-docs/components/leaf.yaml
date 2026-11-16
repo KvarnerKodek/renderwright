@@ -1,0 +1,7 @@
+primitive: stack
+props:
+  gap: '{space.3}'
+  padding_x: '{space.page}'
+  padding_y: '{space.3}'
+  height: '{size.leaf}'
+  clip: hidden
