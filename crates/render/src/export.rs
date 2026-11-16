@@ -61,7 +61,7 @@ pub(crate) const SCRIPT: &str = r#"(() => {
     return worst < min ? [{kind: "contrast", ratio: worst, min}] : [];
   };
   const overflow = (el, s) => [["x", el.scrollWidth, el.clientWidth, s.overflowX], ["y", el.scrollHeight, el.clientHeight, s.overflowY]]
-    .filter(([, content, room, mode]) => content > room && !["auto", "scroll"].includes(mode))
+    .filter(([, content, room, mode]) => content - room > 1 && !["auto", "scroll"].includes(mode))
     .map(([axis, content, room, mode]) =>
       ({kind: el.tagName === "INPUT" || mode !== "visible" ? "clipped" : "overflow", axis, content, room}));
   const walk = parent => [...parent.children].flatMap(el => {

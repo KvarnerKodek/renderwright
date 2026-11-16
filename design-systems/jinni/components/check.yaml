@@ -1,5 +1,5 @@
 primitive: item
 props:
   color: '{color.ink}'
-  margin_bottom: '{space.16}'
-  typography: '{type.lead}'
+  margin_bottom: '{space.9}'
+  typography: '{type.li}'

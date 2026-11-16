@@ -470,7 +470,8 @@ fn every_design_prop_becomes_css() {
          flex:0 1 var(--rw-size\\.s);min-width:0;max-width:var(--rw-size\\.s);\
          background:var(--rw-fill);padding-inline:var(--rw-size\\.s);\
          padding-block:var(--rw-size\\.s);padding-top:var(--rw-size\\.s);\
-         margin-top:var(--rw-size\\.s);margin-bottom:var(--rw-size\\.s);\
+         padding-left:var(--rw-size\\.s);padding-bottom:var(--rw-size\\.s);\
+         margin-right:var(--rw-size\\.s);margin-top:var(--rw-size\\.s);margin-bottom:var(--rw-size\\.s);\
          border-right:var(--rw-line);height:var(--rw-size\\.s);--rw_navwidth:var(--rw-size\\.s)}"
     );
 }
@@ -796,4 +797,15 @@ fn a_responsive_layer_can_hide_a_component() {
     let doc = html(&spec, &cell(screen("home"), "desktop", "light")).unwrap();
     assert!(doc.contains("@media (max-width:600px)"));
     assert!(doc.contains("display:none"));
+}
+
+#[test]
+fn directional_spacing_props_reach_the_stylesheet() {
+    let mut spec = minimal();
+    let button = spec.components.get_mut("button").unwrap();
+    button.props.insert("padding_left".into(), Scalar::Str("{space.s}".into()));
+    button.props.insert("padding_bottom".into(), Scalar::Str("{space.s}".into()));
+    button.props.insert("margin_right".into(), Scalar::Str("{space.s}".into()));
+    let doc = html(&spec, &cell(screen("home"), "desktop", "light")).unwrap();
+    assert!(doc.contains("padding-left:") && doc.contains("padding-bottom:") && doc.contains("margin-right:"));
 }

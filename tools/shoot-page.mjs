@@ -65,6 +65,14 @@ for (const width of widthList.split(',').map(Number)) {
   await page('Page.navigate', { url });
   await evaluate(`new Promise((r) => document.readyState === 'complete' ? r() : addEventListener('load', r))`);
   await pause(1800);
+  if (process.env.PROBE) {
+    for (const label of (process.env.PROBE_CLICK ?? '').split('|').filter(Boolean)) {
+      await evaluate(`(${clickText})(${JSON.stringify(label)})`);
+      await pause(500);
+    }
+    report[width] = await evaluate(process.env.PROBE);
+    continue;
+  }
   const lines = [];
   const capture = async (name) => {
     const text = await evaluate(`document.body.innerText`);
@@ -103,7 +111,7 @@ for (const width of widthList.split(',').map(Number)) {
   const opened = await evaluate(`document.querySelectorAll('details').length`);
   report[width] = { states: lines, details: opened };
 }
-writeFileSync(join(outDir, 'report.json'), JSON.stringify(report, null, 2));
+if (!process.env.PROBE) writeFileSync(join(outDir, 'report.json'), JSON.stringify(report, null, 2));
 ws.close();
 proc.kill();
 await new Promise((r) => proc.once('exit', r));

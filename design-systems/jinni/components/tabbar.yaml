@@ -3,7 +3,7 @@ props:
   background: '{color.white}'
   gap: '{space.8}'
   padding_top: '{space.22}'
-  padding_x: '{space.40}'
+  padding_x: '{space.gutter}'
   padding_y: '{space.22}'
   rule: '{border.line}'
   wrap: wrap

@@ -49,6 +49,7 @@ components:
 - tile
 - tilelabel
 - tilevalue
+- title
 - tr
 - view
 - views

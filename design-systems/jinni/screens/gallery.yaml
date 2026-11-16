@@ -6,8 +6,7 @@ body:
     children:
     - component: eyebrow
       text: Jinni · design system
-    - component: h1
-      variant: fit
+    - component: title
       text: One look for every Jinni page.
     - component: lead
       text: Tokens, type and the shared components. A page extends this and defines only its own content.

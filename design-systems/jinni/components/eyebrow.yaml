@@ -1,5 +1,6 @@
 primitive: text
 props:
   color: '{color.muted}'
-  margin_bottom: '{space.0}'
+  margin_bottom: '{space.12}'
   typography: '{type.eyebrow}'
+  margin_top: '{space.12}'

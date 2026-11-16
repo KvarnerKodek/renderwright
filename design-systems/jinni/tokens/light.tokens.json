@@ -394,6 +394,18 @@
         "value": 21,
         "unit": "px"
       }
+    },
+    "gutter": {
+      "$value": {
+        "value": "clamp(18px,4vw,54px)",
+        "unit": "css"
+      }
+    },
+    "listpad": {
+      "$value": {
+        "value": "calc(40px - 1.1em)",
+        "unit": "css"
+      }
     }
   },
   "radius": {
@@ -1151,6 +1163,21 @@
         "letterSpacing": {
           "value": "-0.045em",
           "unit": "css"
+        }
+      }
+    },
+    "li": {
+      "$value": {
+        "fontFamily": "{font.sans}",
+        "fontSize": {
+          "value": 15,
+          "unit": "px"
+        },
+        "fontWeight": 400,
+        "lineHeight": 1.6,
+        "letterSpacing": {
+          "value": 0,
+          "unit": "px"
         }
       }
     }

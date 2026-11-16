@@ -15,6 +15,7 @@ the repository, and the platform runs no git commands.
 | `crates/mcp` | A stdio MCP server whose tools (load, get, matrix, edit, validate, render, export, diff, save) each call `/v1`. |
 | `crates/cli` | The `renderwright` command: `html`, `pdf`, `png`, `check`, `fmt`, `diff` and `bundle` over a spec directory, without the server. |
 | `design-systems/korsar` | The shared base spec: Korsar tokens, type scale, spacing and the common components. Specs extend it. |
+| `design-systems/jinni` | The base of the jinni pages: the violet palette and the page, tab, tile, card and table components. It stands alone (no `extends`), because korsar carries a dark theme that every child would inherit. |
 | `flutter/renderwright_flutter` | The Flutter runtime that renders a bundle: the same spec as an iPad app. |
 | `viewer/` | Read-only viewer: loads a saved spec, shows the rendered HTML, zoom, pan, switch screen/state/breakpoint/theme. |
 | `examples/` | `minimal`, `harbor`, a fictional marine product demo, and `korsar-docs`, Korsar d.o.o. hull specifications as A4 documents. |
@@ -113,6 +114,21 @@ screens: [today, plan]
   children differ from the base. The saved spec keeps only the child's own files.
 - The Flutter bundle (below) is the resolved spec, so inherited tokens and components reach HTML, PDF
   and Flutter alike.
+
+A bare name resolves under `design-systems/` of the repository, or of any ancestor of the spec, or of
+`RENDERWRIGHT_DESIGN_SYSTEMS`. `tools/render-jinni.sh` sets it and regenerates the jinni pages that
+extend `design-systems/jinni`.
+
+### Responsive layers and reveal
+
+- `at: {"max-width:800": {prop: value}}` on a component replaces props under that viewport width and
+  becomes an `@media` rule after the base rules. A dimension token may take `{"value": "clamp(32px,5vw,54px)",
+  "unit": "css"}` (letters, digits and `.,%()+-*/` only). `display: none` hides a component. The
+  Flutter runtime ignores `at` and css-unit tokens.
+- `reveal` holds triggers and named panels anywhere inside it. A node with `shows: <name>` (button, row)
+  shows the descendant `panel` whose `name` is `<name>`; `initial` names the panel open first. Use it
+  where `tabs` cannot, for example rows that open an inspector.
+- `padding_left`, `padding_bottom` and `margin_right` are dimension props like the other spacing props.
 
 ### Consistency lint
 
