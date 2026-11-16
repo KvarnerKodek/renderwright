@@ -19,12 +19,12 @@ def fixture(mat):
     off = geo["offsets"]
     rows = []
     for o in off:
-        if o["x_mm"] % 100 == 0 or o["x_mm"] == geo["loa_mm"]:
+        if o["x_mm"] % 200 == 0 or o["x_mm"] == geo["loa_mm"]:
             rows.append(dict(x=o["x_mm"], kz=o["keel_z"], lcy=o["lower_chine_y"], lcz=o["lower_chine_z"],
                              ucy=o["upper_chine_y"], ucz=o["upper_chine_z"], crz=o["crown_z_centreline"],
                              gir=o["half_girth_keel_to_deck_edge"]))
     hydro = []
-    for h in [r for r in geo["hydrostatics_rows"] if r[0] not in (60, 140)]:
+    for h in [r for r in geo["hydrostatics_rows"] if r[0] in (80, 90, 100, 106, 120, 150)]:
         hydro.append(dict(draft=h[0], vol=h[1], pair_fresh=h[3], pair_sea=h[4], wp=h[6], lcb=h[7], tpc=h[10]))
     ready = geo["draft_at_ready_mass"]
     crown = max(o["crown_z_centreline"] - o["deck_edge_z"] for o in off)
@@ -33,7 +33,7 @@ def fixture(mat):
                  rise=off[-1]["keel_z"], space=1150, tube_z=geo["fittings"]["tube_axis_z"]),
         hydro_ready=dict(draft_fresh=ready["mine_fresh_1000_mm"], draft_sea=ready["mine_sea_1025_mm"],
                          draft_studio=ready["studio_mm"], mass=ready["mass_kg"]),
-        off_a=rows[:13], off_b=rows[13:],
+        off_a=rows[:8], off_b=rows[8:],
         hydro=hydro,
     )
     fx.update(MT.fixture(mat, geo))

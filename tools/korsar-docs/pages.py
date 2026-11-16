@@ -9,8 +9,8 @@ def hdr(mat, n):
             tx("title", "doc.title." + mat,
                {"grp": "SENTINEL USV · GRP HULL", "alu": "SENTINEL USV · ALUMINIUM HULL"}[mat],
                {"grp": "SENTINEL USV · GRP TRUP", "alu": "SENTINEL USV · ALUMINIJSKI TRUP"}[mat]),
-            tx("meta", "doc.meta.p%d" % n, "Korsar d.o.o. · Rev B · 2026-11-16 · Page %d of 3" % n,
-               "Korsar d.o.o. · Rev. B · 2026-11-16 · Stranica %d od 3" % n)]),
+            tx("meta", "doc.meta.p%d" % n, "Korsar d.o.o. · Rev C · 2026-11-16 · Page %d of 3 · Electronics layout is a proposal" % n,
+               "Korsar d.o.o. · Rev. C · 2026-11-16 · Str. %d od 3 · Elektronika je prijedlog" % n)]),
         node("rule")])
 
 
@@ -59,15 +59,15 @@ def page1(mat, M):
             node("tile_value", value),
             tx("tile_label", "tile." + key, *M["tile_labels"][key])]))
     hero = node("hero", children=[
-        node("render", props={"alt": put("alt.render." + mat, "The catamaran with the " + M["name_en"] + " hulls and the bridge",
-                                         "Katamaran s " + M["name_hr"] + " trupovima i mostom"), "src": "assets/render.png"}),
+        node("render", props={"alt": put("alt.render." + mat, "The catamaran with the " + M["name_en"] + " hulls and the cross tubes",
+                                         "Katamaran s " + M["name_hr"] + " trupovima i poprečnim cijevima"), "src": "assets/render.png"}),
         node("facts", children=[
             node("tiles", children=tiles),
             tx("note", "p1.note",
                "Build two identical hulls except the bores: the sonar bore is in the starboard hull only and the camera bore in the port hull only. "
-               "The bridge (cross tubes and deck housing) is shown for reference and is supplied by Korsar. The outer surface is the datum.",
+               "The cross tubes and the mast plate are shown for reference and are supplied by Korsar. The electronics bay and the cable gland are a Korsar proposal. The outer surface is the datum.",
                "Izradite dva identična trupa, osim provrta: provrt za sonar je samo u desnom trupu (starboard), a provrt za kameru samo u lijevom trupu (port). "
-               "Most (poprečne cijevi i palubna kućica) prikazan je samo kao referenca, isporučuje ga Korsar. Vanjska ploha trupa je referentna ploha (datum).")])])
+               "Poprečne cijevi i ploča jarbola prikazane su samo kao referenca, isporučuje ih Korsar. Odjeljak za elektroniku i provodnica kabela su prijedlog Korsara. Vanjska ploha trupa je referentna ploha (datum).")])])
     ga = node("sheet", children=[fig("assets/drawings/ga-{{t.meta.locale}}.svg", "ga",
                                      "Plan and side profile of one hull with fittings and dimensions in millimetres",
                                      "Tlocrt i bokocrt jednog trupa s opremom i mjerama u milimetrima")])
@@ -82,7 +82,7 @@ def page1(mat, M):
         [row(node("td", str(i + 1), "index"), node("td", put("fit.%s.%d.item" % (mat, i), r[0], r[1]), "item"),
              node("td", put("fit.%s.%d.pos" % (mat, i), r[2], r[3]), "position"),
              node("td", put("fit.%s.%d.spec" % (mat, i), r[4], r[5]))) for i, r in enumerate(M["fit"])])])
-    strip = node("doc", children=[title("timeline", "Build timeline (estimate, not a quote)", "Vremenski plan izrade (procjena, nije ponuda)"),
+    strip = node("doc", children=[title("timeline." + mat, M["timeline"][0], M["timeline"][1]),
                                   fig("assets/drawings/strip-%s-{{t.meta.locale}}.svg" % mat, "strip", M["strip_alt"][0], M["strip_alt"][1])])
     return node("leaf", children=[hdr(mat, 1), hero, ga, split, fit, strip])
 
@@ -109,9 +109,9 @@ def page2(mat, M, geo):
         ("beam", "Beam, maximum (2 × 149.74)", "Najveća širina (2 × 149,74)", "{{hull.dim.beam | fixed:1}}", "±2 (proposal)", "±2 (prijedlog)"),
         ("depth", "Depth at the deck edge, from the keel base line", "Visina na rubu palube od osnovice kobilice", "{{hull.dim.depth | fixed:1}}", "±2 (proposal)", "±2 (prijedlog)"),
         ("crown", "Deck crown above the deck edge, centreline, at most", "Svod palube iznad ruba palube, u osi, najviše", "{{hull.dim.crown | fixed:1}}", "model", "model"),
-        ("rise", "Keel rise at the stem, x 2 496.25", "Uspon kobilice na pramcu, x 2~496,25", "{{hull.dim.rise | fixed:1}}", "model", "model"),
+        ("rise", "Keel rise at the stem, x 2 995.5", "Uspon kobilice na pramcu, x 2~995,5", "{{hull.dim.rise | fixed:1}}", "model", "model"),
         ("space", "Hull spacing, centre to centre", "Razmak trupova, od osi do osi", "{{hull.dim.space | fixed:0}}", "±2 (proposal)", "±2 (prijedlog)"),
-        ("draft", "Draft at the 74.5 kg ready mass, fresh water", "Gaz pri gotovoj masi 74,5 kg, slatka voda", "{{hull.hydro_ready.draft_fresh | fixed:1}}", "model 105.8", "model 105,8"),
+        ("draft", "Draft at the 76.0 kg ready mass, fresh water", "Gaz pri gotovoj masi 76,0 kg, slatka voda", "{{hull.hydro_ready.draft_fresh | fixed:1}}", "studio 94.9", "studio 94,9"),
     ]
     kd = [row(cl("dim.%s" % k, en, hr, "long"), node("tcn", v), node("tcl", put("dimt.%s" % k, te, th_), "after")) for k, en, hr, v, te, th_ in dims]
     kd = tbl("fittings", [ch("l", "dim", "Dimension", "Mjera", "long"), ch("n", "mm", "mm", "mm"), ch("l", "tol", "Tolerance or source", "Tolerancija ili izvor", "after")], kd)
@@ -135,8 +135,8 @@ def page2(mat, M, geo):
         body["each"] = path
         return node("c6", children=[node("offsets", children=[row(*oh), body])])
 
-    offs = node("doc", children=[title("offsets", "Hull offsets, outer surface, every 100 mm. LC and UC are the lower and upper chine, girth is half the girth from the keel to the deck edge",
-                                       "Ordinate trupa, vanjska ploha, svakih 100 mm. LC i UC su donji i gornji brid (chine), opseg je pola opsega od kobilice do ruba palube"),
+    offs = node("doc", children=[title("offsets", "Hull offsets, outer surface, every 200 mm (50 mm table in offsets_50mm.csv). LC and UC are the lower and upper chine, girth is half the girth from the keel to the deck edge",
+                                       "Ordinate trupa, vanjska ploha, svakih 200 mm (tablica od 50 mm u offsets_50mm.csv). LC i UC su donji i gornji brid (chine), opseg je pola opsega od kobilice do ruba palube"),
                                   node("split", children=[block("hull.off_a"), block("hull.off_b")])])
     pw = node("doc", children=[title("profile", "Profile, waterlines and half-breadth plan", "Bokocrt, vodne linije i tlocrt poluširina"),
                                node("sheet", children=[fig("assets/drawings/pw-{{t.meta.locale}}.svg", "pw", "Profile with waterlines and half-breadth plan", "Bokocrt s vodnim linijama i tlocrt poluširina")])])

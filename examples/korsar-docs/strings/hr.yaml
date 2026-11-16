@@ -6,9 +6,9 @@ doc:
     grp: SENTINEL USV · GRP TRUP
     alu: SENTINEL USV · ALUMINIJSKI TRUP
   meta:
-    p1: Korsar d.o.o. · Rev. B · 2026-11-16 · Stranica 1 od 3
-    p2: Korsar d.o.o. · Rev. B · 2026-11-16 · Stranica 2 od 3
-    p3: Korsar d.o.o. · Rev. B · 2026-11-16 · Stranica 3 od 3
+    p1: Korsar d.o.o. · Rev. C · 2026-11-16 · Str. 1 od 3 · Elektronika je prijedlog
+    p2: Korsar d.o.o. · Rev. C · 2026-11-16 · Str. 2 od 3 · Elektronika je prijedlog
+    p3: Korsar d.o.o. · Rev. C · 2026-11-16 · Str. 3 od 3 · Elektronika je prijedlog
 tile:
   off: identična trupa
   len: duljina
@@ -18,8 +18,8 @@ tile:
   pred: predviđena masa
 alt:
   render:
-    grp: Katamaran s GRP trupovima i mostom
-    alu: Katamaran s aluminijskim trupovima i mostom
+    grp: Katamaran s GRP trupovima i poprečnim cijevima
+    alu: Katamaran s aluminijskim trupovima i poprečnim cijevima
   ga: Tlocrt i bokocrt jednog trupa s opremom i mjerama u milimetrima
   mid: Glavni poprečni presjek jednog trupa
   strip: Traka vremenskog plana, procjena
@@ -27,13 +27,10 @@ alt:
   pw: Bokocrt s vodnim linijama i tlocrt poluširina
   mould: Plan podjele kalupa sa 60 mm prirubnice za odvajanje
   core: Trake jezgre položene ravno
-  gantt:
-    grp: Vremenski plan izrade po tjednima
-    alu: Vremenski plan izrade po tjednima
   cut: Plan rezanja, jedan trup, lim 5083
   frames: Prstenasta rebra, podložne ploče i prstenovi s provrtima
 p1:
-  note: 'Izradite dva identična trupa, osim provrta: provrt za sonar je samo u desnom trupu (starboard), a provrt za kameru samo u lijevom trupu (port). Most (poprečne cijevi i palubna kućica) prikazan je samo kao referenca, isporučuje ga Korsar. Vanjska ploha trupa je referentna ploha (datum).'
+  note: 'Izradite dva identična trupa, osim provrta: provrt za sonar je samo u desnom trupu (starboard), a provrt za kameru samo u lijevom trupu (port). Poprečne cijevi i ploča jarbola prikazane su samo kao referenca, isporučuje ih Korsar. Odjeljak za elektroniku i provodnica kabela su prijedlog Korsara. Vanjska ploha trupa je referentna ploha (datum).'
 lam:
   grp:
     '0':
@@ -44,29 +41,29 @@ lam:
       v: +1 sloj trake 300 g/m², širina 80, s unutarnje strane duž kobilice. +2 sloja trake 300 g/m², širina 50, s unutarnje strane duž oba ruba palube.
     '2':
       k: Prstenasta rebra R1 do R4
-      v: x 330, 900, 1 450, 1 900. Otvoreni prstenovi dubine 25, PVC jezgra 4 mm, 1 sloj 300 g/m² sa svake strane, vezani na oplatu s 2 sloja širine 50. R1 ne dira podlogu nosača (x 385 do 585), R3 podlogu sonara (x 1 160 do 1 420). Graditelj ih smije pomaknuti.
+      v: 'x 100, 1 340, 1 790, 2 400. Otvoreni prstenovi dubine 25, PVC jezgra 4 mm, 1 sloj 300 g/m² sa svake strane, vezani na oplatu s 2 sloja širine 50. Ne diraju okvire otvora (x 155 do 1 140), podloge cijevi, podlogu nosača i podlogu sonara. Između R1 i R2 nema rebra: okviri otvora ukrućuju palubu. Graditelj ih smije pomaknuti.'
     '3':
       k: Puni dijelovi, bez jezgre
-      v: Podloge cijevi 150 × 210, 6 slojeva. Podloga nosača 200 × 100, 8 slojeva. Okvir otvora širine 25 oko otvora, 6 slojeva. Prsten provrta širine 20, 6 slojeva. Krmeno zrcalo 6 slojeva puno (pretpostavka Korsara). E-staklo 300 g/m² 0/90, pomaknuti spojevi.
+      v: Podloge cijevi 150 × 210, 6 slojeva. Podloga nosača 200 × 100, 8 slojeva. Okvir otvora širine 25 oko svakog otvora, 6 slojeva. Prsten provodnice širine 20, 6 slojeva. Prsten provrta širine 20, 6 slojeva. Krmeno zrcalo 6 slojeva puno (pretpostavka Korsara). E-staklo 300 g/m² 0/90, pomaknuti spojevi.
     '4':
       k: Završna obrada
-      v: 'Epoksidno gletanje, epoksidni temeljni premaz, bijeli dvokomponentni PU. Gletati do 1 mm ispod letve od 500 mm. Unutrašnjost zatvorena, bez slobodnih vlakana. Gletanje neka bude tanko: granica od 9,5 kg je tijesna.'
+      v: 'Epoksidno gletanje, epoksidni temeljni premaz, bijeli dvokomponentni PU. Gletati do 1 mm ispod letve od 500 mm. Unutrašnjost zatvorena, bez slobodnih vlakana. Gletanje neka bude tanko: granica od 11,8 kg ostavlja malu rezervu.'
   alu:
     '0':
       k: Materijal
       v: Brodski lim 5083-H111 (H321 prihvatljiv) za ploče, rebra i letve. Dodatni materijal 5183 ili 5356. Pulsni MIG ili TIG. Mase su neto lim pri 2 660 kg/m³, bez zavara.
     '1':
       k: Oplata
-      v: 'Trup s dva brida (chine) kao u modelu: ploče dna, pregiba i boka 2 mm, ploče palube 1,5 mm s grebenom u osi, svaka u tri segmenta po x (0 do 1 100, 1 100 do 1 800, 1 800 do 2 496). Svaka ploča je razvijeni ravni krojni oblik, odstupanje najviše 1,11 mm. Jedna ploča dna pune duljine promašila bi za 2,97 mm. Neprekinuti vodonepropusni šavovi.'
+      v: 'Trup s dva brida (chine) kao u modelu: ploče dna, pregiba i boka 2 mm, ploče palube 1,5 mm s grebenom u osi, svaka u tri segmenta po x (0 do 1 340, 1 340 do 2 150, 2 150 do 2 995,5). Svaka ploča je razvijeni ravni krojni oblik, odstupanje najviše 0,91 mm. Neprekinuti vodonepropusni šavovi.'
     '2':
       k: Kobilica, krmeno zrcalo, statva
-      v: Letva kobilice 30 × 4, x 200 do 1 160, zavarena s obje strane na šavu kobilice. Krmeno zrcalo 4 mm na x 0. Pramčana letva 25 × 6 × 140 na pramcu.
+      v: Letva kobilice 30 × 4, x 200 do 1 380, zavarena s obje strane na šavu kobilice. Krmeno zrcalo 4 mm na x 0. Pramčana letva 25 × 6 × 140 na pramcu.
     '3':
       k: Prstenasta rebra R1 do R4
-      v: x 330, 900, 1 450, 1 900. Otvoreni prstenovi od lima 2 mm, širina 25, pomaknuti 2 unutar oplate, zavar 40 na razmaku 120. R1 ne dira podložnu ploču nosača (x 385 do 585), R3 podlogu sonara (x 1 160 do 1 420). Graditelj ih smije pomaknuti.
+      v: 'x 100, 1 340, 1 790, 2 400. Otvoreni prstenovi od lima 2 mm, širina 25, pomaknuti 2 unutar oplate, zavar 40 na razmaku 120. Ne diraju podložne ploče otvora (x 155 do 1 140), podložne ploče cijevi, podložnu ploču nosača (x 430 do 630) i podlogu sonara. Između R1 i R2 nema rebra: podložne ploče otvora i letva kobilice ukrućuju palubu. Graditelj ih smije pomaknuti.'
     '4':
       k: Podložne ploče i prstenovi
-      v: 'S unutarnje strane, 4 mm ako nije drukčije navedeno: podloge cijevi 150 × 210, podloga nosača 200 × 100 × 6, okvir otvora 420 × 242, prsteni provrta 4, kutija sonara 260 × 150 × 22. Navojni provrti su slijepi: nijedan ne prolazi kroz oplatu.'
+      v: 'S unutarnje strane, 4 mm ako nije drukčije navedeno: podloge cijevi 150 × 210, podloga nosača 200 × 100 × 6, okviri otvora 400 × 222 i 580 × 222, prsteni provrta 4, kutija sonara 260 × 150 × 22. Navojni provrti su slijepi: nijedan ne prolazi kroz oplatu.'
     '5':
       k: Završna obrada
       v: Odmastiti, epoksidni barijerni temeljni premaz, bijeli dvokomponentni PU. Bez bakrenog antivegetativnog premaza. Izolirati inox i brončane spojnice čahurama i podloškama. Jedna cinkova anoda na letvi kobilice. Deformacija do 3 mm ispod letve od 500 mm.
@@ -76,10 +73,12 @@ sec:
     grp: Plan laminata (osnovna GRP izvedba)
     alu: Plan izrade (osnovna zavarena aluminijska izvedba)
   fit: Oprema
-  timeline: Vremenski plan izrade (procjena, nije ponuda)
+  timeline:
+    grp: 'Vremenski plan i cijena (procjena, nije ponuda): oba trupa oko 14 000 do 26 000 EUR, 5 do 7 tjedana'
+    alu: 'Vremenski plan i cijena (procjena, nije ponuda): oba trupa oko 12 000 do 21 000 EUR, 2,5 do 3,5 tjedna, 4 ako je brodogradilište zauzeto'
   coords: Koordinatni sustav i glavne mjere
   bodyplan: Poprečni presjeci
-  offsets: Ordinate trupa, vanjska ploha, svakih 100 mm. LC i UC su donji i gornji brid (chine), opseg je pola opsega od kobilice do ruba palube
+  offsets: Ordinate trupa, vanjska ploha, svakih 200 mm (tablica od 50 mm u offsets_50mm.csv). LC i UC su donji i gornji brid (chine), opseg je pola opsega od kobilice do ruba palube
   profile: Bokocrt, vodne linije i tlocrt poluširina
   fitc: Koordinate opreme
   mass: Bilanca mase po trupu
@@ -91,9 +90,6 @@ sec:
   layup: Redoslijed laminiranja (osnovna izvedba Korsara)
   cure: Očvršćivanje i vađenje iz kalupa
   qtyt: Količine. Stupac narudžbe je jedan trup s 15 % otpada
-  gantt:
-    grp: 'Vremenski plan izrade (procjena, nije ponuda): oko 4 do 6 tjedana za oba trupa, 6 tjedana bez postojećeg kalupa'
-    alu: 'Vremenski plan izrade (procjena, nije ponuda): oko 2 do 3 tjedna za oba trupa, 4 tjedna ako je brodogradilište zauzeto'
   inspect: Kontrolna lista
   cut: Plan rezanja, jedan trup, lim 5083 na standardnim pločama 1 250 × 2 500. DXF svake ploče i dijela isporučuje se
   frames: 'Rebra, podložne ploče i prstenovi s ucrtanim provrtima: crveni obris je prolazni provrt, isprekidani je slijepi navojni provrt (nije prolazni)'
@@ -155,53 +151,69 @@ fit:
   grp:
     '0':
       item: Otvor za bateriju
-      pos: x 430 do 830, y 0
+      pos: x 755 do 1 125, y 0
       spec: Otvor 370 × 192, kutovi R10 (pretpostavka). Prirubnica 400 × 222, naležna površina 15, ravnina do 0,5. M5 navojni umetci na razmaku 60 ili manje u okviru. Poklopac i brtvu isporučuje Korsar.
     '1':
-      item: Podloga nosača porivnika
-      pos: x 435 do 535, y 0
-      spec: Utor 100 × 50 u kobilici, podloga 200 × 100, 8 slojeva. Projektno opterećenje 200 N naprijed i nazad, faktor 3. Ljepljenje najmanje 25 široko uokolo.
+      item: Otvor za elektroniku (prijedlog)
+      pos: x 170 do 720, y 0
+      spec: 'Otvor 550 × 192, kutovi R10 (pretpostavka), prirubnica 580 × 222, naležna površina 15, ravnina do 0,5. M5 navojni umetci na razmaku 60 ili manje u okviru. Poklopac i brtvu isporučuje Korsar. Sadrži elektroniku: raspored je prijedlog.'
     '2':
-      item: Podloge poprečnih cijevi (2)
-      pos: x 990 i 1 650
-      spec: Cijev Ø60 leži na palubi, os z 374,5. Podloga 150 × 210, 6 slojeva. Naslon 80 × 70 od z 335. Pričvršćenje čepova prema modelu.
+      item: Podloga nosača porivnika
+      pos: x 480 do 580, y 0
+      spec: Utor 100 × 50 u kobilici, podloga 200 × 100, 8 slojeva. Projektno opterećenje 200 N naprijed i nazad, faktor 3. Ljepljenje najmanje 25 široko uokolo.
     '3':
-      item: Provrt za sonar (samo desni trup)
-      pos: x 1 290, y 0
-      spec: Provrt Ø76, podloga 260 × 150 × 22 prema modelu, puni laminat oko provrta, prsten širine 20. Zabrtviti rez jezgre epoksidom.
+      item: Podloge poprečnih cijevi (2)
+      pos: x 1 188 i 1 980
+      spec: Cijev Ø60 leži na palubi, os z 374,5. Podloga 150 × 210, 6 slojeva. Naslon 80 × 70 od z 335. Pričvršćenje čepova prema modelu.
     '4':
+      item: Provrt za sonar (samo desni trup)
+      pos: x 1 548, y 0
+      spec: Provrt Ø76, podloga 260 × 150 × 22 prema modelu, puni laminat oko provrta, prsten širine 20. Zabrtviti rez jezgre epoksidom.
+    '5':
       item: Provrt za kameru (samo lijevi trup)
-      pos: x 1 290, y 0
+      pos: x 1 548, y 0
       spec: Provrt Ø48 (tijelo kamere Ø44), podloga 120 × 100 × 16 prema modelu, u ravnini s kobilicom, rub zabrtvljen.
+    '6':
+      item: Provrt za provodnicu kabela (prijedlog)
+      pos: x 1 288, y 45 prema sredini
+      spec: Provrt Ø32 kroz palubu iza kraja krmene cijevi, jedan po trupu, prsten od punog laminata širine 20. Provodnicu isporučuje Korsar. Trasa kabela je prijedlog.
   alu:
     '0':
       item: Otvor za bateriju
-      pos: x 430 do 830, y 0
-      spec: Otvor 370 × 192, kutovi R10. Podložni okvir otvora 420 × 242 × 4 s unutarnje strane palube, M5 slijepi navojni provrti na sredini naleganja na razmaku oko 60. Naleganje 15, ravnina do 0,5. Poklopac i brtvu isporučuje Korsar.
+      pos: x 755 do 1 125, y 0
+      spec: Otvor 370 × 192, kutovi R10. Podložni okvir otvora 400 × 222 × 4 s unutarnje strane palube, 22 M5 slijepa navojna provrta na sredini naleganja na razmaku oko 60. Naleganje 15, ravnina do 0,5. Poklopac i brtvu isporučuje Korsar.
     '1':
-      item: Podloga nosača porivnika
-      pos: x 435 do 535, y 0
-      spec: Utor 100 × 50 u kobilici, podložna ploča 200 × 100 × 6 iznutra na x 385 do 585, M6 slijepi navojni provrti, nijedan kroz oplatu. Projektno opterećenje 200 N naprijed i nazad, faktor 3.
+      item: Otvor za elektroniku (prijedlog)
+      pos: x 170 do 720, y 0
+      spec: 'Otvor 550 × 192, kutovi R10. Podložni okvir otvora 580 × 222 × 4 s unutarnje strane palube, 28 M5 slijepih navojnih provrta na sredini naleganja na razmaku oko 60. Naleganje 15, ravnina do 0,5. Poklopac i brtvu isporučuje Korsar. Sadrži elektroniku: raspored je prijedlog.'
     '2':
-      item: Podloge poprečnih cijevi (2)
-      pos: x 990 i 1 650
-      spec: Cijev Ø60 leži na palubi, os z 374,5. Podložna ploča 150 × 210 × 4 s unutarnje strane palube, M6 slijepi navojni provrti, nijedan kroz palubu. Naslon 80 × 70 od z 335.
+      item: Podloga nosača porivnika
+      pos: x 480 do 580, y 0
+      spec: Utor 100 × 50 u kobilici, podložna ploča 200 × 100 × 6 iznutra na x 430 do 630, M6 slijepi navojni provrti, nijedan kroz oplatu. Projektno opterećenje 200 N naprijed i nazad, faktor 3.
     '3':
-      item: Provrt za sonar (samo desni trup)
-      pos: x 1 290, y 0
-      spec: Provrt Ø76 na šavu kobilice, prsten 116 × 116 × 4, kutija 260 × 150 × 22 od lima 4 mm. Zavariti šav, zatim razvrtati provrt.
+      item: Podloge poprečnih cijevi (2)
+      pos: x 1 188 i 1 980
+      spec: Cijev Ø60 leži na palubi, os z 374,5. Podložna ploča 150 × 210 × 4 s unutarnje strane palube, M6 slijepi navojni provrti, nijedan kroz palubu. Naslon 80 × 70 od z 335.
     '4':
+      item: Provrt za sonar (samo desni trup)
+      pos: x 1 548, y 0
+      spec: Provrt Ø76 na šavu kobilice, prsten 116 × 116 × 4, kutija 260 × 150 × 22 od lima 4 mm. Zavariti šav, zatim razvrtati provrt.
+    '5':
       item: Provrt za kameru (samo lijevi trup)
-      pos: x 1 290, y 0
+      pos: x 1 548, y 0
       spec: Provrt Ø48 (tijelo kamere Ø44) na šavu kobilice, prsten 88 × 88 × 4. Zavariti šav, zatim razvrtati provrt. Bez podloge u ovoj osnovnoj izvedbi.
+    '6':
+      item: Provrt za provodnicu kabela (prijedlog)
+      pos: x 1 288, y 45 prema sredini
+      spec: Provrt Ø32 u ploči palube iza kraja krmene cijevi, jedan po trupu, rub skinut od srha. Provodnicu isporučuje Korsar. Trasa kabela je prijedlog.
 dim:
   loa: Ukupna duljina
   beam: Najveća širina (2 × 149,74)
   depth: Visina na rubu palube od osnovice kobilice
   crown: Svod palube iznad ruba palube, u osi, najviše
-  rise: Uspon kobilice na pramcu, x 2 496,25
+  rise: Uspon kobilice na pramcu, x 2 995,5
   space: Razmak trupova, od osi do osi
-  draft: Gaz pri gotovoj masi 74,5 kg, slatka voda
+  draft: Gaz pri gotovoj masi 76,0 kg, slatka voda
 dimt:
   loa: ±3 (prijedlog)
   beam: ±2 (prijedlog)
@@ -209,12 +221,13 @@ dimt:
   crown: model
   rise: model
   space: ±2 (prijedlog)
-  draft: model 105,8
+  draft: studio 94,9
 p2:
   coords: Jedinice su mm. x ide od krme (0) prema pramcu, y od središnje linije trupa (pozitivno prema lijevoj strani, port), z prema gore od osnovice kobilice. Sve mjere odnose se na vanjsku plohu. Tolerancije označene s prijedlog su Korsarov prijedlog koji graditelj treba potvrditi.
 fcz:
   hatch: paluba
-  flange: paluba
+  hatch2: paluba
+  gland: paluba
   strut: kobilica
   tubeA: unutar palube
   tubeF: unutar palube
@@ -222,8 +235,9 @@ fcz:
   cam: kobilica
   fr: prsten
 fc:
-  hatch: Otvor, prolazni
-  flange: Prirubnica otvora
+  hatch: Otvor za bateriju, prolazni
+  hatch2: Otvor za elektroniku, prolazni (prijedlog)
+  gland: Provrt za provodnicu kabela (prijedlog)
   strut: Utor nosača i podložna ploča
   tubeA: Podloga cijevi, krma
   tubeF: Podloga cijevi, pramac
@@ -234,8 +248,9 @@ fc:
   fr: Prstenasta rebra R1 do R4
   thr: Porivnik, u nosaču
 fcs:
-  hatch: 370 × 192, kutovi R10 (pretpostavka)
-  flange: 400 × 222, naležna površina 15
+  hatch: 370 × 192, kutovi R10 (pretpostavka), prirubnica 400 × 222, naleganje 15
+  hatch2: 550 × 192, kutovi R10 (pretpostavka), prirubnica 580 × 222, naleganje 15
+  gland: Ø32, jedan po trupu
   strut: utor 100 × 50, ploča 200 × 100 × 6
   tubeA: 150 × 210, naslon 80 × 70
   tubeF: 150 × 210, naslon 80 × 70
@@ -255,8 +270,8 @@ mass:
     finish: Gletanje, temelj, boja (procjena)
     pred: Predviđena ukupna masa
     limit: Granica po trupu
-    over: Predviđeno iznad granice
-    lean: Štedljiv slučaj, bilješke geometrije
+    over: Rezerva do granice
+    lean: Štedljiv slučaj infuzije (procjena)
   alu:
     bb: Ploče dna i pregiba, 2 mm
     sid: Bočne ploče, 2 mm
@@ -268,13 +283,13 @@ mass:
     port: Neto lim, lijevi trup
     limit: Granica, bez metala zavara
 p3:
-  mould: 'Ženski kalup u dva dijela: kalup oplate trupa (dno, pregib, bok) podijeljen na rubu palube, z 330, sa 60 mm prirubnice za odvajanje uokolo, i ravni kalup palube. Bokovi su okomiti, pa kalup tamo ima nagib 0°. Sve vodne linije iznad z 60 imaju jedan vrh, pa se dio vadi prema gore, ali 0° nagiba na 2,5 m stijenke je glavni rizik zaglavljivanja. Nagib 1° pomiče rub palube prema van za 5,7 mm i nije u modelu. Muški model (plug) je alatna pjena rezana prema presjecima svakih 50 mm (plug_stations_50mm.csv, plug_sections_50mm.dxf) ili CNC iz hull_outer_envelope_port.step.'
-  core: 'Naprezanje je najveće odstupanje duljine ruba koje traka mora preuzeti na trupu. Trake B i C podijelite dalje ako ne legnu ravno. Puna područja nemaju jezgru: podloge, nosač, okvir otvora, prsten provrta, krmeno zrcalo. Jezgre prstenova rebara R1 do R4: 4 mm, širina 25, opsezi 1 173, 1 183, 1 062 i 826 mm.'
-  cut: 'Jedan trup: jedna ploča 1,5 mm (16 % iskorišteno), jedna ploča 2 mm (61 %), dijelovi 4 i 6 mm iz ostataka. Dva trupa trebaju dvije ploče od 2 mm. Razmak među dijelovima 6 mm.'
+  mould: 'Ženski kalup u dva dijela: kalup oplate trupa (dno, pregib, bok) podijeljen na rubu palube, z 330, sa 60 mm prirubnice za odvajanje uokolo, i ravni kalup palube. Bokovi su okomiti, pa kalup tamo ima nagib 0°. Sve vodne linije iznad z 60 imaju jedan vrh, pa se dio vadi prema gore, ali 0° nagiba na 3,0 m stijenke je glavni rizik zaglavljivanja. Nagib 1° pomiče rub palube prema van za 5,7 mm i nije u modelu. Muški model (plug) je alatna pjena rezana prema presjecima svakih 50 mm (plug_stations_50mm.csv, plug_sections_50mm.dxf) ili CNC iz hull_outer_envelope_port.step.'
+  core: 'Naprezanje je najveće odstupanje duljine ruba koje traka mora preuzeti na trupu. Traka C ima najveće naprezanje (35 mm na pramcu): trake B i C podijelite dalje da legnu ravno. Puna područja nemaju jezgru: podloge, nosač, okviri otvora, prsten provodnice, prsten provrta, krmeno zrcalo. Jezgre prstenova rebara R1 do R4: 4 mm, širina 25, opsezi 1 107, 1 177, 1 048 i 748 mm.'
+  cut: 'Jedan trup na pločama 1 250 × 2 500: jedna ploča 1,5 mm (17 % iskorišteno), dvije ploče 2 mm (36 %, prikazana 1. ploča), jedna ploča 4 mm i jedna 6 mm (ili ostaci). Dva trupa trebaju tri ploče od 2 mm. Na 1 500 × 3 000 jedan trup staje na jednu ploču 2 mm (51 %), dva trupa na dvije. Razmak među dijelovima 6 mm.'
 core:
-  CORE_A: Traka jezgre A, x 0 do 1 100
-  CORE_B: Traka jezgre B, x 1 100 do 1 800
-  CORE_C: Traka jezgre C, x 1 800 do 2 496
+  CORE_A: Traka jezgre A, x 0 do 1 340
+  CORE_B: Traka jezgre B, x 1 340 do 2 150
+  CORE_C: Traka jezgre C, x 2 150 do 2 995
 zone:
   '0': Vanjska koža dna
   '1': Vanjska koža pregiba
@@ -290,16 +305,18 @@ zone:
   '11': Traka rebara na oplatu
   '12': Podloge cijevi, puno
   '13': Podloga nosača, puno
-  '14': Okvir otvora, puno
-  '15': Prsten provrta, puno
-  '16': Krmeno zrcalo, puno
+  '14': Okvir otvora, baterija, puno
+  '15': Okvir otvora, elektronika, puno
+  '16': Podloga provodnice, puno
+  '17': Prsten provrta, puno
+  '18': Krmeno zrcalo, puno
 lay:
   '0': Očistite i zabrtvite kalup, nanesite sredstvo za odvajanje, označite prirubnicu od 60 mm.
   '1': Položite 2 vanjska sloja, pomaknuti spojevi, zatim trake jezgre A, B, C s razmakom 1 do 2 mm.
   '2': Položite unutarnji sloj, traku kobilice i traku ruba palube, puna područja bez jezgre.
   '3': Odvojna tkanina, mreža za protok, vrećanje, infuzija epoksida pod vakuumom.
   '4': Izradite prstenove jezgre 4 mm R1 do R4 s 1 slojem sa svake strane i zalijepite ih trakom širine 50 u 2 sloja.
-  '5': Zalijepite palubu na prirubnicu oplate, izrežite otvor i provrte nakon što se podloge stvrdnu.
+  '5': Zalijepite palubu na prirubnicu oplate, izrežite otvore, provrt provodnice i provrte nakon što se podloge stvrdnu.
 cure:
   '0': Očvršćivanje i naknadno očvršćivanje prema uputi proizvođača smole prije vađenja.
   '1': Dio izvadite prema gore zrakom na prirubnici. Nikada ne podižite polugom o laminat.
@@ -314,16 +331,16 @@ qty:
   corek: PVC jezgra, kg
 chk:
   grp:
-    '0': 'Masa 9,5 kg ili manje po trupu kako se isporučuje. Model predviđa 9,81 kg s gletanjem, temeljem i bojom: gletanje neka bude tanko, javite stvarnu masu.'
-    '1': Vanjska ploha unutar ±2 mm od ordinata modela (prijedlog). Trupovi identični. Položaj podloga x 990 i 1 650 unutar ±2 mm.
-    '2': Ispitivanje nepropusnosti 5 kPa tijekom 10 minuta s ugrađenim poklopcem, bez pada tlaka. Odjeljak baterije slobodan 8 ili više oko baterije 330 × 172 × 215.
-    '3': Mjerilo provrta Ø76 (desni trup) i Ø48 (lijevi trup) prolazi. Naleganje otvora ravno do 0,5.
+    '0': 'Masa 11,8 kg ili manje po trupu kako se isporučuje. Model predviđa 11,61 kg s gletanjem, temeljem i bojom (štedljiv slučaj 9,71 kg): javite stvarnu masu.'
+    '1': Vanjska ploha unutar ±2 mm od ordinata modela (prijedlog). Trupovi identični. Položaj podloga x 1 188 i 1 980 unutar ±2 mm.
+    '2': Ispitivanje nepropusnosti 5 kPa tijekom 10 minuta s oba ugrađena poklopca i začepljenim provrtom provodnice, bez pada tlaka. Odjeljak baterije slobodan 8 ili više oko baterije 330 × 172 × 215.
+    '3': Mjerilo provrta Ø76 (desni trup) i Ø48 (lijevi trup) prolazi. Naleganje oba otvora ravno do 0,5.
     '4': 'Označite lijevi ili desni trup i serijski broj na krmi. Dostavite zapis o laminatu: materijali, šarže, očvršćivanje.'
   alu:
-    '0': 'Masa 16 kg ili manje po trupu kako se isporučuje. Neto lim je 15,40 kg (desni trup) i 14,87 kg (lijevi trup) bez metala zavara: izvažite i javite.'
-    '1': Vanjska ploha unutar ±2 mm od ordinata modela (prijedlog). Trupovi identični. Položaj podloga x 990 i 1 650 unutar ±2 mm.
-    '2': Ispitivanje nepropusnosti 5 kPa tijekom 10 minuta s ugrađenim poklopcem, bez pada tlaka. Odjeljak baterije slobodan 8 ili više oko baterije 330 × 172 × 215.
-    '3': Mjerilo provrta Ø76 (desni trup) i Ø48 (lijevi trup) prolazi. Naleganje otvora ravno do 0,5. Nijedan navojni provrt ne propušta svjetlo kroz oplatu.
+    '0': 'Masa 19,5 kg ili manje po trupu kako se isporučuje. Neto lim je 17,54 kg (desni trup) i 17,01 kg (lijevi trup) bez metala zavara: izvažite i javite.'
+    '1': Vanjska ploha unutar ±2 mm od ordinata modela (prijedlog). Trupovi identični. Položaj podloga x 1 188 i 1 980 unutar ±2 mm.
+    '2': Ispitivanje nepropusnosti 5 kPa tijekom 10 minuta s oba ugrađena poklopca i začepljenim provrtom provodnice, bez pada tlaka. Odjeljak baterije slobodan 8 ili više oko baterije 330 × 172 × 215.
+    '3': Mjerilo provrta Ø76 (desni trup) i Ø48 (lijevi trup) prolazi. Naleganje oba otvora ravno do 0,5. Nijedan navojni provrt ne propušta svjetlo kroz oplatu.
     '4': Označite lijevi ili desni trup i serijski broj na krmi. Dostavite certifikate lima i kvalifikacije zavarivača.
 id:
   A: A
@@ -334,46 +351,57 @@ id:
   F: F
   G: G
   H: H
+  I: I
+  J: J
   TPD_aft__TPD_fwd: TPD_aft, TPD_fwd
   M6: M6
   SPD: SPD
   HFR: HFR
   M5: M5
+  HF2: HF2
 th:
-  A: Otvor 370 × 192, R10
-  B: Provrt za sonar Ø76, samo desni trup
-  C: Provrt za kameru Ø48, samo lijevi trup
-  D: Odvodni otvor Ø12, 4 po trupu
-  E: Odvodni urez R8 (Ø16), 2 po trupu
-  F: Utor za letvu kobilice 5 × 32, 2 po trupu
-  G: Odvod zavara Ø6, 8 po trupu
-  H: Prolaz za kabele Ø14, 8 po trupu
+  A: Otvor za bateriju 370 × 192, R10
+  B: Otvor za elektroniku 550 × 192, R10 (prijedlog)
+  C: Provrt provodnice kabela Ø32 (prijedlog)
+  D: Provrt za sonar Ø76, samo desni trup
+  E: Provrt za kameru Ø48, samo lijevi trup
+  F: Odvodni otvor Ø12, 2 po trupu
+  G: Odvodni urez R8 (Ø16), 3 po trupu
+  H: Utor za letvu kobilice 5 × 32, 1 po trupu
+  I: Odvod zavara Ø6, 8 po trupu
+  J: Prolaz za kabele Ø14, 8 po trupu
 thp:
   A: DEC_A, HFR
-  B: RNG_S, SPT, BOT_B
-  C: RNG_C, BOT_B
-  D: F1, F2
-  E: F3, F4
-  F: F1, F2
-  G: F1 do F4
-  H: F1 do F4
+  B: DEC_A, HF2
+  C: DEC_A
+  D: RNG_S, SPT, BOT_B
+  E: RNG_C, BOT_B
+  F: F2
+  G: F1, F3, F4
+  H: F2
+  I: F1 do F4
+  J: F1 do F4
 thw:
-  A: trup x 630, y 0, paluba. Jedan po trupu
-  B: x 1 290, y 0, na šavu kobilice. Zavariti šav, zatim razvrtati
-  C: x 1 290, y 0, na šavu kobilice. Zavariti šav, zatim razvrtati
-  D: y ±18, z 19,5, dva po rebru
-  E: u osi kobilice, jedan po rebru
-  F: u osi kobilice, jedan po rebru
-  G: y ±45, dva po rebru
-  H: blizu ruba palube, dva po rebru, koordinate u DXF-u
+  A: trup x 940, y 0, paluba. Jedan po trupu
+  B: trup x 445, y 0, paluba. Jedan po trupu
+  C: x 1 288, y 45 prema sredini, paluba. Jedan po trupu
+  D: x 1 548, y 0, na šavu kobilice. Zavariti šav, zatim razvrtati
+  E: x 1 548, y 0, na šavu kobilice. Zavariti šav, zatim razvrtati
+  F: y ±18, z 19,5, oba u R2
+  G: u osi kobilice, jedan po rebru
+  H: u osi kobilice
+  I: y ±45, dva po rebru
+  J: blizu ruba palube, dva po rebru, koordinate u DXF-u
 tapd:
   TPD: D5
   SPD: D5
   HFR: D4,2
+  HF2: D4,2
 tapn:
   TPD: po 4, razmak 100 × 160
   SPD: 4, razmak 80 × 30
   HFR: 22, na sredini naleganja, razmak oko 60
+  HF2: 28, na sredini naleganja, razmak oko 60
 bom:
   bot: Ploče dna, 2 mm
   bil: Ploče pregiba, 2 mm
@@ -385,7 +413,7 @@ bom:
   stm: Pramčana letva, 6 mm
   tpd: Podložne ploče cijevi, 4 mm
   spd: Podložna ploča nosača, 6 mm
-  hfr: Podložni okvir otvora, 4 mm
+  hfr: Podložni okviri otvora (2), 4 mm
   rng: Prsten provrta, 4 mm
   sp: Kutija sonara, 4 mm
 weld:
@@ -393,7 +421,7 @@ weld:
   '1': Točkasto zavarite donje, pregibne i bočne ploče za rebra i međusobno, točke od 50 mm svakih 150 mm, zazor ruba 0 do 1 mm.
   '2': Zavarite bridove (chine) i šav kobilice pulsnim MIG postupkom u koracima unatrag od 150 mm, naizmjenično lijevu i desnu stranu radi uravnoteženja topline.
   '3': Zavarite letvu kobilice i rebra, 40 na razmaku 120, naizmjenično. Postavite ploče palube, greben u osi, i zavarite rub palube od sredine prema van.
-  '4': Zavarite krmeno zrcalo i pramčanu letvu. Obodno zavarite prstenove provrta i kutiju sonara. Provrte razvrtajte i otvor izrežite nakon zavarivanja, podložne ploče postavite zadnje.
+  '4': Zavarite krmeno zrcalo i pramčanu letvu. Obodno zavarite prstenove provrta i kutiju sonara. Provrte razvrtajte, otvore i provrt provodnice izrežite nakon zavarivanja, podložne ploče postavite zadnje.
   '5': Trup držite unutar 3 mm ispod letve od 500 mm. Ispravljajte lokalno toplinom ili prešom, nikada zavarom.
 meta:
   locale: hr

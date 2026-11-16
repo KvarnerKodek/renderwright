@@ -37,7 +37,7 @@ body:
           - component: tile
             children:
             - component: tile_value
-              text: '{{hull.dim.loa | fixed:0}}'
+              text: '{{hull.dim.loa | fixed:1}}'
             - component: tile_label
               text: '{{t.tile.len}}'
           - component: tile
@@ -55,7 +55,7 @@ body:
           - component: tile
             children:
             - component: tile_value
-              text: '{{hull.mass.limit | fixed:0}}'
+              text: '{{hull.mass.limit | fixed:1}}'
             - component: tile_label
               text: '{{t.tile.max}}'
           - component: tile
@@ -214,10 +214,36 @@ body:
             text: '{{t.fit.alu.4.pos}}'
           - component: td
             text: '{{t.fit.alu.4.spec}}'
+        - component: tr
+          children:
+          - component: td
+            variant: index
+            text: '6'
+          - component: td
+            variant: item
+            text: '{{t.fit.alu.5.item}}'
+          - component: td
+            variant: position
+            text: '{{t.fit.alu.5.pos}}'
+          - component: td
+            text: '{{t.fit.alu.5.spec}}'
+        - component: tr
+          children:
+          - component: td
+            variant: index
+            text: '7'
+          - component: td
+            variant: item
+            text: '{{t.fit.alu.6.item}}'
+          - component: td
+            variant: position
+            text: '{{t.fit.alu.6.pos}}'
+          - component: td
+            text: '{{t.fit.alu.6.spec}}'
     - component: doc
       children:
       - component: section_title
-        text: '{{t.sec.timeline}}'
+        text: '{{t.sec.timeline.alu}}'
       - component: fig
         props:
           src: assets/drawings/strip-alu-{{t.meta.locale}}.svg
@@ -455,7 +481,7 @@ body:
             variant: long
             text: '{{t.fc.hatch}}'
           - component: tcn
-            text: '630'
+            text: '940'
           - component: tcn
             text: '0'
           - component: tcn
@@ -467,23 +493,37 @@ body:
           children:
           - component: tcl
             variant: long
-            text: '{{t.fc.flange}}'
+            text: '{{t.fc.hatch2}}'
           - component: tcn
-            text: '630'
+            text: '445'
           - component: tcn
             text: '0'
           - component: tcn
-            text: '{{t.fcz.flange}}'
+            text: '{{t.fcz.hatch2}}'
           - component: tcl
             variant: after
-            text: '{{t.fcs.flange}}'
+            text: '{{t.fcs.hatch2}}'
+        - component: tr
+          children:
+          - component: tcl
+            variant: long
+            text: '{{t.fc.gland}}'
+          - component: tcn
+            text: 1 288
+          - component: tcn
+            text: '45'
+          - component: tcn
+            text: '{{t.fcz.gland}}'
+          - component: tcl
+            variant: after
+            text: '{{t.fcs.gland}}'
         - component: tr
           children:
           - component: tcl
             variant: long
             text: '{{t.fc.strut}}'
           - component: tcn
-            text: '485'
+            text: '530'
           - component: tcn
             text: '0'
           - component: tcn
@@ -497,7 +537,7 @@ body:
             variant: long
             text: '{{t.fc.tubeA}}'
           - component: tcn
-            text: '990'
+            text: 1 188
           - component: tcn
             text: '0'
           - component: tcn
@@ -511,7 +551,7 @@ body:
             variant: long
             text: '{{t.fc.tubeF}}'
           - component: tcn
-            text: 1 650
+            text: 1 980
           - component: tcn
             text: '0'
           - component: tcn
@@ -525,7 +565,7 @@ body:
             variant: long
             text: '{{t.fc.axis}}'
           - component: tcn
-            text: 990, 1 650
+            text: 1 188, 1 980
           - component: tcn
             text: ±575
           - component: tcn
@@ -539,7 +579,7 @@ body:
             variant: long
             text: '{{t.fc.sonar}}'
           - component: tcn
-            text: 1 290
+            text: 1 548
           - component: tcn
             text: '0'
           - component: tcn
@@ -553,7 +593,7 @@ body:
             variant: long
             text: '{{t.fc.cam}}'
           - component: tcn
-            text: 1 290
+            text: 1 548
           - component: tcn
             text: '0'
           - component: tcn
@@ -567,7 +607,7 @@ body:
             variant: long
             text: '{{t.fc.batt}}'
           - component: tcn
-            text: '630'
+            text: '940'
           - component: tcn
             text: '0'
           - component: tcn
@@ -581,7 +621,7 @@ body:
             variant: long
             text: '{{t.fc.fr}}'
           - component: tcn
-            text: 330, 900, 1 450, 1 900
+            text: 100, 1 340, 1 790, 2 400
           - component: tcn
             text: '0'
           - component: tcn
@@ -595,7 +635,7 @@ body:
             variant: long
             text: '{{t.fc.thr}}'
           - component: tcn
-            text: '225'
+            text: '270'
           - component: tcn
             text: '0'
           - component: tcn
@@ -880,6 +920,34 @@ body:
           - component: tcl
             variant: after
             text: '{{t.thw.H}}'
+        - component: tr
+          children:
+          - component: tcl
+            variant: mono
+            text: '{{t.id.I}}'
+          - component: tcl
+            variant: long
+            text: '{{t.th.I}}'
+          - component: tcl
+            variant: after
+            text: '{{t.thp.I}}'
+          - component: tcl
+            variant: after
+            text: '{{t.thw.I}}'
+        - component: tr
+          children:
+          - component: tcl
+            variant: mono
+            text: '{{t.id.J}}'
+          - component: tcl
+            variant: long
+            text: '{{t.th.J}}'
+          - component: tcl
+            variant: after
+            text: '{{t.thp.J}}'
+          - component: tcl
+            variant: after
+            text: '{{t.thw.J}}'
     - component: split
       children:
       - component: c7
@@ -959,6 +1027,20 @@ body:
               - component: tcl
                 variant: after
                 text: '{{t.tapn.HFR}}'
+            - component: tr
+              children:
+              - component: tcl
+                variant: mono
+                text: '{{t.id.HF2}}'
+              - component: tcl
+                variant: mono
+                text: '{{t.id.M5}}'
+              - component: tcl
+                variant: mono
+                text: '{{t.tapd.HF2}}'
+              - component: tcl
+                variant: after
+                text: '{{t.tapn.HF2}}'
       - component: c5
         children:
         - component: section_title
@@ -1091,16 +1173,6 @@ body:
               text: '{{hull.qty.sp}}'
             - component: tcn
               text: '{{hull.mass.sp | fixed:2}}'
-    - component: doc
-      children:
-      - component: section_title
-        text: '{{t.sec.gantt.alu}}'
-      - component: sheet
-        children:
-        - component: fig
-          props:
-            src: assets/drawings/gantt-alu-{{t.meta.locale}}.svg
-            alt: '{{t.alt.gantt.alu}}'
     - component: doc
       children:
       - component: section_title

@@ -90,7 +90,7 @@ def frames_drawing(loc):
     x = 6
     body = []
     heights = []
-    for name, k in (("F1", 0.27), ("F2", 0.27), ("F3", 0.27), ("F4", 0.27), ("HFR", 0.27), ("SPT", 0.27), ("SPD", 0.27), ("TPD_aft", 0.27), ("RNG_S", 0.27), ("RNG_C", 0.27)):
+    for name, k in (("F1", 0.27), ("F2", 0.27), ("F3", 0.27), ("F4", 0.27), ("HFR", 0.2), ("HF2", 0.2), ("SPT", 0.27), ("SPD", 0.27), ("TPD_aft", 0.27), ("RNG_S", 0.27), ("RNG_C", 0.27)):
         b, w, h = part_view(name, x, 4, k)
         body.append(b)
         heights.append(h)

@@ -20,7 +20,7 @@ def column(geo, name):
 
 def ga(geo, loc, mat):
     l = L[loc]
-    s = 0.36
+    s = 0.31
     X0 = 50
     PY = 86
     BZ = 286
@@ -45,6 +45,12 @@ def ga(geo, loc, mat):
     fo = f["hatch_opening"]["flange_outer"]
     P.append(R(hx - fo[0] / 2, hx + fo[0] / 2, -fo[1] / 2, fo[1] / 2, "hatch"))
     P.append(R(hx - hl / 2, hx + hl / 2, -hw / 2, hw / 2, "open"))
+    h2 = f["hatch2_opening"]
+    h2x = h2["x_centre"]
+    P.append(R(h2x - h2["flange_outer"][0] / 2, h2x + h2["flange_outer"][0] / 2, -h2["flange_outer"][1] / 2, h2["flange_outer"][1] / 2, "hatch"))
+    P.append(R(h2x - h2["length_x"] / 2, h2x + h2["length_x"] / 2, -h2["width_y"] / 2, h2["width_y"] / 2, "open"))
+    gl = f["cable_gland"]
+    P.append(circle(X(gl["x"]), py(gl["y_inboard"]), gl["d"] / 2 * s, "bore"))
     sx = f["strut_pad"]["x_centre"]
     sl = f["strut_pad"]["slot_length_x"]
     sw = f["strut_pad"]["slot_width_y"]
@@ -60,11 +66,13 @@ def ga(geo, loc, mat):
         P.append(line(X(x), py(150) + 2, X(x), py(-150) - 2, "fr"))
         P.append(text(X(x), py(-150) + 12, "%s%d" % (l["fr"], i + 1), "fl", "middle"))
     P.append(tag(X(hx), py(0), 1))
-    P.append(tag(X(sx), py(0) - 24, 2))
+    P.append(tag(X(h2x), py(0), 2))
+    P.append(tag(X(sx), py(0) - 24, 3))
     for tp in f["tube_pads"]:
-        P.append(tag(X(tp["x"]), py(90), 3))
-    P.append(tag(X(sn["x"]), py(0) - 30, 4))
-    P.append(tag(X(sn["x"]), py(0) + 30, 5))
+        P.append(tag(X(tp["x"]), py(90), 4))
+    P.append(tag(X(sn["x"]), py(0) - 30, 5))
+    P.append(tag(X(sn["x"]), py(0) + 30, 6))
+    P.append(tag(X(gl["x"] + 40), py(gl["y_inboard"]) + 18, 7))
     P.append(text(X(0), py(150) - 14, l["stern"], "lbl"))
     P.append(text(X(loa), py(150) - 14, l["bow"], "lbl", "end"))
     P.append(text(X(loa / 2), py(150) - 14, l["beam"] + ", y 0", "dt", "middle"))
@@ -74,9 +82,10 @@ def ga(geo, loc, mat):
     bt = [(X(x), pz(z)) for x, z in reversed(keel)]
     P.append('<polygon points="%s" class="hull"/>' % pts(tp + bt))
     P.append(line(X(-60), pz(106), X(loa + 60), pz(106), "wl"))
-    P.append(text(X(1480), pz(106) - 4, l["wl"] + " 106", "lbl"))
+    P.append(text(X(1700), pz(106) - 4, l["wl"] + " 106", "lbl"))
     P.append(rect(X(sx - sl / 2), pz(0), sl * s, 25 * s, "strutp"))
     P.append(rect(X(hx - fo[0] / 2), pz(350), fo[0] * s, 3, "hatch"))
+    P.append(rect(X(h2x - h2["flange_outer"][0] / 2), pz(350), h2["flange_outer"][0] * s, 3, "hatch"))
     for t in f["tube_pads"]:
         x = t["x"]
         P.append(rect(X(x - t["size_x"] / 2), pz(347), t["size_x"] * s, 3, "pad"))
@@ -85,13 +94,14 @@ def ga(geo, loc, mat):
     for name, x in f["frames"].items():
         P.append(line(X(x), pz(340), X(x), pz(0), "fr"))
     P.append(tag(X(hx), pz(350) - 12, 1))
-    P.append(tag(X(sx), pz(-25) + 14, 2))
+    P.append(tag(X(h2x), pz(350) - 12, 2))
+    P.append(tag(X(sx), pz(-25) + 14, 3))
     for t in f["tube_pads"]:
-        P.append(tag(X(t["x"]), pz(f["tube_axis_z"]) - 20, 3))
-    P.append(tag(X(sn["x"]), pz(0) + 16, 4))
-    P.append(dim_v(X(2200), pz(0), pz(330), "330 " + l["deck"]))
-    P.append(dim_v(X(2440), pz(0), pz(198.7), "199 " + l["rise"]))
-    xs = [0, sx - sl / 2, sx + sl / 2, hx + fo[0] / 2, f["tube_pads"][0]["x"], sn["x"], f["tube_pads"][1]["x"], loa]
+        P.append(tag(X(t["x"]), pz(f["tube_axis_z"]) - 20, 4))
+    P.append(tag(X(sn["x"]), pz(0) + 16, 5))
+    P.append(dim_v(X(2640), pz(0), pz(330), "330 " + l["deck"]))
+    P.append(dim_v(X(2880), pz(0), pz(off[-1]["keel_z"]), "%d %s" % (round(off[-1]["keel_z"]), l["rise"])))
+    xs = [0, h2x - h2["flange_outer"][0] / 2, h2x + h2["flange_outer"][0] / 2, hx + fo[0] / 2, f["tube_pads"][0]["x"], sn["x"], f["tube_pads"][1]["x"], loa]
     y = pz(-75) + 34
     chain = ['<g class="dim">']
     for a, b in zip(xs, xs[1:]):
@@ -115,7 +125,7 @@ def body_plan(geo, loc):
     xs = sorted(geo["body_plan"])
     for x in xs:
         p = [q for q in geo["body_plan"][x] if q[0] >= -1e-9][:5]
-        sign = -1 if x <= 1250 else 1
+        sign = -1 if x <= 1500 else 1
         poly = [(cx + sign * y * s, zb - z * s) for y, z in p]
         P.append('<polyline points="%s" class="%s"/>' % (pts(poly), "sec" if int(x) % 500 == 0 or x == xs[-1] else "secf"))
     P.append(text(cx - 8, 12, l["stern"], "lbl", "end"))
@@ -127,7 +137,7 @@ def body_plan(geo, loc):
 
 def profile_waterlines(geo, loc):
     l = L[loc]
-    s = 0.32
+    s = 0.29
     X0 = 40
     loa = geo["loa_mm"]
     X = lambda x: X0 + x * s
@@ -145,7 +155,7 @@ def profile_waterlines(geo, loc):
     for i, (name, x) in enumerate(geo["fittings"]["frames"].items()):
         P.append(line(X(x), pz(340), X(x), pz(0), "fr"))
         P.append(text(X(x), pz(340) - 3, "%s%d" % (l["fr"], i + 1), "fl", "middle"))
-    for x in range(0, 2500, 200):
+    for x in range(0, 3000, 200):
         P.append(line(X(x), pz(0) + 2, X(x), pz(0) + 8, "secf"))
         P.append(text(X(x), pz(0) + 18, str(x), "txs", "middle"))
     base = pz(0) + 30

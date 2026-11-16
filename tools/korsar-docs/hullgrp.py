@@ -26,15 +26,15 @@ def mould(loc, geo):
     outer2 = [(x, 2 * cl - y) for x, y in reversed(outer)]
     P = ['<polygon points="%s" class="partb"/>' % pts(outer + outer2)]
     P.append('<polygon points="%s" class="hull"/>' % pts(inner + inner2))
-    P.append(line(X(-40), cl, X(2540), cl, "cl"))
+    P.append(line(X(-40), cl, X(3040), cl, "cl"))
     for i, fr in enumerate(data()["frames"]):
         P.append(line(X(fr["x"]), cl - 80, X(fr["x"]), cl + 80, "fr"))
         P.append(text(X(fr["x"]), cl + 92, "%s%d" % ({"en": "F", "hr": "R"}[loc], i + 1), "fl", "middle"))
-    for x in range(0, 2500, 500):
+    for x in range(0, 3000, 500):
         P.append(line(X(x), 6, X(x), 12, "secf"))
         P.append(text(X(x), 22, str(x), "txs", "middle"))
-    P.append(dim_h(X(0), X(2496.25), 188, fmt(2496.25, 2, loc)))
-    P.append(dim_v(X(2560), cl - 202.5 * s, cl + 202.5 * s, fmt(405, 0, loc)))
+    P.append(dim_h(X(0), X(2995.5), 188, fmt(2995.5, 1, loc)))
+    P.append(dim_v(X(3060), cl - 202.5 * s, cl + 202.5 * s, fmt(405, 0, loc)))
     return svg(1000, 196, {"en": "Mould split plan with the 60 mm release flange", "hr": "Plan podjele kalupa sa 60 mm prirubnice za odvajanje"}[loc], "".join(P))
 
 
