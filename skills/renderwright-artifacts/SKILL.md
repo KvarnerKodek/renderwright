@@ -55,6 +55,29 @@ figure`. A component is a primitive plus design props; a node is `component`, `t
 - `renderwright check` measures every panel, hidden ones too. Also drive the HTML in a browser at 390 and
   320 wide: click each tab and confirm one panel shows and the page does not scroll sideways.
 
+## Inherit the shared design system
+Start a new spec from the shared base instead of copying tokens and components:
+```yaml
+extends: [korsar]        # name under design-systems/, or a relative path
+themes: [light, dark]
+overrides:
+  components: [tiles]    # a name the base also defines must be listed here, and defined in the child
+```
+- The child keeps only its own files. Token files merge over the base by path, so a child repeats only the
+  groups it changes (`korsar-docs` replaces the type, space, size and radius groups with the print scale).
+- `renderwright diff <dir>` shows where a child diverges from its base. `check` also lints raw colours in
+  SVG assets and overrides or tokens that repeat the base.
+- Change a base token once and every child, PDF, page and app follows.
+
+## Apps from the same spec
+- Screens take `params`, `data` sources (`get` URL plus a `fixture` for rendering) and bind with
+  `{{path | date|number|default:x}}`, `each`, `as`, `when`, and an `action` (`navigate`, `open`, `post` with
+  `then`, `back`, `refresh`, `set`). `shell` (sidebar from 900 px, bottom bar below) and `chart`
+  (`kind: line|bar|sparkline`, `series`, `x`, `y`) are primitives. Reference: `docs/data-binding.md`.
+- `renderwright bundle <dir> -o app.json` writes the resolved spec (schema `docs/bundle.schema.json`).
+- `flutter/renderwright_flutter` renders a bundle: `RenderwrightApp(bundle:, data:, actions:, initial:)`.
+  Test with `flutter test`; the parity test checks layout against the Chromium export tree.
+
 ## Commands
 ```
 renderwright check <dir> <screen> [--theme T] [--breakpoint B] [--outline L1]   # issues, exit 1 on any
@@ -62,6 +85,8 @@ renderwright pdf   <dir> <screen> [--theme T] [--breakpoint B] -o out.pdf
 renderwright png   <dir> <screen> ... -o out.png
 renderwright html  <dir> <screen> ... -o out.html
 renderwright fmt   <dir>
+renderwright diff  <dir>
+renderwright bundle <dir> -o app.json
 ```
 Build once in the renderwright repo: `cargo build --release -p renderwright-cli`; the binary is
 `target/release/renderwright`. Set `RENDERWRIGHT_CHROME` to a Chrome or chrome-headless-shell binary
