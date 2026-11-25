@@ -6,7 +6,7 @@
       "component": "book",
       "children": [
         {
-          "component": "slide_hero",
+          "component": "slide",
           "children": [
             {
               "component": "main",
@@ -15,11 +15,11 @@
               },
               "children": [
                 {
-                  "component": "kicker_hero",
+                  "component": "kicker",
                   "text": "{{t.p1.kicker}}"
                 },
                 {
-                  "component": "headline_hero2",
+                  "component": "headline",
                   "text": "{{t.p1.head}}"
                 },
                 {
@@ -37,10 +37,7 @@
                       "children": [
                         {
                           "component": "bodyl",
-                          "text": "{{t.p1.lede}}",
-                          "props": {
-                            "color": "{color.hero_mute}"
-                          }
+                          "text": "{{t.p1.lede}}"
                         },
                         {
                           "component": "g2",
@@ -50,17 +47,11 @@
                               "children": [
                                 {
                                   "component": "h3",
-                                  "text": "{{t.f1.t}}",
-                                  "props": {
-                                    "color": "{color.on_hero}"
-                                  }
+                                  "text": "{{t.f1.t}}"
                                 },
                                 {
                                   "component": "small",
-                                  "text": "{{t.f1.d}}",
-                                  "props": {
-                                    "color": "{color.hero_mute}"
-                                  }
+                                  "text": "{{t.f1.d}}"
                                 }
                               ]
                             },
@@ -69,17 +60,11 @@
                               "children": [
                                 {
                                   "component": "h3",
-                                  "text": "{{t.f2.t}}",
-                                  "props": {
-                                    "color": "{color.on_hero}"
-                                  }
+                                  "text": "{{t.f2.t}}"
                                 },
                                 {
                                   "component": "small",
-                                  "text": "{{t.f2.d}}",
-                                  "props": {
-                                    "color": "{color.hero_mute}"
-                                  }
+                                  "text": "{{t.f2.d}}"
                                 }
                               ]
                             }
@@ -88,12 +73,19 @@
                       ]
                     },
                     {
-                      "component": "product",
+                      "component": "showcase",
                       "props": {
-                        "span": 6,
-                        "src": "assets/unit.png",
-                        "alt": "{{t.alt.unit}}"
-                      }
+                        "span": 6
+                      },
+                      "children": [
+                        {
+                          "component": "product",
+                          "props": {
+                            "src": "assets/unit.jpg",
+                            "alt": "{{t.alt.unit}}"
+                          }
+                        }
+                      ]
                     }
                   ]
                 },
@@ -101,78 +93,54 @@
                   "component": "g4",
                   "children": [
                     {
-                      "component": "glass",
+                      "component": "tile",
                       "children": [
                         {
                           "component": "h3",
-                          "text": "{{t.c1.t}}",
-                          "props": {
-                            "color": "{color.on_hero}"
-                          }
+                          "text": "{{t.c1.t}}"
                         },
                         {
                           "component": "small",
-                          "text": "{{t.c1.d}}",
-                          "props": {
-                            "color": "{color.hero_mute}"
-                          }
+                          "text": "{{t.c1.d}}"
                         }
                       ]
                     },
                     {
-                      "component": "glass",
+                      "component": "tile",
                       "children": [
                         {
                           "component": "h3",
-                          "text": "{{t.c2.t}}",
-                          "props": {
-                            "color": "{color.on_hero}"
-                          }
+                          "text": "{{t.c2.t}}"
                         },
                         {
                           "component": "small",
-                          "text": "{{t.c2.d}}",
-                          "props": {
-                            "color": "{color.hero_mute}"
-                          }
+                          "text": "{{t.c2.d}}"
                         }
                       ]
                     },
                     {
-                      "component": "glass",
+                      "component": "tile",
                       "children": [
                         {
                           "component": "h3",
-                          "text": "{{t.c3.t}}",
-                          "props": {
-                            "color": "{color.on_hero}"
-                          }
+                          "text": "{{t.c3.t}}"
                         },
                         {
                           "component": "small",
-                          "text": "{{t.c3.d}}",
-                          "props": {
-                            "color": "{color.hero_mute}"
-                          }
+                          "text": "{{t.c3.d}}"
                         }
                       ]
                     },
                     {
-                      "component": "glass",
+                      "component": "tile",
                       "children": [
                         {
                           "component": "h3",
-                          "text": "{{t.c4.t}}",
-                          "props": {
-                            "color": "{color.on_hero}"
-                          }
+                          "text": "{{t.c4.t}}"
                         },
                         {
                           "component": "small",
-                          "text": "{{t.c4.d}}",
-                          "props": {
-                            "color": "{color.hero_mute}"
-                          }
+                          "text": "{{t.c4.d}}"
                         }
                       ]
                     }
@@ -181,7 +149,7 @@
               ]
             },
             {
-              "component": "rail_hero",
+              "component": "rail",
               "children": [
                 {
                   "component": "brand",
@@ -189,32 +157,26 @@
                     {
                       "component": "mark",
                       "props": {
-                        "src": "assets/mark-hero.svg",
+                        "src": "assets/mark.svg",
                         "alt": "{{t.alt.mark}}"
                       }
                     },
                     {
                       "component": "label",
-                      "text": "{{t.brand}}",
-                      "props": {
-                        "color": "{color.hero_mute}"
-                      }
+                      "text": "{{t.brand}}"
                     }
                   ]
                 },
                 {
                   "component": "label",
-                  "text": "{{t.page}}  ·  1 / 3",
-                  "props": {
-                    "color": "{color.hero_mute}"
-                  }
+                  "text": "{{t.page}}  ·  1 / 3"
                 }
               ]
             }
           ]
         },
         {
-          "component": "slide_hero",
+          "component": "slide",
           "children": [
             {
               "component": "main",
@@ -223,11 +185,11 @@
               },
               "children": [
                 {
-                  "component": "kicker_hero",
+                  "component": "kicker",
                   "text": "{{t.p2.kicker}}"
                 },
                 {
-                  "component": "headline_hero2",
+                  "component": "headline",
                   "text": "{{t.p2.head}}"
                 },
                 {
@@ -240,17 +202,23 @@
                       "component": "bodyl",
                       "text": "{{t.p2.lede}}",
                       "props": {
-                        "span": 6,
-                        "color": "{color.hero_mute}"
+                        "span": 6
                       }
                     },
                     {
-                      "component": "art",
+                      "component": "showcase_light",
                       "props": {
-                        "span": 6,
-                        "src": "assets/vessel.svg",
-                        "alt": "{{t.alt.vessel}}"
-                      }
+                        "span": 6
+                      },
+                      "children": [
+                        {
+                          "component": "vessel",
+                          "props": {
+                            "src": "assets/usv.jpg",
+                            "alt": "{{t.alt.vessel}}"
+                          }
+                        }
+                      ]
                     }
                   ]
                 },
@@ -258,78 +226,54 @@
                   "component": "g4",
                   "children": [
                     {
-                      "component": "glass",
+                      "component": "tile",
                       "children": [
                         {
                           "component": "h3",
-                          "text": "{{t.u1.t}}",
-                          "props": {
-                            "color": "{color.on_hero}"
-                          }
+                          "text": "{{t.u1.t}}"
                         },
                         {
                           "component": "small",
-                          "text": "{{t.u1.d}}",
-                          "props": {
-                            "color": "{color.hero_mute}"
-                          }
+                          "text": "{{t.u1.d}}"
                         }
                       ]
                     },
                     {
-                      "component": "glass",
+                      "component": "tile",
                       "children": [
                         {
                           "component": "h3",
-                          "text": "{{t.u2.t}}",
-                          "props": {
-                            "color": "{color.on_hero}"
-                          }
+                          "text": "{{t.u2.t}}"
                         },
                         {
                           "component": "small",
-                          "text": "{{t.u2.d}}",
-                          "props": {
-                            "color": "{color.hero_mute}"
-                          }
+                          "text": "{{t.u2.d}}"
                         }
                       ]
                     },
                     {
-                      "component": "glass",
+                      "component": "tile",
                       "children": [
                         {
                           "component": "h3",
-                          "text": "{{t.u3.t}}",
-                          "props": {
-                            "color": "{color.on_hero}"
-                          }
+                          "text": "{{t.u3.t}}"
                         },
                         {
                           "component": "small",
-                          "text": "{{t.u3.d}}",
-                          "props": {
-                            "color": "{color.hero_mute}"
-                          }
+                          "text": "{{t.u3.d}}"
                         }
                       ]
                     },
                     {
-                      "component": "glass",
+                      "component": "tile",
                       "children": [
                         {
                           "component": "h3",
-                          "text": "{{t.u4.t}}",
-                          "props": {
-                            "color": "{color.on_hero}"
-                          }
+                          "text": "{{t.u4.t}}"
                         },
                         {
                           "component": "small",
-                          "text": "{{t.u4.d}}",
-                          "props": {
-                            "color": "{color.hero_mute}"
-                          }
+                          "text": "{{t.u4.d}}"
                         }
                       ]
                     }
@@ -338,7 +282,7 @@
               ]
             },
             {
-              "component": "rail_hero",
+              "component": "rail",
               "children": [
                 {
                   "component": "brand",
@@ -346,32 +290,26 @@
                     {
                       "component": "mark",
                       "props": {
-                        "src": "assets/mark-hero.svg",
+                        "src": "assets/mark.svg",
                         "alt": "{{t.alt.mark}}"
                       }
                     },
                     {
                       "component": "label",
-                      "text": "{{t.brand}}",
-                      "props": {
-                        "color": "{color.hero_mute}"
-                      }
+                      "text": "{{t.brand}}"
                     }
                   ]
                 },
                 {
                   "component": "label",
-                  "text": "{{t.page}}  ·  2 / 3",
-                  "props": {
-                    "color": "{color.hero_mute}"
-                  }
+                  "text": "{{t.page}}  ·  2 / 3"
                 }
               ]
             }
           ]
         },
         {
-          "component": "slide_hero",
+          "component": "slide",
           "children": [
             {
               "component": "main",
@@ -380,11 +318,11 @@
               },
               "children": [
                 {
-                  "component": "kicker_hero",
+                  "component": "kicker",
                   "text": "{{t.p3.kicker}}"
                 },
                 {
-                  "component": "headline_hero2",
+                  "component": "headline",
                   "text": "{{t.p3.head}}"
                 },
                 {
@@ -397,8 +335,7 @@
                       "component": "bodyl",
                       "text": "{{t.p3.lede}}",
                       "props": {
-                        "span": 6,
-                        "color": "{color.hero_mute}"
+                        "span": 6
                       }
                     },
                     {
@@ -415,59 +352,41 @@
                   "component": "g3",
                   "children": [
                     {
-                      "component": "glass",
+                      "component": "tile",
                       "children": [
                         {
                           "component": "h3",
-                          "text": "{{t.l1.t}}",
-                          "props": {
-                            "color": "{color.on_hero}"
-                          }
+                          "text": "{{t.l1.t}}"
                         },
                         {
                           "component": "small",
-                          "text": "{{t.l1.d}}",
-                          "props": {
-                            "color": "{color.hero_mute}"
-                          }
+                          "text": "{{t.l1.d}}"
                         }
                       ]
                     },
                     {
-                      "component": "glass",
+                      "component": "tile",
                       "children": [
                         {
                           "component": "h3",
-                          "text": "{{t.l2.t}}",
-                          "props": {
-                            "color": "{color.on_hero}"
-                          }
+                          "text": "{{t.l2.t}}"
                         },
                         {
                           "component": "small",
-                          "text": "{{t.l2.d}}",
-                          "props": {
-                            "color": "{color.hero_mute}"
-                          }
+                          "text": "{{t.l2.d}}"
                         }
                       ]
                     },
                     {
-                      "component": "glass",
+                      "component": "tile",
                       "children": [
                         {
                           "component": "h3",
-                          "text": "{{t.l3.t}}",
-                          "props": {
-                            "color": "{color.on_hero}"
-                          }
+                          "text": "{{t.l3.t}}"
                         },
                         {
                           "component": "small",
-                          "text": "{{t.l3.d}}",
-                          "props": {
-                            "color": "{color.hero_mute}"
-                          }
+                          "text": "{{t.l3.d}}"
                         }
                       ]
                     }
@@ -476,7 +395,7 @@
               ]
             },
             {
-              "component": "rail_hero",
+              "component": "rail",
               "children": [
                 {
                   "component": "brand",
@@ -484,25 +403,19 @@
                     {
                       "component": "mark",
                       "props": {
-                        "src": "assets/mark-hero.svg",
+                        "src": "assets/mark.svg",
                         "alt": "{{t.alt.mark}}"
                       }
                     },
                     {
                       "component": "label",
-                      "text": "{{t.brand}}",
-                      "props": {
-                        "color": "{color.hero_mute}"
-                      }
+                      "text": "{{t.brand}}"
                     }
                   ]
                 },
                 {
                   "component": "label",
-                  "text": "{{t.page}}  ·  3 / 3",
-                  "props": {
-                    "color": "{color.hero_mute}"
-                  }
+                  "text": "{{t.page}}  ·  3 / 3"
                 }
               ]
             }

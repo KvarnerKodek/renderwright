@@ -10,6 +10,15 @@
     "sea": {
       "$value": "#0f4a63"
     },
+    "stage": {
+      "$value": "#131b26"
+    },
+    "stage_light": {
+      "$value": "#e9f1f8"
+    },
+    "metal": {
+      "$value": "#8aa5bd"
+    },
     "ink_deck": {
       "$value": "#080d15"
     },
@@ -63,6 +72,15 @@
     },
     "hero_mute": {
       "$value": "#a1adbd"
+    }
+  },
+  "size": {
+    "$type": "dimension",
+    "vessel": {
+      "$value": {
+        "value": 250,
+        "unit": "px"
+      }
     }
   }
 }

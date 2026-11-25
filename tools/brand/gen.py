@@ -10,7 +10,7 @@ import shutil
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 EX = os.path.join(ROOT, "examples", "korsar-brand")
 DS = os.path.join(ROOT, "design-systems", "korsar-brand")
-PALETTE = {"light": {"night": "#040b18", "navy": "#0a1c36", "sea": "#0f4a63", "ink_deck": "#080d15", "panel_dark": "#121a25", "glass": "#18212d", "glass_line": "#273241", "grey": "#a1adbd", "dim": "#6b778a", "mint": "#8fe3c6", "sky": "#abc8e6", "mist": "#f2f7f9", "slate": "#9fb4bf", "signal": "#1fa58a", "deep": "#080d15", "teal": "#0f4a63", "tealtext": "#0f4a63", "hero_teal": "#8fe3c6", "hero_amber": "#8fe3c6", "on_hero": "#f5f5f7", "hero_mute": "#a1adbd"}}
+PALETTE = {"light": {"night": "#040b18", "navy": "#0a1c36", "sea": "#0f4a63", "stage": "#131b26", "stage_light": "#e9f1f8", "metal": "#8aa5bd", "ink_deck": "#080d15", "panel_dark": "#121a25", "glass": "#18212d", "glass_line": "#273241", "grey": "#a1adbd", "dim": "#6b778a", "mint": "#8fe3c6", "sky": "#abc8e6", "mist": "#f2f7f9", "slate": "#9fb4bf", "signal": "#1fa58a", "deep": "#080d15", "teal": "#0f4a63", "tealtext": "#0f4a63", "hero_teal": "#8fe3c6", "hero_amber": "#8fe3c6", "on_hero": "#f5f5f7", "hero_mute": "#a1adbd"}}
 PALETTE["dark"] = PALETTE["light"]
 PITCH = os.path.join(ROOT, "examples", "korsar-pitch", "assets")
 
@@ -57,7 +57,7 @@ def design_system():
     shutil.rmtree(DS, ignore_errors=True)
     put(os.path.join(DS, "components", "glass.yaml"), {"primitive": "card", "props": {"padding": "{space.d4}", "gap": "{space.d2}", "background": "{color.glass}", "border": "{border.d_line}", "radius": "{radius.tile}"}})
     for theme, colors in PALETTE.items():
-        put(os.path.join(DS, "tokens", theme + ".tokens.json"), {"color": {"$type": "color", **{k: {"$value": v} for k, v in colors.items()}}})
+        put(os.path.join(DS, "tokens", theme + ".tokens.json"), {"color": {"$type": "color", **{k: {"$value": v} for k, v in colors.items()}}, "size": {"$type": "dimension", "vessel": {"$value": {"value": 250, "unit": "px"}}}})
     put(os.path.join(DS, "spec.yaml"), {"name": "korsar-brand", "extends": ["korsar-deck"], "themes": ["light", "dark"], "page": "deck", "components": ["glass"], "screens": []})
 
 

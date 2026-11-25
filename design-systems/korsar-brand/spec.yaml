@@ -11,7 +11,10 @@
   "components": [
     "glass",
     "product",
-    "art"
+    "art",
+    "showcase",
+    "showcase_light",
+    "vessel"
   ],
   "screens": []
 }

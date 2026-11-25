@@ -1,0 +1,6 @@
+{
+  "primitive": "media",
+  "props": {
+    "width": "{size.vessel}"
+  }
+}

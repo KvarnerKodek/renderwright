@@ -1,0 +1,10 @@
+{
+  "primitive": "card",
+  "props": {
+    "background": "{color.stage}",
+    "radius": "{radius.tile}",
+    "padding": "{space.d4}",
+    "align": "center",
+    "justify": "center"
+  }
+}
