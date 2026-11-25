@@ -1,0 +1,50 @@
+{
+  "color": {
+    "$type": "color",
+    "night": {
+      "$value": "#040b18"
+    },
+    "navy": {
+      "$value": "#0a1c36"
+    },
+    "sea": {
+      "$value": "#0f4a63"
+    },
+    "mint": {
+      "$value": "#8fe3c6"
+    },
+    "sky": {
+      "$value": "#abc8e6"
+    },
+    "mist": {
+      "$value": "#f2f7f9"
+    },
+    "slate": {
+      "$value": "#9fb4bf"
+    },
+    "signal": {
+      "$value": "#1fa58a"
+    },
+    "deep": {
+      "$value": "#0a1c36"
+    },
+    "teal": {
+      "$value": "#0f4a63"
+    },
+    "tealtext": {
+      "$value": "#0f4a63"
+    },
+    "hero_teal": {
+      "$value": "#abc8e6"
+    },
+    "hero_amber": {
+      "$value": "#8fe3c6"
+    },
+    "on_hero": {
+      "$value": "#f2f7f9"
+    },
+    "hero_mute": {
+      "$value": "#9fb4bf"
+    }
+  }
+}

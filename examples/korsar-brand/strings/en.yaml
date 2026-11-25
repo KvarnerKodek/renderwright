@@ -23,18 +23,18 @@
   },
   "s3": {
     "kicker": "02 / Colour",
-    "head": "Night water, signal cyan, one point of mint",
+    "head": "Deep water, pale sky, one point of mint",
     "r1": "Night",
     "r2": "Navy",
-    "r3": "Signal",
+    "r3": "Sea",
     "r4": "Mint",
     "r5": "Mist",
-    "h1": "#050D14",
+    "h1": "#040B18",
     "h2": "#0A1C36",
-    "h3": "#3FB0C8",
+    "h3": "#0F4A63",
     "h4": "#8FE3C6",
     "h5": "#F2F7F9",
-    "note": "Night and Navy carry the page, Mist is the paper. Cyan marks what matters. Mint appears once per view, as the point that is being tracked."
+    "note": "Night, Navy and Sea blend into the water gradient of korsar.ai. Mist is the paper. Sky blue marks what matters. Mint appears once per view, as the point that is being tracked."
   },
   "s4": {
     "kicker": "03 / Type",
@@ -51,6 +51,6 @@
     "head": "Say less. Show the number.",
     "a": "Short sentences, concrete numbers, no superlatives.",
     "b": "Mist pages for documents, Night and Navy for covers, film and the closing slide.",
-    "c": "Contact is hello@korsar.ai. Never put cyan on mint, or mint on cyan. Never place the mark on a busy photo."
+    "c": "Contact is hello@korsar.ai. Never put sky blue on mint, or mint on sky blue. Never place the mark on a busy photo."
   }
 }

@@ -10,7 +10,7 @@ import shutil
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 EX = os.path.join(ROOT, "examples", "korsar-brand")
 DS = os.path.join(ROOT, "design-systems", "korsar-brand")
-PALETTE = {"light": {"night": "#050d14", "navy": "#0a1c36", "cyan": "#3fb0c8", "mint": "#8fe3c6", "mist": "#f2f7f9", "slate": "#9fb4bf", "signal": "#1fa58a", "deep": "#0a1c36", "hero_teal": "#6fd0dc", "hero_amber": "#8fe3c6", "on_hero": "#f2f7f9", "hero_mute": "#9fb4bf"}}
+PALETTE = {"light": {"night": "#040b18", "navy": "#0a1c36", "sea": "#0f4a63", "mint": "#8fe3c6", "sky": "#abc8e6", "mist": "#f2f7f9", "slate": "#9fb4bf", "signal": "#1fa58a", "deep": "#0a1c36", "teal": "#0f4a63", "tealtext": "#0f4a63", "hero_teal": "#abc8e6", "hero_amber": "#8fe3c6", "on_hero": "#f2f7f9", "hero_mute": "#9fb4bf"}}
 PALETTE["dark"] = PALETTE["light"]
 PITCH = os.path.join(ROOT, "examples", "korsar-pitch", "assets")
 
@@ -70,7 +70,7 @@ def build():
     svg("mark-dark.svg", mark("hero_teal", "hero_amber"))
     for theme in ("light", "dark"):
         put(os.path.join(EX, "tokens", theme + ".tokens.json"), {})
-    swatches = {"deep": "night", "teal": "navy", "amber": "cyan", "ink": "mint", "panel": "mist"}
+    swatches = {"deep": "night", "teal": "navy", "amber": "sea", "ink": "mint", "panel": "mist"}
     for name, bg in swatches.items():
         put(os.path.join(EX, "components", "sw_%s.yaml" % name), {"primitive": "stack", "props": {"background": "{color.%s}" % bg, "padding": "{space.d5}", "radius": "{radius.tile}", "border": "{border.d_line}", "justify": "between", "gap": "{space.d7}"}})
     put(os.path.join(EX, "components", "stage_light.yaml"), {"primitive": "card", "props": {"padding": "{space.d6}", "background": "{color.panel}", "border": "{border.d_line}", "radius": "{radius.tile}", "align": "center", "justify": "center"}})
@@ -81,9 +81,9 @@ def build():
     t = {"alt": {"mark": "Korsar mark", "l1": "Korsar lockup on light", "l2": "Korsar lockup on dark"}, "brand": "Korsar", "guide": "Brand guidelines",
          "s1": {"kicker": "Brand guidelines, November 2026", "head": "Autonomy\nat sea.", "lede": "What if a boat could stand its own watch? The brand should look like the answer: calm, exact and easy to read at a glance."},
          "s2": {"kicker": "01 / The mark", "head": "A rising signal over the water", "a": "Two arcs and a point: the radar return that finds a target. Use the lockup first, the mark alone only where the name already appears.", "b": "Keep clear space of one arc height on every side. Never rotate, outline, stretch or add effects."},
-         "s3": {"kicker": "02 / Colour", "head": "Night water, signal cyan, one point of mint", "r1": "Night", "r2": "Navy", "r3": "Signal", "r4": "Mint", "r5": "Mist", "h1": "#050D14", "h2": "#0A1C36", "h3": "#3FB0C8", "h4": "#8FE3C6", "h5": "#F2F7F9", "note": "Night and Navy carry the page, Mist is the paper. Cyan marks what matters. Mint appears once per view, as the point that is being tracked."},
+         "s3": {"kicker": "02 / Colour", "head": "Deep water, pale sky, one point of mint", "r1": "Night", "r2": "Navy", "r3": "Sea", "r4": "Mint", "r5": "Mist", "h1": "#040B18", "h2": "#0A1C36", "h3": "#0F4A63", "h4": "#8FE3C6", "h5": "#F2F7F9", "note": "Night, Navy and Sea blend into the water gradient of korsar.ai. Mist is the paper. Sky blue marks what matters. Mint appears once per view, as the point that is being tracked."},
          "s4": {"kicker": "03 / Type", "head": "Three typefaces, each with one job", "a": "Space Grotesk", "ad": "Headlines and the wordmark. Tight and confident.", "b": "Inter", "bd": "Everything people read. Plain and neutral.", "c": "JetBrains Mono", "cd": "Numbers, labels and units. Exact."},
-         "s5": {"kicker": "04 / Voice and use", "head": "Say less. Show the number.", "a": "Short sentences, concrete numbers, no superlatives.", "b": "Mist pages for documents, Night and Navy for covers, film and the closing slide.", "c": "Contact is hello@korsar.ai. Never put cyan on mint, or mint on cyan. Never place the mark on a busy photo."}}
+         "s5": {"kicker": "04 / Voice and use", "head": "Say less. Show the number.", "a": "Short sentences, concrete numbers, no superlatives.", "b": "Mist pages for documents, Night and Navy for covers, film and the closing slide.", "c": "Contact is hello@korsar.ai. Never put sky blue on mint, or mint on sky blue. Never place the mark on a busy photo."}}
     put(os.path.join(EX, "strings", "en.yaml"), {"meta": {"title": "Korsar brand guidelines", "locale": "en"}, **t})
 
     def tile(*kids, span=None):
@@ -95,7 +95,7 @@ def build():
     s2 = slide("{{t.s2.kicker}}", "{{t.s2.head}}", [{"component": "g2", "children": [{"component": "stage_light", "children": [fig("assets/lockup-light.svg", "{{t.alt.l1}}")]}, {"component": "stage_night", "children": [fig("assets/lockup-dark.svg", "{{t.alt.l2}}")]}]}, {"component": "g2", "children": [b("s2.a"), b("s2.b")]}], 2)
     s3 = slide("{{t.s3.kicker}}", "{{t.s3.head}}", [{"component": "g12", "children": [{"component": "g12", "props": {"span": 12}, "children": [
         {**sw("deep", "night", "on_hero", "{{t.s3.r1}}", "{{t.s3.h1}}"), "props": {"span": 3}}, {**sw("teal", "navy", "on_hero", "{{t.s3.r2}}", "{{t.s3.h2}}"), "props": {"span": 3}},
-        {**sw("amber", "cyan", "night", "{{t.s3.r3}}", "{{t.s3.h3}}"), "props": {"span": 2}}, {**sw("ink", "mint", "night", "{{t.s3.r4}}", "{{t.s3.h4}}"), "props": {"span": 2}}, {**sw("panel", "mist", "night", "{{t.s3.r5}}", "{{t.s3.h5}}"), "props": {"span": 2}}]}]}, b("s3.note")], 3)
+        {**sw("amber", "sea", "on_hero", "{{t.s3.r3}}", "{{t.s3.h3}}"), "props": {"span": 2}}, {**sw("ink", "mint", "night", "{{t.s3.r4}}", "{{t.s3.h4}}"), "props": {"span": 2}}, {**sw("panel", "mist", "night", "{{t.s3.r5}}", "{{t.s3.h5}}"), "props": {"span": 2}}]}]}, b("s3.note")], 3)
     s4 = slide("{{t.s4.kicker}}", "{{t.s4.head}}", [{"component": "g3", "children": [tile({"component": "h2", "text": "{{t.s4.a}}"}, b("s4.ad")), tile({"component": "body", "text": "{{t.s4.b}}", "variant": "strong"}, b("s4.bd")), tile({"component": "label", "text": "{{t.s4.c}}"}, b("s4.cd"))]}], 4)
     s5 = slide("{{t.s5.kicker}}", "{{t.s5.head}}", [{"component": "g3", "children": [tile(b("s5.a")), tile(b("s5.b")), tile(b("s5.c"))]}], 5)
     s1 = {"component": "slide_hero", "children": [{"component": "main", "props": {"gap": "{space.d4}"}, "children": [

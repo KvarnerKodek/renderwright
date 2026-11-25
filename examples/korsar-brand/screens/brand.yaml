@@ -234,14 +234,14 @@
                               "component": "label",
                               "text": "{{t.s3.r3}}",
                               "props": {
-                                "color": "{color.night}"
+                                "color": "{color.on_hero}"
                               }
                             },
                             {
                               "component": "small",
                               "text": "{{t.s3.h3}}",
                               "props": {
-                                "color": "{color.night}"
+                                "color": "{color.on_hero}"
                               }
                             }
                           ],

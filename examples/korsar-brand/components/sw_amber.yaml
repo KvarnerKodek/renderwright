@@ -1,7 +1,7 @@
 {
   "primitive": "stack",
   "props": {
-    "background": "{color.cyan}",
+    "background": "{color.sea}",
     "padding": "{space.d5}",
     "radius": "{radius.tile}",
     "border": "{border.d_line}",
