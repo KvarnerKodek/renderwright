@@ -27,8 +27,7 @@ def svg(name, body, w=48, h=48):
 
 def mark(arc, dot):
     return (f'<g fill="none" stroke="var(--rw-color\\.{arc})" stroke-linecap="round"><circle cx="24" cy="24" r="19" stroke-width="3"/>'
-            f'<path d="M5 24 C10 17,14 17,19 24 S28 31,33 24 S38 19,43 24" stroke-width="2.6"/></g>'
-            f'<circle cx="37.4" cy="10.6" r="4.2" fill="var(--rw-color\\.{dot})"/>')
+            f'<path d="M5 24 C10 17,14 17,19 24 S28 31,33 24 S38 19,43 24" stroke-width="2.6"/></g>')
 
 
 def lockup(arc, dot, ink):
