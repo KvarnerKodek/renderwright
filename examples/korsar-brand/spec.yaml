@@ -1,0 +1,26 @@
+{
+  "name": "korsar-brand",
+  "extends": [
+    "korsar-brand"
+  ],
+  "themes": [
+    "light",
+    "dark"
+  ],
+  "page": "deck",
+  "overrides": {
+    "components": []
+  },
+  "components": [
+    "sw_deep",
+    "sw_teal",
+    "sw_amber",
+    "sw_ink",
+    "sw_panel",
+    "stage_light",
+    "stage_night"
+  ],
+  "screens": [
+    "brand"
+  ]
+}

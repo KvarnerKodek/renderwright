@@ -64,7 +64,7 @@ def build(lead, out):
         shutil.copy(os.path.join(PITCH, "assets", f), os.path.join(out, "assets", f))
     for theme in ("light", "dark"):
         put(os.path.join(out, "tokens", theme + ".tokens.json"), {})
-    put(os.path.join(out, "spec.yaml"), {"name": "korsar-lead-deck", "extends": ["korsar-deck"], "themes": ["light", "dark"], "page": "deck", "components": [], "screens": ["deck"]})
+    put(os.path.join(out, "spec.yaml"), {"name": "korsar-lead-deck", "extends": ["korsar-brand"], "themes": ["light", "dark"], "page": "deck", "components": [], "screens": ["deck"]})
     strings = {"meta": {"title": "Korsar for " + org, "locale": "en"}, "alt": {"mark": "Korsar mark"}, "rail": {"brand": "Korsar"},
                "s0": {"kicker": "Prepared for " + org, "head": lead["deck"].get("cover") or slides[0]["title"],
                       "lede": (lead.get("trigger") or {}).get("title", "")}}
