@@ -78,7 +78,7 @@
     "$type": "dimension",
     "vessel": {
       "$value": {
-        "value": 250,
+        "value": 305,
         "unit": "px"
       }
     }

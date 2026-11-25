@@ -57,7 +57,7 @@ def design_system():
     shutil.rmtree(DS, ignore_errors=True)
     put(os.path.join(DS, "components", "glass.yaml"), {"primitive": "card", "props": {"padding": "{space.d4}", "gap": "{space.d2}", "background": "{color.glass}", "border": "{border.d_line}", "radius": "{radius.tile}"}})
     for theme, colors in PALETTE.items():
-        put(os.path.join(DS, "tokens", theme + ".tokens.json"), {"color": {"$type": "color", **{k: {"$value": v} for k, v in colors.items()}}, "size": {"$type": "dimension", "vessel": {"$value": {"value": 250, "unit": "px"}}}})
+        put(os.path.join(DS, "tokens", theme + ".tokens.json"), {"color": {"$type": "color", **{k: {"$value": v} for k, v in colors.items()}}, "size": {"$type": "dimension", "vessel": {"$value": {"value": 305, "unit": "px"}}}})
     put(os.path.join(DS, "spec.yaml"), {"name": "korsar-brand", "extends": ["korsar-deck"], "themes": ["light", "dark"], "page": "deck", "components": ["glass"], "screens": []})
 
 
