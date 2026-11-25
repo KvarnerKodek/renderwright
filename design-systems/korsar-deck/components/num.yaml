@@ -1,0 +1,18 @@
+{
+  "primitive": "text",
+  "props": {
+    "typography": "{type.d_num}",
+    "color": "{color.tealtext}"
+  },
+  "variants": {
+    "amber": {
+      "color": "{color.amber}"
+    },
+    "ink": {
+      "color": "{color.ink}"
+    },
+    "sm": {
+      "typography": "{type.d_num2}"
+    }
+  }
+}

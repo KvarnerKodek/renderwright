@@ -1,0 +1,303 @@
+{
+  "alt": {
+    "mark": "Korsar mark",
+    "radar": "Radar view with four tracked targets",
+    "pain": "Top incident types",
+    "f1": "F1 by condition",
+    "price": "Price comparison",
+    "usv": "Twin-hull USV with wingsail",
+    "market": "Market size",
+    "rev": "Revenue scenarios",
+    "margin": "Gross margin",
+    "use": "Use of proceeds"
+  },
+  "s1": {
+    "name": "Korsar",
+    "kicker": "Investor deck, November 2026",
+    "head": "A maritime\ndata company.",
+    "lede": "Autonomous boats collect multi-sensor data at sea. Self-supervised labelling turns it into the strongest perception stack. The same stack drives the boats.",
+    "c1": "Raising €250k",
+    "c2": "Sentinel head, about €10,000",
+    "c3": "Autonomous USV"
+  },
+  "rail": {
+    "brand": "Korsar d.o.o.",
+    "n1": "01 / 15",
+    "n2": "02 / 15",
+    "n3": "03 / 15",
+    "n4": "04 / 15",
+    "n5": "05 / 15",
+    "n6": "06 / 15",
+    "n7": "07 / 15",
+    "n8": "08 / 15",
+    "n9": "09 / 15",
+    "n10": "10 / 15",
+    "n11": "11 / 15",
+    "n12": "12 / 15",
+    "n13": "13 / 15",
+    "n14": "14 / 15",
+    "n15": "15 / 15"
+  },
+  "s2": {
+    "kicker": "The problem",
+    "head": "Most boating incidents are collisions",
+    "big": "56%",
+    "bigl": "of 3,887 reported US boating incidents in 2024 were collisions with vessels, objects and groundings.",
+    "t1": {
+      "v": "747",
+      "l": "vessel against vessel incidents, 19% of the total"
+    },
+    "t2": {
+      "v": "43",
+      "l": "deaths in vessel against vessel collisions, 8% of deaths"
+    },
+    "note": "Night, fog and glare defeat a tired human lookout. Charter guests sail unfamiliar boats in busy water.",
+    "src": "Source: US Coast Guard, Recreational Boating Statistics 2024. These are US figures; no European equivalent was found."
+  },
+  "s3": {
+    "kicker": "The flywheel",
+    "head": "Autonomy collects data, data builds perception",
+    "cal": "More boats at sea collect more data. Data is the moat, and autonomy is how it is collected."
+  },
+  "s3a": {
+    "n": "1",
+    "h": "Autonomous boats collect data",
+    "t": "USVs and Sentinel heads record radar, thermal and low-light, and sonar on USVs, in every condition."
+  },
+  "s3b": {
+    "n": "2",
+    "h": "Self-supervised labelling",
+    "t": "Lidar, IMU, RTK, AIS and radar Doppler supply ground truth. People verify only what the uncertainty ranking surfaces."
+  },
+  "s3c": {
+    "n": "3",
+    "h": "Stronger perception stack",
+    "t": "Better detection makes autonomous operation safer, which puts more boats at sea."
+  },
+  "s4": {
+    "kicker": "The data engine",
+    "head": "Three pipelines build the moat",
+    "cal": "Plan: 1,000 sea hours and 4 M frames by August 2027. Only better synthetic data counts as progress, never a loss or weight change."
+  },
+  "s4a": {
+    "h": "Collect",
+    "l0": "Recording rigs at sea, then an unattended rig from Feb 2027",
+    "l1": "Customer heads record in shadow mode",
+    "l2": "AIS gives measured detection ranges on every passage"
+  },
+  "s4b": {
+    "h": "Label",
+    "l0": "Autolabel from lidar, IMU and RTK teachers",
+    "l1": "Track propagation and an offboard refiner",
+    "l2": "Target: 800 verified frames per labelling hour"
+  },
+  "s4c": {
+    "h": "Simulate",
+    "l0": "A synthetic data generator mixed with real data",
+    "l1": "Judged against a real-only control",
+    "l2": "A vessel simulator designs and tests USVs in software"
+  },
+  "s5": {
+    "kicker": "Proof",
+    "head": "A working prototype, measured at sea",
+    "a": {
+      "v": "32 h",
+      "l": "at sea by 22 Oct"
+    },
+    "b": {
+      "v": "131k",
+      "l": "camera frames"
+    },
+    "c": {
+      "v": "621k",
+      "l": "labelled boxes"
+    },
+    "d": {
+      "v": "0.71",
+      "l": "best F1, marina day"
+    },
+    "cl": "Detection F1, measured 6 Sep 2026, target in orange",
+    "nh": "Night is the gap",
+    "nt": "The thermal camera first recorded on 5 September.",
+    "lh": "Learning curve",
+    "lt": "Hypothesis: +0.08 F1 per doubling of frames. Not yet measured."
+  },
+  "s6": {
+    "kicker": "Defensibility",
+    "head": "The model can leak. The moat cannot.",
+    "a": "Student, not teacher",
+    "at": "Retail devices run a distilled student. The teacher and labelling pipeline stay in house.",
+    "b": "Separate lineages",
+    "bt": "The military USV runs its own model lineage, never the retail one.",
+    "c": "Device-bound",
+    "ct": "Encrypted engines and signed updates: a copy never receives improvements.",
+    "d": "Data loop",
+    "dt": "Fleet data returns to Korsar. A copier gets none.",
+    "e": "Sensor co-adaptation",
+    "et": "Models are trained for exact sensors, calibration and time sync.",
+    "f": "Long tail and evidence",
+    "ft": "Rare conditions and validated evidence keep improving after the average flattens.",
+    "cal": "A copy is a stale snapshot. Gains follow a log curve, so the curve restarts in new domains and moves up the stack."
+  },
+  "s7": {
+    "kicker": "Sentinel head",
+    "head": "About €10,000, with no subscription",
+    "a": {
+      "v": "€10,000",
+      "l": "Radar, two thermal cores, four low-light cameras and a Jetson Orin Nano. Ex VAT, direct."
+    },
+    "b": {
+      "v": "€4,990",
+      "l": "Founding customer: printed v5 unit with the v6 upgrade included."
+    },
+    "c": "Every installed head records in shadow mode, so each pilot earns revenue and data.",
+    "cl": "List price against the camera-only alternative",
+    "src": "Sea.AI prices from its spec page, ex VAT."
+  },
+  "s8": {
+    "kicker": "USV",
+    "head": "The autonomous collection platform",
+    "a": "Twin hull, 2.4 to 3 m (current best 2.4 m), about 109 kg",
+    "b": "Wingsail, rudder, thrusters",
+    "bt": "Radar, thermal, visible cameras; sonar to follow.",
+    "c": "35 h simulated endurance",
+    "ct": "Against a 72 h target.",
+    "cal": "Simulation only (design loop round 9, 22 Nov 2026), no vessel built. Vinnova Baltic Marine Watchdog Challenge: caps €170k and €350k, submission 2 Dec 2026, Stage 1 demo 21 to 23 Jun 2027. Funding is not confirmed."
+  },
+  "s9": {
+    "kicker": "Market",
+    "head": "Start where one buyer fits many boats",
+    "cl": "Hardware at €10,000 a unit, log scale",
+    "a": {
+      "v": "~4,500",
+      "l": "charter vessels in Croatia, an estimate"
+    },
+    "b": {
+      "v": "~10,400",
+      "l": "vessels across five countries: about 5,900 in Greece, Italy, France and Turkey"
+    },
+    "src": "Fleet counts are listing-based estimates. Global charter of 50,000 to 80,000 vessels and the USV market of $0.8 to 1.2B are company-cited figures."
+  },
+  "s10": {
+    "kicker": "Competition",
+    "head": "What each rival did first",
+    "h0": "Company",
+    "h1": "First traction",
+    "h2": "Raised (press, aggregators)",
+    "r1": {
+      "a": "Sea.AI",
+      "b": "Ocean-racing fleets, then dealers",
+      "c": "€3M Series A"
+    },
+    "r2": {
+      "a": "Orca AI",
+      "b": "An investor's ships, then shipping lines",
+      "c": "$72.5M Series B"
+    },
+    "r3": {
+      "a": "Saildrone",
+      "b": "A public ocean crossing, then NOAA",
+      "c": "$250M to $345M"
+    },
+    "r4": {
+      "a": "Sea Machines",
+      "b": "Retrofit autonomy kits for workboats",
+      "c": "$1.4M seed, $30M+ per own site"
+    },
+    "r5": {
+      "a": "Maritime Robotics",
+      "b": "Survey and offshore energy USVs",
+      "c": "Not disclosed"
+    },
+    "r6": {
+      "a": "Mirai Robotics",
+      "b": "Surveillance vessels, before any pilots",
+      "c": "$4.2M pre-seed"
+    },
+    "cal": "No rival reviewed publishes synchronised radar, thermal and low-light data from small craft near shore."
+  },
+  "s11": {
+    "kicker": "Business model",
+    "head": "Hardware first, and margin is unconfirmed",
+    "cl": "Revenue scenarios, million euros",
+    "leg": "Conservative 220 units (€2.1M), base 578 (€5.7M), ambitious 1,250 (€12.5M) over three selling years.",
+    "ml": "Gross margin at €10,000",
+    "b1": "The v6 reference bill of materials is €7.4k to €9.6k. A 50% margin needs €5k or less.",
+    "b2": "Planning assumptions, not customer commitments. No defence, data or subscription revenue is included."
+  },
+  "s12": {
+    "kicker": "Traction",
+    "head": "Pre-revenue, built and measured",
+    "k1": "Built",
+    "n1": "6",
+    "d1": "systems: sensors, fusion, onboard UI, phone app, simulator and data pipeline.",
+    "k2": "Measured",
+    "n2": "32 h",
+    "d2": "at sea, with 131k frames and 621k labelled boxes.",
+    "k3": "Funding pipeline",
+    "n3": "€580k",
+    "d3": "up to: BattleVerse €60k submitted, Vinnova €520k due 2 Dec. None confirmed.",
+    "k4": "Customers",
+    "n4": "0",
+    "d4": "signed so far. Campaign to 31 Jan: 5 letters of intent, 10 reservations.",
+    "nl": "Next twelve months",
+    "a": {
+      "d": "Dec 2026",
+      "t": "BattleVerse result, 14 Dec"
+    },
+    "b": {
+      "d": "Jan 2027",
+      "t": "Vinnova pitch, 14 to 15 Jan"
+    },
+    "c": {
+      "d": "Jun 2027",
+      "t": "Vinnova Stage 1 demo, 21 to 23 Jun"
+    },
+    "d": {
+      "d": "Sep 2027",
+      "t": "Seed round of €1.5M to €2.5M"
+    }
+  },
+  "s13": {
+    "kicker": "Team",
+    "head": "Two founders who build the whole stack",
+    "m1": "SJ",
+    "n1": "Stefan Jacholke",
+    "r1": "CEO and CTO",
+    "b1": "MSc computer engineering, over eight years in software and machine learning. Built the perception stack, data pipeline, firmware and simulation. Leads product and international projects.",
+    "m2": "AN",
+    "n2": "Antonio Nekić",
+    "r2": "COO",
+    "b2": "MSc mechanical engineering, over five years of engineering. Leads hardware production, installation, company operations, Croatian partners and public funding.",
+    "hire": "No employees yet. First hire: a USV and marine systems engineer to build and operate the vessel and run data collection. Then a sales and installation lead before pilot sales."
+  },
+  "s14": {
+    "kicker": "The ask",
+    "head": "€250k to ship the first pilots",
+    "v": "€250k",
+    "l": "Equity, first outside round, open to €200k to €300k.",
+    "mh": "Milestones it buys",
+    "m1": "130 sea hours, F1 0.60 by day and 0.50 at night",
+    "m2": "20-unit pilot batch with charter operators",
+    "m3": "CE file ready",
+    "cl": "Use of proceeds, €k: about nine months of the €416k plan"
+  },
+  "s15": {
+    "kicker": "Vision",
+    "head": "Self-driving boats, built on proprietary sea data.",
+    "a": "Now",
+    "at": "Charter fleets on the Adriatic",
+    "b": "Next",
+    "bt": "Private owners across the EU",
+    "c": "Then",
+    "ct": "USVs for coast guards and ports",
+    "exit": "Perception improves with every hour at sea, and leads to fully autonomous boats. A strategic exit is expected in five to eight years.",
+    "c1": "hello@korsar.ai",
+    "c2": "korsar.ai",
+    "c3": "Korsar d.o.o., Croatia"
+  },
+  "meta": {
+    "locale": "en",
+    "title": "Korsar investor deck"
+  }
+}

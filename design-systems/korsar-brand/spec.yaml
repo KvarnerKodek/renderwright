@@ -1,0 +1,17 @@
+{
+  "name": "korsar-brand",
+  "extends": [
+    "korsar-deck"
+  ],
+  "themes": [
+    "light",
+    "dark"
+  ],
+  "page": "deck",
+  "components": [
+    "glass",
+    "product",
+    "art"
+  ],
+  "screens": []
+}

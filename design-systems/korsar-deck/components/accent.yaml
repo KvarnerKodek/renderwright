@@ -1,0 +1,8 @@
+{
+  "primitive": "stack",
+  "props": {
+    "width": "{size.tick}",
+    "padding_top": "{space.d1}",
+    "rule": "{border.accent}"
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "primitive": "card",
+  "props": {
+    "padding": "{space.d6}",
+    "background": "{color.panel}",
+    "border": "{border.d_line}",
+    "radius": "{radius.tile}",
+    "align": "center",
+    "justify": "center"
+  }
+}

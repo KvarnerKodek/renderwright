@@ -1,0 +1,6 @@
+{
+  "primitive": "stack",
+  "props": {
+    "gap": "{space.d3}"
+  }
+}

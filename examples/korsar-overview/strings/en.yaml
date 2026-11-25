@@ -1,0 +1,89 @@
+{
+  "meta": {
+    "title": "Korsar: autonomy for every boat",
+    "locale": "en"
+  },
+  "alt": {
+    "mark": "Korsar mark",
+    "unit": "The Sentinel perception unit",
+    "vessel": "The Telltale vessel with a Sentinel mast and tracked targets",
+    "retro": "A boat retrofitted with Sentinel"
+  },
+  "brand": "Korsar",
+  "page": "Overview",
+  "p1": {
+    "kicker": "SENTINEL",
+    "head": "Eyes for every boat.",
+    "lede": "Sentinel is Korsar's perception system for the sea. It watches the water in every light and warns the crew before a close call becomes a collision."
+  },
+  "p2": {
+    "kicker": "TELLTALE",
+    "head": "Let the wind take the watch.",
+    "lede": "An autonomous, wind-assisted surface vessel that patrols, watches and reports. Perception built for boats, turned into a vessel that does not need a crew."
+  },
+  "p3": {
+    "kicker": "RETROFIT",
+    "head": "Autonomy for boats already afloat.",
+    "lede": "Most of the world's boats will never be replaced. Retrofit adds perception, then assistance, then autonomy to the vessels already in service."
+  },
+  "f1": {
+    "t": "Sees in any light",
+    "d": "Radar, thermal and low-light vision fused into one picture."
+  },
+  "f2": {
+    "t": "Thinks on the boat",
+    "d": "Detection and tracking on an NVIDIA Jetson, even without a link to shore."
+  },
+  "f3": {
+    "t": "Warns in time",
+    "d": "Boats, buoys and swimmers flagged early."
+  },
+  "f4": {
+    "t": "Learns from the sea",
+    "d": "Every voyage improves the models for every boat."
+  },
+  "c1": {
+    "t": "Radar",
+    "d": "Range and bearing through haze and rain"
+  },
+  "c2": {
+    "t": "Thermal",
+    "d": "Warm targets and swimmers after dark"
+  },
+  "c3": {
+    "t": "Low-light vision",
+    "d": "Colour detail at dusk and dawn"
+  },
+  "c4": {
+    "t": "Edge AI",
+    "d": "Fusion and tracking on Jetson"
+  },
+  "u1": {
+    "t": "Wind and electric",
+    "d": "A wingsail does the work and electric thrusters cover the rest."
+  },
+  "u2": {
+    "t": "Self-steering",
+    "d": "Plans its route, keeps clear of traffic and holds station."
+  },
+  "u3": {
+    "t": "Sentinel inside",
+    "d": "The same perception stack is the sensor payload."
+  },
+  "u4": {
+    "t": "A data engine",
+    "d": "Every mission collects sea data that improves the models."
+  },
+  "l1": {
+    "t": "Level 1: Awareness",
+    "d": "Sentinel on the mast warns the crew early."
+  },
+  "l2": {
+    "t": "Level 2: Assisted helming",
+    "d": "Collision avoidance advises the helm."
+  },
+  "l3": {
+    "t": "Level 3: Supervised autonomy",
+    "d": "The boat drives legs of a passage with the crew in command."
+  }
+}

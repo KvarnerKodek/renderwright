@@ -1,0 +1,11 @@
+{
+  "primitive": "stack",
+  "props": {
+    "background": "{color.mist}",
+    "padding": "{space.d5}",
+    "radius": "{radius.tile}",
+    "border": "{border.d_line}",
+    "justify": "between",
+    "gap": "{space.d7}"
+  }
+}

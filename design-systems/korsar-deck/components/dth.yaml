@@ -1,0 +1,11 @@
+{
+  "primitive": "cell",
+  "props": {
+    "head": true,
+    "case": "uppercase",
+    "typography": "{type.d_label}",
+    "color": "{color.tealtext}",
+    "padding": "{space.d2}",
+    "rule": "{border.d_head}"
+  }
+}

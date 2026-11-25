@@ -1,0 +1,13 @@
+{
+  "primitive": "stack",
+  "props": {
+    "direction": "row",
+    "justify": "between",
+    "align": "center",
+    "typography": "{type.d_label}",
+    "color": "{color.hero_mute}",
+    "rule_top": "{border.d_hero}",
+    "padding_top": "{space.d2}",
+    "case": "uppercase"
+  }
+}

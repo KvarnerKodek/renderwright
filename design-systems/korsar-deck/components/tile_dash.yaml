@@ -1,0 +1,9 @@
+{
+  "primitive": "card",
+  "props": {
+    "padding": "{space.d4}",
+    "gap": "{space.d2}",
+    "border": "{border.d_dash}",
+    "radius": "{radius.tile}"
+  }
+}

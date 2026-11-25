@@ -1,0 +1,8 @@
+{
+  "primitive": "heading",
+  "props": {
+    "level": 2,
+    "typography": "{type.d_h2}",
+    "color": "{color.ink}"
+  }
+}

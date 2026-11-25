@@ -1,0 +1,418 @@
+{
+  "color": {
+    "$type": "color",
+    "abyss": {
+      "$value": "#040d14",
+      "$description": "Deepest navy, start of the hero gradient"
+    },
+    "deep": {
+      "$value": "#0a2433",
+      "$description": "Navy, end of the hero gradient"
+    },
+    "on_hero": {
+      "$value": "#f2f8fb",
+      "$description": "Text on the hero slides"
+    },
+    "hero_mute": {
+      "$value": "#a3bcc8",
+      "$description": "Secondary text on the hero slides"
+    },
+    "hero_teal": {
+      "$value": "#4cc3d6",
+      "$description": "Accent on the hero slides"
+    },
+    "hero_amber": {
+      "$value": "#f2a64a",
+      "$description": "Signal on the hero slides"
+    },
+    "hero_line": {
+      "$value": "#1f4358",
+      "$description": "Hairlines on the hero slides"
+    }
+  },
+  "space": {
+    "$type": "dimension",
+    "d1": {
+      "$value": {
+        "value": 8,
+        "unit": "px"
+      }
+    },
+    "d2": {
+      "$value": {
+        "value": 12,
+        "unit": "px"
+      }
+    },
+    "d3": {
+      "$value": {
+        "value": 16,
+        "unit": "px"
+      }
+    },
+    "d4": {
+      "$value": {
+        "value": 24,
+        "unit": "px"
+      }
+    },
+    "d5": {
+      "$value": {
+        "value": 32,
+        "unit": "px"
+      }
+    },
+    "d6": {
+      "$value": {
+        "value": 48,
+        "unit": "px"
+      }
+    },
+    "d7": {
+      "$value": {
+        "value": 64,
+        "unit": "px"
+      }
+    }
+  },
+  "size": {
+    "$type": "dimension",
+    "slide_h": {
+      "$value": {
+        "value": 720,
+        "unit": "px"
+      },
+      "$description": "Slide height"
+    },
+    "tick": {
+      "$value": {
+        "value": 56,
+        "unit": "px"
+      },
+      "$description": "Accent bar"
+    },
+    "mark": {
+      "$value": {
+        "value": 34,
+        "unit": "px"
+      },
+      "$description": "Logo mark"
+    },
+    "mono": {
+      "$value": {
+        "value": 76,
+        "unit": "px"
+      },
+      "$description": "Monogram circle"
+    },
+    "icon": {
+      "$value": {
+        "value": 56,
+        "unit": "px"
+      },
+      "$description": "Card icon"
+    },
+    "w_head": {
+      "$value": {
+        "value": 1152,
+        "unit": "px"
+      },
+      "$description": "Headline measure"
+    },
+    "w_hero": {
+      "$value": {
+        "value": 700,
+        "unit": "px"
+      },
+      "$description": "Hero headline measure"
+    },
+    "w_lede": {
+      "$value": {
+        "value": 900,
+        "unit": "px"
+      },
+      "$description": "Lede measure"
+    },
+    "w_card": {
+      "$value": {
+        "value": 300,
+        "unit": "px"
+      },
+      "$description": "Narrow column"
+    },
+    "hero_art": {
+      "$value": {
+        "value": 460,
+        "unit": "px"
+      },
+      "$description": "Hero artwork"
+    },
+    "usv_art": {
+      "$value": {
+        "value": 580,
+        "unit": "px"
+      },
+      "$description": "USV drawing"
+    }
+  },
+  "radius": {
+    "$type": "dimension",
+    "tile": {
+      "$value": {
+        "value": 18,
+        "unit": "px"
+      }
+    },
+    "chip": {
+      "$value": {
+        "value": 999,
+        "unit": "px"
+      }
+    }
+  },
+  "border": {
+    "$type": "border",
+    "d_line": {
+      "$value": {
+        "color": "{color.line}",
+        "width": {
+          "value": 1,
+          "unit": "px"
+        },
+        "style": "solid"
+      }
+    },
+    "d_head": {
+      "$value": {
+        "color": "{color.ink}",
+        "width": {
+          "value": 2,
+          "unit": "px"
+        },
+        "style": "solid"
+      }
+    },
+    "d_amber": {
+      "$value": {
+        "color": "{color.amber}",
+        "width": {
+          "value": 3,
+          "unit": "px"
+        },
+        "style": "solid"
+      }
+    },
+    "d_dash": {
+      "$value": {
+        "color": "{color.amber}",
+        "width": {
+          "value": 2,
+          "unit": "px"
+        },
+        "style": "dashed"
+      }
+    },
+    "d_hero": {
+      "$value": {
+        "color": "{color.hero_line}",
+        "width": {
+          "value": 1,
+          "unit": "px"
+        },
+        "style": "solid"
+      }
+    }
+  },
+  "type": {
+    "$type": "typography",
+    "d_hero": {
+      "$value": {
+        "fontFamily": "{font.head}",
+        "fontSize": {
+          "value": 76,
+          "unit": "px"
+        },
+        "fontWeight": "bold",
+        "lineHeight": 1.26,
+        "letterSpacing": {
+          "value": -2,
+          "unit": "px"
+        }
+      }
+    },
+    "d_hero2": {
+      "$value": {
+        "fontFamily": "{font.head}",
+        "fontSize": {
+          "value": 58,
+          "unit": "px"
+        },
+        "fontWeight": "bold",
+        "lineHeight": 1.24,
+        "letterSpacing": {
+          "value": -1.5,
+          "unit": "px"
+        }
+      }
+    },
+    "d_title": {
+      "$value": {
+        "fontFamily": "{font.head}",
+        "fontSize": {
+          "value": 46,
+          "unit": "px"
+        },
+        "fontWeight": "bold",
+        "lineHeight": 1.2,
+        "letterSpacing": {
+          "value": -1,
+          "unit": "px"
+        }
+      }
+    },
+    "d_h2": {
+      "$value": {
+        "fontFamily": "{font.head}",
+        "fontSize": {
+          "value": 28,
+          "unit": "px"
+        },
+        "fontWeight": "semi-bold",
+        "lineHeight": 1.2
+      }
+    },
+    "d_h3": {
+      "$value": {
+        "fontFamily": "{font.head}",
+        "fontSize": {
+          "value": 24,
+          "unit": "px"
+        },
+        "fontWeight": "semi-bold",
+        "lineHeight": 1.25
+      }
+    },
+    "d_lede": {
+      "$value": {
+        "fontFamily": "{font.sans}",
+        "fontSize": {
+          "value": 26,
+          "unit": "px"
+        },
+        "fontWeight": "normal",
+        "lineHeight": 1.4
+      }
+    },
+    "d_body": {
+      "$value": {
+        "fontFamily": "{font.sans}",
+        "fontSize": {
+          "value": 20,
+          "unit": "px"
+        },
+        "fontWeight": "normal",
+        "lineHeight": 1.45
+      }
+    },
+    "d_bodyb": {
+      "$value": {
+        "fontFamily": "{font.sans}",
+        "fontSize": {
+          "value": 20,
+          "unit": "px"
+        },
+        "fontWeight": "semi-bold",
+        "lineHeight": 1.45
+      }
+    },
+    "d_bodyl": {
+      "$value": {
+        "fontFamily": "{font.sans}",
+        "fontSize": {
+          "value": 22,
+          "unit": "px"
+        },
+        "fontWeight": "normal",
+        "lineHeight": 1.4
+      }
+    },
+    "d_small": {
+      "$value": {
+        "fontFamily": "{font.sans}",
+        "fontSize": {
+          "value": 17,
+          "unit": "px"
+        },
+        "fontWeight": "normal",
+        "lineHeight": 1.4
+      }
+    },
+    "d_label": {
+      "$value": {
+        "fontFamily": "{font.mono}",
+        "fontSize": {
+          "value": 13,
+          "unit": "px"
+        },
+        "fontWeight": "semi-bold",
+        "lineHeight": 1.3,
+        "letterSpacing": {
+          "value": 1.8,
+          "unit": "px"
+        }
+      }
+    },
+    "d_num": {
+      "$value": {
+        "fontFamily": "{font.head}",
+        "fontSize": {
+          "value": 76,
+          "unit": "px"
+        },
+        "fontWeight": "bold",
+        "lineHeight": 1.25,
+        "letterSpacing": {
+          "value": -2,
+          "unit": "px"
+        }
+      }
+    },
+    "d_num2": {
+      "$value": {
+        "fontFamily": "{font.head}",
+        "fontSize": {
+          "value": 46,
+          "unit": "px"
+        },
+        "fontWeight": "bold",
+        "lineHeight": 1.25,
+        "letterSpacing": {
+          "value": -1,
+          "unit": "px"
+        }
+      }
+    },
+    "d_cell": {
+      "$value": {
+        "fontFamily": "{font.sans}",
+        "fontSize": {
+          "value": 19,
+          "unit": "px"
+        },
+        "fontWeight": "normal",
+        "lineHeight": 1.35
+      }
+    },
+    "d_cellb": {
+      "$value": {
+        "fontFamily": "{font.sans}",
+        "fontSize": {
+          "value": 19,
+          "unit": "px"
+        },
+        "fontWeight": "semi-bold",
+        "lineHeight": 1.35
+      }
+    }
+  }
+}

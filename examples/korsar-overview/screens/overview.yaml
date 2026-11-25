@@ -1,0 +1,514 @@
+{
+  "title": "{{t.meta.title}}",
+  "pages": 3,
+  "body": [
+    {
+      "component": "book",
+      "children": [
+        {
+          "component": "slide_hero",
+          "children": [
+            {
+              "component": "main",
+              "props": {
+                "gap": "{space.d4}"
+              },
+              "children": [
+                {
+                  "component": "kicker_hero",
+                  "text": "{{t.p1.kicker}}"
+                },
+                {
+                  "component": "headline_hero2",
+                  "text": "{{t.p1.head}}"
+                },
+                {
+                  "component": "g12",
+                  "props": {
+                    "align": "center"
+                  },
+                  "children": [
+                    {
+                      "component": "col",
+                      "props": {
+                        "span": 6,
+                        "gap": "{space.d3}"
+                      },
+                      "children": [
+                        {
+                          "component": "bodyl",
+                          "text": "{{t.p1.lede}}",
+                          "props": {
+                            "color": "{color.hero_mute}"
+                          }
+                        },
+                        {
+                          "component": "g2",
+                          "children": [
+                            {
+                              "component": "col",
+                              "children": [
+                                {
+                                  "component": "h3",
+                                  "text": "{{t.f1.t}}",
+                                  "props": {
+                                    "color": "{color.on_hero}"
+                                  }
+                                },
+                                {
+                                  "component": "small",
+                                  "text": "{{t.f1.d}}",
+                                  "props": {
+                                    "color": "{color.hero_mute}"
+                                  }
+                                }
+                              ]
+                            },
+                            {
+                              "component": "col",
+                              "children": [
+                                {
+                                  "component": "h3",
+                                  "text": "{{t.f2.t}}",
+                                  "props": {
+                                    "color": "{color.on_hero}"
+                                  }
+                                },
+                                {
+                                  "component": "small",
+                                  "text": "{{t.f2.d}}",
+                                  "props": {
+                                    "color": "{color.hero_mute}"
+                                  }
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "component": "product",
+                      "props": {
+                        "span": 6,
+                        "src": "assets/unit.png",
+                        "alt": "{{t.alt.unit}}"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "component": "g4",
+                  "children": [
+                    {
+                      "component": "glass",
+                      "children": [
+                        {
+                          "component": "h3",
+                          "text": "{{t.c1.t}}",
+                          "props": {
+                            "color": "{color.on_hero}"
+                          }
+                        },
+                        {
+                          "component": "small",
+                          "text": "{{t.c1.d}}",
+                          "props": {
+                            "color": "{color.hero_mute}"
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "component": "glass",
+                      "children": [
+                        {
+                          "component": "h3",
+                          "text": "{{t.c2.t}}",
+                          "props": {
+                            "color": "{color.on_hero}"
+                          }
+                        },
+                        {
+                          "component": "small",
+                          "text": "{{t.c2.d}}",
+                          "props": {
+                            "color": "{color.hero_mute}"
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "component": "glass",
+                      "children": [
+                        {
+                          "component": "h3",
+                          "text": "{{t.c3.t}}",
+                          "props": {
+                            "color": "{color.on_hero}"
+                          }
+                        },
+                        {
+                          "component": "small",
+                          "text": "{{t.c3.d}}",
+                          "props": {
+                            "color": "{color.hero_mute}"
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "component": "glass",
+                      "children": [
+                        {
+                          "component": "h3",
+                          "text": "{{t.c4.t}}",
+                          "props": {
+                            "color": "{color.on_hero}"
+                          }
+                        },
+                        {
+                          "component": "small",
+                          "text": "{{t.c4.d}}",
+                          "props": {
+                            "color": "{color.hero_mute}"
+                          }
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "component": "rail_hero",
+              "children": [
+                {
+                  "component": "brand",
+                  "children": [
+                    {
+                      "component": "mark",
+                      "props": {
+                        "src": "assets/mark-hero.svg",
+                        "alt": "{{t.alt.mark}}"
+                      }
+                    },
+                    {
+                      "component": "label",
+                      "text": "{{t.brand}}",
+                      "props": {
+                        "color": "{color.hero_mute}"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "component": "label",
+                  "text": "{{t.page}}  ·  1 / 3",
+                  "props": {
+                    "color": "{color.hero_mute}"
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "component": "slide_hero",
+          "children": [
+            {
+              "component": "main",
+              "props": {
+                "gap": "{space.d4}"
+              },
+              "children": [
+                {
+                  "component": "kicker_hero",
+                  "text": "{{t.p2.kicker}}"
+                },
+                {
+                  "component": "headline_hero2",
+                  "text": "{{t.p2.head}}"
+                },
+                {
+                  "component": "g12",
+                  "props": {
+                    "align": "center"
+                  },
+                  "children": [
+                    {
+                      "component": "bodyl",
+                      "text": "{{t.p2.lede}}",
+                      "props": {
+                        "span": 6,
+                        "color": "{color.hero_mute}"
+                      }
+                    },
+                    {
+                      "component": "art",
+                      "props": {
+                        "span": 6,
+                        "src": "assets/vessel.svg",
+                        "alt": "{{t.alt.vessel}}"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "component": "g4",
+                  "children": [
+                    {
+                      "component": "glass",
+                      "children": [
+                        {
+                          "component": "h3",
+                          "text": "{{t.u1.t}}",
+                          "props": {
+                            "color": "{color.on_hero}"
+                          }
+                        },
+                        {
+                          "component": "small",
+                          "text": "{{t.u1.d}}",
+                          "props": {
+                            "color": "{color.hero_mute}"
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "component": "glass",
+                      "children": [
+                        {
+                          "component": "h3",
+                          "text": "{{t.u2.t}}",
+                          "props": {
+                            "color": "{color.on_hero}"
+                          }
+                        },
+                        {
+                          "component": "small",
+                          "text": "{{t.u2.d}}",
+                          "props": {
+                            "color": "{color.hero_mute}"
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "component": "glass",
+                      "children": [
+                        {
+                          "component": "h3",
+                          "text": "{{t.u3.t}}",
+                          "props": {
+                            "color": "{color.on_hero}"
+                          }
+                        },
+                        {
+                          "component": "small",
+                          "text": "{{t.u3.d}}",
+                          "props": {
+                            "color": "{color.hero_mute}"
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "component": "glass",
+                      "children": [
+                        {
+                          "component": "h3",
+                          "text": "{{t.u4.t}}",
+                          "props": {
+                            "color": "{color.on_hero}"
+                          }
+                        },
+                        {
+                          "component": "small",
+                          "text": "{{t.u4.d}}",
+                          "props": {
+                            "color": "{color.hero_mute}"
+                          }
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "component": "rail_hero",
+              "children": [
+                {
+                  "component": "brand",
+                  "children": [
+                    {
+                      "component": "mark",
+                      "props": {
+                        "src": "assets/mark-hero.svg",
+                        "alt": "{{t.alt.mark}}"
+                      }
+                    },
+                    {
+                      "component": "label",
+                      "text": "{{t.brand}}",
+                      "props": {
+                        "color": "{color.hero_mute}"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "component": "label",
+                  "text": "{{t.page}}  ·  2 / 3",
+                  "props": {
+                    "color": "{color.hero_mute}"
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "component": "slide_hero",
+          "children": [
+            {
+              "component": "main",
+              "props": {
+                "gap": "{space.d4}"
+              },
+              "children": [
+                {
+                  "component": "kicker_hero",
+                  "text": "{{t.p3.kicker}}"
+                },
+                {
+                  "component": "headline_hero2",
+                  "text": "{{t.p3.head}}"
+                },
+                {
+                  "component": "g12",
+                  "props": {
+                    "align": "center"
+                  },
+                  "children": [
+                    {
+                      "component": "bodyl",
+                      "text": "{{t.p3.lede}}",
+                      "props": {
+                        "span": 6,
+                        "color": "{color.hero_mute}"
+                      }
+                    },
+                    {
+                      "component": "art",
+                      "props": {
+                        "span": 6,
+                        "src": "assets/retrofit.svg",
+                        "alt": "{{t.alt.retro}}"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "component": "g3",
+                  "children": [
+                    {
+                      "component": "glass",
+                      "children": [
+                        {
+                          "component": "h3",
+                          "text": "{{t.l1.t}}",
+                          "props": {
+                            "color": "{color.on_hero}"
+                          }
+                        },
+                        {
+                          "component": "small",
+                          "text": "{{t.l1.d}}",
+                          "props": {
+                            "color": "{color.hero_mute}"
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "component": "glass",
+                      "children": [
+                        {
+                          "component": "h3",
+                          "text": "{{t.l2.t}}",
+                          "props": {
+                            "color": "{color.on_hero}"
+                          }
+                        },
+                        {
+                          "component": "small",
+                          "text": "{{t.l2.d}}",
+                          "props": {
+                            "color": "{color.hero_mute}"
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "component": "glass",
+                      "children": [
+                        {
+                          "component": "h3",
+                          "text": "{{t.l3.t}}",
+                          "props": {
+                            "color": "{color.on_hero}"
+                          }
+                        },
+                        {
+                          "component": "small",
+                          "text": "{{t.l3.d}}",
+                          "props": {
+                            "color": "{color.hero_mute}"
+                          }
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "component": "rail_hero",
+              "children": [
+                {
+                  "component": "brand",
+                  "children": [
+                    {
+                      "component": "mark",
+                      "props": {
+                        "src": "assets/mark-hero.svg",
+                        "alt": "{{t.alt.mark}}"
+                      }
+                    },
+                    {
+                      "component": "label",
+                      "text": "{{t.brand}}",
+                      "props": {
+                        "color": "{color.hero_mute}"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "component": "label",
+                  "text": "{{t.page}}  ·  3 / 3",
+                  "props": {
+                    "color": "{color.hero_mute}"
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

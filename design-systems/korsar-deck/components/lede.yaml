@@ -1,0 +1,8 @@
+{
+  "primitive": "text",
+  "props": {
+    "typography": "{type.d_lede}",
+    "color": "{color.mute}",
+    "maxwidth": "{size.w_lede}"
+  }
+}

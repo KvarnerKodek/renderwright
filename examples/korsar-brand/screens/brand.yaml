@@ -1,0 +1,505 @@
+{
+  "title": "{{t.meta.title}}",
+  "pages": 5,
+  "body": [
+    {
+      "component": "book",
+      "children": [
+        {
+          "component": "slide_hero",
+          "children": [
+            {
+              "component": "main",
+              "props": {
+                "gap": "{space.d4}"
+              },
+              "children": [
+                {
+                  "component": "mark",
+                  "props": {
+                    "src": "assets/mark-hero.svg",
+                    "alt": "{{t.alt.mark}}",
+                    "width": "{size.mark}"
+                  }
+                },
+                {
+                  "component": "kicker_hero",
+                  "text": "{{t.s1.kicker}}"
+                },
+                {
+                  "component": "headline_hero",
+                  "text": "{{t.s1.head}}"
+                },
+                {
+                  "component": "lede_hero",
+                  "text": "{{t.s1.lede}}"
+                }
+              ]
+            },
+            {
+              "component": "rail_hero",
+              "children": [
+                {
+                  "component": "brand",
+                  "children": [
+                    {
+                      "component": "mark",
+                      "props": {
+                        "src": "assets/mark-hero.svg",
+                        "alt": "{{t.alt.mark}}"
+                      }
+                    },
+                    {
+                      "component": "label",
+                      "text": "{{t.brand}}",
+                      "props": {
+                        "color": "{color.hero_mute}"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "component": "label",
+                  "text": "{{t.guide}} · 1 / 5",
+                  "props": {
+                    "color": "{color.hero_mute}"
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "component": "slide",
+          "children": [
+            {
+              "component": "main",
+              "props": {
+                "gap": "{space.d4}"
+              },
+              "children": [
+                {
+                  "component": "kicker",
+                  "text": "{{t.s2.kicker}}"
+                },
+                {
+                  "component": "headline",
+                  "text": "{{t.s2.head}}"
+                },
+                {
+                  "component": "g2",
+                  "children": [
+                    {
+                      "component": "stage_light",
+                      "children": [
+                        {
+                          "component": "fig",
+                          "props": {
+                            "src": "assets/lockup-light.svg",
+                            "alt": "{{t.alt.l1}}"
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "component": "stage_night",
+                      "children": [
+                        {
+                          "component": "fig",
+                          "props": {
+                            "src": "assets/lockup-dark.svg",
+                            "alt": "{{t.alt.l2}}"
+                          }
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "component": "g2",
+                  "children": [
+                    {
+                      "component": "body",
+                      "text": "{{t.s2.a}}"
+                    },
+                    {
+                      "component": "body",
+                      "text": "{{t.s2.b}}"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "component": "rail",
+              "children": [
+                {
+                  "component": "brand",
+                  "children": [
+                    {
+                      "component": "mark",
+                      "props": {
+                        "src": "assets/mark.svg",
+                        "alt": "{{t.alt.mark}}"
+                      }
+                    },
+                    {
+                      "component": "label",
+                      "text": "{{t.brand}}"
+                    }
+                  ]
+                },
+                {
+                  "component": "label",
+                  "text": "{{t.guide}} · 2 / 5"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "component": "slide",
+          "children": [
+            {
+              "component": "main",
+              "props": {
+                "gap": "{space.d4}"
+              },
+              "children": [
+                {
+                  "component": "kicker",
+                  "text": "{{t.s3.kicker}}"
+                },
+                {
+                  "component": "headline",
+                  "text": "{{t.s3.head}}"
+                },
+                {
+                  "component": "g12",
+                  "children": [
+                    {
+                      "component": "g12",
+                      "props": {
+                        "span": 12
+                      },
+                      "children": [
+                        {
+                          "component": "sw_deep",
+                          "children": [
+                            {
+                              "component": "label",
+                              "text": "{{t.s3.r1}}",
+                              "props": {
+                                "color": "{color.on_hero}"
+                              }
+                            },
+                            {
+                              "component": "small",
+                              "text": "{{t.s3.h1}}",
+                              "props": {
+                                "color": "{color.on_hero}"
+                              }
+                            }
+                          ],
+                          "props": {
+                            "span": 3
+                          }
+                        },
+                        {
+                          "component": "sw_teal",
+                          "children": [
+                            {
+                              "component": "label",
+                              "text": "{{t.s3.r2}}",
+                              "props": {
+                                "color": "{color.on_hero}"
+                              }
+                            },
+                            {
+                              "component": "small",
+                              "text": "{{t.s3.h2}}",
+                              "props": {
+                                "color": "{color.on_hero}"
+                              }
+                            }
+                          ],
+                          "props": {
+                            "span": 3
+                          }
+                        },
+                        {
+                          "component": "sw_amber",
+                          "children": [
+                            {
+                              "component": "label",
+                              "text": "{{t.s3.r3}}",
+                              "props": {
+                                "color": "{color.on_hero}"
+                              }
+                            },
+                            {
+                              "component": "small",
+                              "text": "{{t.s3.h3}}",
+                              "props": {
+                                "color": "{color.on_hero}"
+                              }
+                            }
+                          ],
+                          "props": {
+                            "span": 2
+                          }
+                        },
+                        {
+                          "component": "sw_ink",
+                          "children": [
+                            {
+                              "component": "label",
+                              "text": "{{t.s3.r4}}",
+                              "props": {
+                                "color": "{color.night}"
+                              }
+                            },
+                            {
+                              "component": "small",
+                              "text": "{{t.s3.h4}}",
+                              "props": {
+                                "color": "{color.night}"
+                              }
+                            }
+                          ],
+                          "props": {
+                            "span": 2
+                          }
+                        },
+                        {
+                          "component": "sw_panel",
+                          "children": [
+                            {
+                              "component": "label",
+                              "text": "{{t.s3.r5}}",
+                              "props": {
+                                "color": "{color.night}"
+                              }
+                            },
+                            {
+                              "component": "small",
+                              "text": "{{t.s3.h5}}",
+                              "props": {
+                                "color": "{color.night}"
+                              }
+                            }
+                          ],
+                          "props": {
+                            "span": 2
+                          }
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "component": "body",
+                  "text": "{{t.s3.note}}"
+                }
+              ]
+            },
+            {
+              "component": "rail",
+              "children": [
+                {
+                  "component": "brand",
+                  "children": [
+                    {
+                      "component": "mark",
+                      "props": {
+                        "src": "assets/mark.svg",
+                        "alt": "{{t.alt.mark}}"
+                      }
+                    },
+                    {
+                      "component": "label",
+                      "text": "{{t.brand}}"
+                    }
+                  ]
+                },
+                {
+                  "component": "label",
+                  "text": "{{t.guide}} · 3 / 5"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "component": "slide",
+          "children": [
+            {
+              "component": "main",
+              "props": {
+                "gap": "{space.d4}"
+              },
+              "children": [
+                {
+                  "component": "kicker",
+                  "text": "{{t.s4.kicker}}"
+                },
+                {
+                  "component": "headline",
+                  "text": "{{t.s4.head}}"
+                },
+                {
+                  "component": "g3",
+                  "children": [
+                    {
+                      "component": "tile",
+                      "children": [
+                        {
+                          "component": "h2",
+                          "text": "{{t.s4.a}}"
+                        },
+                        {
+                          "component": "body",
+                          "text": "{{t.s4.ad}}"
+                        }
+                      ]
+                    },
+                    {
+                      "component": "tile",
+                      "children": [
+                        {
+                          "component": "body",
+                          "text": "{{t.s4.b}}",
+                          "variant": "strong"
+                        },
+                        {
+                          "component": "body",
+                          "text": "{{t.s4.bd}}"
+                        }
+                      ]
+                    },
+                    {
+                      "component": "tile",
+                      "children": [
+                        {
+                          "component": "label",
+                          "text": "{{t.s4.c}}"
+                        },
+                        {
+                          "component": "body",
+                          "text": "{{t.s4.cd}}"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "component": "rail",
+              "children": [
+                {
+                  "component": "brand",
+                  "children": [
+                    {
+                      "component": "mark",
+                      "props": {
+                        "src": "assets/mark.svg",
+                        "alt": "{{t.alt.mark}}"
+                      }
+                    },
+                    {
+                      "component": "label",
+                      "text": "{{t.brand}}"
+                    }
+                  ]
+                },
+                {
+                  "component": "label",
+                  "text": "{{t.guide}} · 4 / 5"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "component": "slide",
+          "children": [
+            {
+              "component": "main",
+              "props": {
+                "gap": "{space.d4}"
+              },
+              "children": [
+                {
+                  "component": "kicker",
+                  "text": "{{t.s5.kicker}}"
+                },
+                {
+                  "component": "headline",
+                  "text": "{{t.s5.head}}"
+                },
+                {
+                  "component": "g3",
+                  "children": [
+                    {
+                      "component": "tile",
+                      "children": [
+                        {
+                          "component": "body",
+                          "text": "{{t.s5.a}}"
+                        }
+                      ]
+                    },
+                    {
+                      "component": "tile",
+                      "children": [
+                        {
+                          "component": "body",
+                          "text": "{{t.s5.b}}"
+                        }
+                      ]
+                    },
+                    {
+                      "component": "tile",
+                      "children": [
+                        {
+                          "component": "body",
+                          "text": "{{t.s5.c}}"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "component": "rail",
+              "children": [
+                {
+                  "component": "brand",
+                  "children": [
+                    {
+                      "component": "mark",
+                      "props": {
+                        "src": "assets/mark.svg",
+                        "alt": "{{t.alt.mark}}"
+                      }
+                    },
+                    {
+                      "component": "label",
+                      "text": "{{t.brand}}"
+                    }
+                  ]
+                },
+                {
+                  "component": "label",
+                  "text": "{{t.guide}} · 5 / 5"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

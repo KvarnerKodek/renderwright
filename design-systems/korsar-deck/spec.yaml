@@ -1,0 +1,72 @@
+{
+  "name": "korsar-deck",
+  "extends": [
+    "korsar"
+  ],
+  "breakpoints": {
+    "slide": {
+      "width": 1280,
+      "height": 720,
+      "paper": true
+    }
+  },
+  "themes": [
+    "light",
+    "dark"
+  ],
+  "page": "deck",
+  "components": [
+    "book",
+    "deck",
+    "slide",
+    "slide_hero",
+    "main",
+    "rail",
+    "rail_hero",
+    "brand",
+    "mark",
+    "accent",
+    "kicker",
+    "kicker_hero",
+    "headline",
+    "headline_hero",
+    "headline_hero2",
+    "h2",
+    "h3",
+    "lede",
+    "lede_hero",
+    "body",
+    "bodyl",
+    "small",
+    "label",
+    "num",
+    "g12",
+    "g2",
+    "g3",
+    "g4",
+    "g6",
+    "col",
+    "row",
+    "tile",
+    "tile_dash",
+    "chip",
+    "chip_hero",
+    "callout",
+    "fig",
+    "icon",
+    "mono",
+    "dtable",
+    "drow",
+    "dth",
+    "dtd"
+  ],
+  "overrides": {
+    "components": [
+      "brand",
+      "callout",
+      "chip",
+      "tile"
+    ]
+  },
+  "screens": []
+}

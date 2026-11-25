@@ -1,0 +1,21 @@
+{
+  "primitive": "badge",
+  "props": {
+    "typography": "{type.d_small}",
+    "padding_x": "{space.d3}",
+    "padding_y": "{space.d1}",
+    "radius": "{radius.chip}",
+    "border": "{border.d_line}",
+    "color": "{color.ink2}"
+  },
+  "variants": {
+    "teal": {
+      "background": "{color.tealtint}",
+      "color": "{color.tealtext}"
+    },
+    "amber": {
+      "background": "{color.ambertint}",
+      "color": "{color.warn}"
+    }
+  }
+}

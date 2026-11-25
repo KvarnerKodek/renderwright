@@ -1,0 +1,13 @@
+{
+  "primitive": "stack",
+  "props": {
+    "width": "{size.mono}",
+    "height": "{size.mono}",
+    "radius": "{radius.chip}",
+    "background": "{color.teal}",
+    "color": "{color.onaccent}",
+    "align": "center",
+    "justify": "center",
+    "typography": "{type.d_h2}"
+  }
+}

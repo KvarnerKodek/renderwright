@@ -1,0 +1,6 @@
+{
+  "primitive": "figure",
+  "props": {
+    "width": "{size.mark}"
+  }
+}

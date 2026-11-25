@@ -1,0 +1,68 @@
+{
+  "color": {
+    "$type": "color",
+    "night": {
+      "$value": "#040b18"
+    },
+    "navy": {
+      "$value": "#0a1c36"
+    },
+    "sea": {
+      "$value": "#0f4a63"
+    },
+    "ink_deck": {
+      "$value": "#080d15"
+    },
+    "panel_dark": {
+      "$value": "#121a25"
+    },
+    "glass": {
+      "$value": "#18212d"
+    },
+    "glass_line": {
+      "$value": "#273241"
+    },
+    "grey": {
+      "$value": "#a1adbd"
+    },
+    "dim": {
+      "$value": "#6b778a"
+    },
+    "mint": {
+      "$value": "#8fe3c6"
+    },
+    "sky": {
+      "$value": "#abc8e6"
+    },
+    "mist": {
+      "$value": "#f2f7f9"
+    },
+    "slate": {
+      "$value": "#9fb4bf"
+    },
+    "signal": {
+      "$value": "#1fa58a"
+    },
+    "deep": {
+      "$value": "#080d15"
+    },
+    "teal": {
+      "$value": "#0f4a63"
+    },
+    "tealtext": {
+      "$value": "#0f4a63"
+    },
+    "hero_teal": {
+      "$value": "#8fe3c6"
+    },
+    "hero_amber": {
+      "$value": "#8fe3c6"
+    },
+    "on_hero": {
+      "$value": "#f5f5f7"
+    },
+    "hero_mute": {
+      "$value": "#a1adbd"
+    }
+  }
+}

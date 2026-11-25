@@ -1,0 +1,6 @@
+{
+  "primitive": "table",
+  "props": {
+    "typography": "{type.d_cell}"
+  }
+}

@@ -1,0 +1,7 @@
+{
+  "primitive": "text",
+  "props": {
+    "typography": "{type.d_bodyl}",
+    "color": "{color.mute}"
+  }
+}

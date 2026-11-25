@@ -1,0 +1,15 @@
+{
+  "name": "korsar-pitch",
+  "extends": [
+    "korsar-deck"
+  ],
+  "themes": [
+    "light",
+    "dark"
+  ],
+  "page": "deck",
+  "components": [],
+  "screens": [
+    "deck"
+  ]
+}

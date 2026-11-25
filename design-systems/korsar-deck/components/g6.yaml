@@ -1,0 +1,8 @@
+{
+  "primitive": "grid",
+  "props": {
+    "columns": 6,
+    "gap": "{space.d3}",
+    "align": "start"
+  }
+}

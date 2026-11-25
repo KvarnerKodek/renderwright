@@ -1,0 +1,8 @@
+{
+  "primitive": "text",
+  "props": {
+    "typography": "{type.d_label}",
+    "color": "{color.tealtext}",
+    "case": "uppercase"
+  }
+}

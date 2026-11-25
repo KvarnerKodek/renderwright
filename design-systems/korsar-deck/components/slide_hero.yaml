@@ -1,0 +1,15 @@
+{
+  "primitive": "stack",
+  "props": {
+    "background": "{color.deep}",
+    "color": "{color.on_hero}",
+    "typography": "{type.d_body}",
+    "padding_x": "{space.d7}",
+    "padding_top": "{space.d6}",
+    "padding_bottom": "{space.d3}",
+    "height": "{size.slide_h}",
+    "clip": "hidden",
+    "justify": "between",
+    "gap": "{space.d3}"
+  }
+}

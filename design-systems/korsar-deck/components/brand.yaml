@@ -1,0 +1,8 @@
+{
+  "primitive": "stack",
+  "props": {
+    "direction": "row",
+    "align": "center",
+    "gap": "{space.d2}"
+  }
+}

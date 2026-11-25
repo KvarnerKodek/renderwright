@@ -1,0 +1,56 @@
+{
+  "meta": {
+    "title": "Korsar brand guidelines",
+    "locale": "en"
+  },
+  "alt": {
+    "mark": "Korsar mark",
+    "l1": "Korsar lockup on light",
+    "l2": "Korsar lockup on dark"
+  },
+  "brand": "Korsar",
+  "guide": "Brand guidelines",
+  "s1": {
+    "kicker": "Brand guidelines, November 2026",
+    "head": "Autonomy\nat sea.",
+    "lede": "What if a boat could stand its own watch? The brand should look like the answer: calm, exact and easy to read at a glance."
+  },
+  "s2": {
+    "kicker": "01 / The mark",
+    "head": "A rising signal over the water",
+    "a": "Two arcs and a point: the radar return that finds a target. Use the lockup first, the mark alone only where the name already appears.",
+    "b": "Keep clear space of one arc height on every side. Never rotate, outline, stretch or add effects."
+  },
+  "s3": {
+    "kicker": "02 / Colour",
+    "head": "Deep water, pale sky, one point of mint",
+    "r1": "Night",
+    "r2": "Navy",
+    "r3": "Sea",
+    "r4": "Mint",
+    "r5": "Mist",
+    "h1": "#040B18",
+    "h2": "#0A1C36",
+    "h3": "#0F4A63",
+    "h4": "#8FE3C6",
+    "h5": "#F2F7F9",
+    "note": "Night, Navy and Sea blend into the water gradient of korsar.ai. Mist is the paper. Sky blue marks what matters. Mint appears once per view, as the point that is being tracked."
+  },
+  "s4": {
+    "kicker": "03 / Type",
+    "head": "Three typefaces, each with one job",
+    "a": "Space Grotesk",
+    "ad": "Headlines and the wordmark. Tight and confident.",
+    "b": "Inter",
+    "bd": "Everything people read. Plain and neutral.",
+    "c": "JetBrains Mono",
+    "cd": "Numbers, labels and units. Exact."
+  },
+  "s5": {
+    "kicker": "04 / Voice and use",
+    "head": "Say less. Show the number.",
+    "a": "Short sentences, concrete numbers, no superlatives.",
+    "b": "Mist pages for documents, Night and Navy for covers, film and the closing slide.",
+    "c": "Contact is hello@korsar.ai. Never put sky blue on mint, or mint on sky blue. Never place the mark on a busy photo."
+  }
+}

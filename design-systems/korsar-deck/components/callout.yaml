@@ -1,0 +1,16 @@
+{
+  "primitive": "stack",
+  "props": {
+    "padding": "{space.d4}",
+    "gap": "{space.d1}",
+    "background": "{color.tealtint}",
+    "rule_left": "{border.accent}",
+    "radius": "{radius.tile}"
+  },
+  "variants": {
+    "amber": {
+      "background": "{color.ambertint}",
+      "rule_left": "{border.d_amber}"
+    }
+  }
+}

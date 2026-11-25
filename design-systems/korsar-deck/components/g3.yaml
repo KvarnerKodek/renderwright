@@ -1,0 +1,8 @@
+{
+  "primitive": "grid",
+  "props": {
+    "columns": 3,
+    "gap": "{space.d4}",
+    "align": "stretch"
+  }
+}

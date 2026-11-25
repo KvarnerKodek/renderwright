@@ -1,0 +1,18 @@
+{
+  "primitive": "card",
+  "props": {
+    "padding": "{space.d4}",
+    "gap": "{space.d2}",
+    "background": "{color.panel}",
+    "border": "{border.d_line}",
+    "radius": "{radius.tile}"
+  },
+  "variants": {
+    "amber": {
+      "border": "{border.d_amber}"
+    },
+    "plain": {
+      "background": "{color.paper}"
+    }
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "primitive": "heading",
+  "props": {
+    "level": 1,
+    "typography": "{type.d_hero2}",
+    "color": "{color.on_hero}",
+    "maxwidth": "{size.w_head}"
+  }
+}

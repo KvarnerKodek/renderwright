@@ -1,0 +1,24 @@
+{
+  "primitive": "cell",
+  "props": {
+    "padding": "{space.d3}",
+    "rule": "{border.cell}",
+    "typography": "{type.d_cell}"
+  },
+  "variants": {
+    "b": {
+      "typography": "{type.d_cellb}"
+    },
+    "hl": {
+      "typography": "{type.d_cellb}",
+      "color": "{color.tealtext}"
+    },
+    "t": {
+      "padding": "{space.d2}"
+    },
+    "tb": {
+      "typography": "{type.d_cellb}",
+      "padding": "{space.d2}"
+    }
+  }
+}

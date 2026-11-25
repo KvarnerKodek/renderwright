@@ -1,0 +1,15 @@
+{
+  "primitive": "text",
+  "props": {
+    "typography": "{type.d_body}",
+    "color": "{color.ink}"
+  },
+  "variants": {
+    "strong": {
+      "typography": "{type.d_bodyb}"
+    },
+    "mute": {
+      "color": "{color.mute}"
+    }
+  }
+}
