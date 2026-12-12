@@ -209,3 +209,11 @@ state and navigation. An app supplies a `DataSource` (HTTP with a bearer token) 
 `jinni.yml` check runs it. `RENDERWRIGHT_BLESS=1` rewrites the export goldens and `TOKENS.md`.
 
 Nothing here is deployed.
+
+### Export theme variables
+
+Run `renderwright css examples/korsar-docs --theme light -o light.css` to
+export a standalone stylesheet with the renderer’s resolved custom properties,
+including inherited tokens. The default is the first theme in the spec.
+No browser or screen is required. Load the fonts separately and reference
+tokens with escaped dots, e.g. `body { font: var(--rw-type\.body); }`.

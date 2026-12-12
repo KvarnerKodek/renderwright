@@ -4,7 +4,7 @@ use renderwright_render::{Browser, Cell, Level, Target};
 use renderwright_spec::{Spec, bundle, diff, lint, load, read_base, save};
 
 pub const USAGE: &str = "usage: renderwright <html|pdf|png|check> <spec-dir> <screen> \
-[--theme NAME] [--breakpoint NAME] [--locale NAME] [--outline L0|L1|L2] [-o FILE]\n       renderwright fmt|diff <spec-dir>\n       renderwright bundle <spec-dir> -o FILE";
+[--theme NAME] [--breakpoint NAME] [--locale NAME] [--outline L0|L1|L2] [-o FILE]\n       renderwright fmt|diff <spec-dir>\n       renderwright bundle <spec-dir> -o FILE\n       renderwright css <spec-dir> [--theme NAME] -o FILE";
 
 const CHROMES: &[&str] = &[
     "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
@@ -21,6 +21,7 @@ pub enum Command {
     Fmt,
     Diff,
     Bundle,
+    Css,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -44,6 +45,7 @@ pub fn parse<I: IntoIterator<Item = String>>(args: I) -> Result<Args, String> {
         Some("check") => Command::Check,
         Some("fmt") => Command::Fmt,
         Some("diff") => Command::Diff,
+        Some("css") => Command::Css,
         Some("bundle") => Command::Bundle,
         other => return Err(format!("unknown command {other:?}\n{USAGE}")),
     };
@@ -77,7 +79,10 @@ pub fn parse<I: IntoIterator<Item = String>>(args: I) -> Result<Args, String> {
             _ => positional.push(arg),
         }
     }
-    if matches!(command, Command::Fmt | Command::Diff | Command::Bundle) {
+    if matches!(
+        command,
+        Command::Fmt | Command::Diff | Command::Bundle | Command::Css
+    ) {
         let [dir] = <[String; 1]>::try_from(positional)
             .map_err(|_| format!("expected <spec-dir>\n{USAGE}"))?;
         parsed.dir = PathBuf::from(dir);
@@ -164,6 +169,20 @@ pub async fn run(args: &Args) -> Result<Output, String> {
             failed: false,
         });
     }
+    if args.command == Command::Css {
+        let theme = match &args.theme {
+            Some(name) => spec
+                .themes
+                .get(name)
+                .ok_or_else(|| format!("no theme `{name}` in the spec"))?,
+            None => spec.themes.values().next().ok_or("the spec has no theme")?,
+        };
+        return Ok(Output {
+            bytes: format!("{}\n", renderwright_render::theme_rule(theme)).into_bytes(),
+            report: String::new(),
+            failed: false,
+        });
+    }
     if args.command == Command::Bundle {
         let mut bytes = serde_json::to_vec(&bundle(&spec)).map_err(|e| e.to_string())?;
         bytes.push(b'\n');
@@ -226,7 +245,7 @@ async fn render(
                 output.report.push_str("no issues\n");
             }
         }
-        Command::Html | Command::Fmt | Command::Diff | Command::Bundle => {
+        Command::Html | Command::Fmt | Command::Diff | Command::Bundle | Command::Css => {
             unreachable!("no browser needed")
         }
     }

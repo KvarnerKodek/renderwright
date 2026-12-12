@@ -122,3 +122,18 @@ async fn fmt_rewrites_a_spec_in_canonical_form() {
 fn with_blank_lines(yaml: &str) -> String {
     yaml.replace("\n", "\n\n")
 }
+
+#[tokio::test]
+async fn css_exports_inherited_theme_without_screen_or_browser() {
+    let mut a = parse(args(&["css", &korsar(), "--theme", "light"])).unwrap();
+    let light = String::from_utf8(run(&a).await.unwrap().bytes).unwrap();
+    assert!(light.starts_with(":root{"));
+    assert!(light.contains(r"--rw-type\.body:"));
+    a.theme = Some("dark".into());
+    let dark = run(&a).await.unwrap().bytes;
+    assert_ne!(light.as_bytes(), dark);
+    a.theme = None;
+    assert_eq!(run(&a).await.unwrap().bytes, light.as_bytes());
+    a.theme = Some("unknown".into());
+    assert!(run(&a).await.err().unwrap().contains("no theme"));
+}

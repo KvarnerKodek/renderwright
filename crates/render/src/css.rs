@@ -67,7 +67,7 @@ pub(crate) fn var_name(path: &str) -> String {
 }
 
 /// `:root` declaring one custom property per token of the theme.
-pub(crate) fn theme_rule(theme: &TokenGroup) -> String {
+pub fn theme_rule(theme: &TokenGroup) -> String {
     let mut out = String::from(":root{");
     for token in theme.resolved() {
         for (name, value) in token_vars(&token) {
