@@ -66,7 +66,18 @@ num? asNumber(Object? v) {
   return null;
 }
 
-const _commaDecimal = {'hr', 'sr', 'bs', 'sl', 'de', 'fr', 'it', 'es', 'pt', 'nl'};
+const _commaDecimal = {
+  'hr',
+  'sr',
+  'bs',
+  'sl',
+  'de',
+  'fr',
+  'it',
+  'es',
+  'pt',
+  'nl',
+};
 
 (String, String) _separators(Scope scope) {
   final locale = text(scope[localeKey]);
@@ -97,7 +108,10 @@ String _group(num n, int? decimals, (String, String) seps) {
       ? ''
       : (rounded - rounded.truncate()).toStringAsFixed(places).substring(2);
   if (decimals == null) frac = frac.replaceAll(RegExp(r'0+$'), '');
-  if (frac.isNotEmpty) out..write(point)..write(frac);
+  if (frac.isNotEmpty)
+    out
+      ..write(point)
+      ..write(frac);
   return (n < 0 && rounded > 0 ? '-' : '') + out.toString();
 }
 
@@ -326,7 +340,16 @@ void _one(
 ) {
   if (node.when != null && !evalWhen(node.when!, scope)) return;
   final children = <Node>[];
-  final template = childrenOf(b, node);
+  var template = childrenOf(b, node);
+  if (node.children.any((n) => n.props.containsKey('fill'))) {
+    final fills = {
+      for (final child in node.children) child.props['fill']: child,
+    };
+    template = [
+      for (final child in b.components[node.component]?.children ?? <Node>[])
+        fills[child.props['slot']] ?? child,
+    ];
+  }
   if (node.each != null && !repeated) {
     var i = 0;
     for (final item in _items(node.each!, node, scope)) {

@@ -55,8 +55,26 @@ Widget renderNodes(Env e, List<Node> nodes, String path) => Column(
 );
 
 Widget renderNode(Env e, Node node, String path) {
-  final prim = primitiveOf(e.bundle, node);
   final p = mergedProps(e.bundle, node);
+  final at = e.bundle.components[node.component]?.at;
+  if (at == null || at.isEmpty) return _render(e, node, p, path);
+  return LayoutBuilder(builder: (context, box) {
+    final viewport = MediaQuery.maybeSizeOf(context)?.width ?? box.maxWidth;
+    final layers = at.entries.toList()
+      ..sort((a, b) => _limit(b.key).compareTo(_limit(a.key)));
+    final responsive = {...p};
+    for (final layer in layers) {
+      final width = layer.key.startsWith('container:') ? box.maxWidth : viewport;
+      if (width <= _limit(layer.key)) responsive.addAll(layer.value);
+    }
+    return _render(e, node, responsive..addAll(node.props), path);
+  });
+}
+
+int _limit(String key) => int.tryParse(key.split(':').last) ?? -1;
+
+Widget _render(Env e, Node node, Json p, String path) {
+  final prim = primitiveOf(e.bundle, node);
   final t = e.tokens;
   final Widget body = switch (prim) {
     'stack' ||
@@ -97,7 +115,9 @@ Widget renderNode(Env e, Node node, String path) {
   final clickable =
       node.action != null ||
       (p['href'] != null && (prim == 'button' || prim == 'link'));
-  if (clickable) out = _action(e, node, p, out);
+  if (clickable && node.state != 'disabled' && node.state != 'loading') {
+    out = _action(e, node, p, out);
+  }
   final style = textStyle(t, p);
   if (style != null) out = DefaultTextStyle.merge(style: style, child: out);
   return KeyedSubtree(key: ValueKey('rw:$path'), child: out);
@@ -363,6 +383,7 @@ class _InputState extends State<_Input> {
     return Semantics(
       label: p['label'] as String?,
       child: TextField(
+        enabled: widget.node.state != 'disabled' && widget.node.state != 'loading',
         controller: text,
         obscureText: p['type'] == 'password',
         keyboardType: switch (p['type']) {

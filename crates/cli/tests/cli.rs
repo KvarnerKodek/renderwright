@@ -33,7 +33,15 @@ fn set_chrome() {
 #[test]
 fn a_command_takes_a_directory_a_screen_and_options() {
     let a = parse(args(&[
-        "pdf", "specs", "hull", "--theme", "dark", "--breakpoint", "a4-portrait", "-o", "out.pdf",
+        "pdf",
+        "specs",
+        "hull",
+        "--theme",
+        "dark",
+        "--breakpoint",
+        "a4-portrait",
+        "-o",
+        "out.pdf",
     ]))
     .unwrap();
     assert_eq!(a.command, Command::Pdf);
@@ -50,7 +58,10 @@ fn bad_input_is_named() {
         (vec!["png", "d"], "expected <spec-dir> <screen>"),
         (vec!["png", "d", "s", "--zoom"], "unknown flag --zoom"),
         (vec!["png", "d", "s", "--theme"], "--theme needs a value"),
-        (vec!["check", "d", "s", "--outline", "L9"], "unknown level `L9`"),
+        (
+            vec!["check", "d", "s", "--outline", "L9"],
+            "unknown level `L9`",
+        ),
         (vec!["fmt", "d", "s"], "expected <spec-dir>"),
     ] {
         let error = parse(args(&words)).unwrap_err();
@@ -65,13 +76,31 @@ fn a_pdf_defaults_to_the_first_paper_breakpoint_and_the_first_theme() {
     assert_eq!(chosen.breakpoint, "a4-portrait");
     assert_eq!(chosen.theme, "light");
     assert_eq!(chosen.target, Target::Screen("hull-grp".into()));
-    let named = parse(args(&["png", "d", "hull-alu", "--theme", "dark", "--breakpoint", "a4-landscape"])).unwrap();
+    let named = parse(args(&[
+        "png",
+        "d",
+        "hull-alu",
+        "--theme",
+        "dark",
+        "--breakpoint",
+        "a4-landscape",
+    ]))
+    .unwrap();
     let chosen = cell(&spec, &named).unwrap();
-    assert_eq!((chosen.breakpoint.as_str(), chosen.theme.as_str()), ("a4-landscape", "dark"));
+    assert_eq!(
+        (chosen.breakpoint.as_str(), chosen.theme.as_str()),
+        ("a4-landscape", "dark")
+    );
     for (words, wanted) in [
         (vec!["png", "d", "none"], "no screen `none`"),
-        (vec!["png", "d", "hull-grp", "--theme", "sepia"], "no theme `sepia`"),
-        (vec!["png", "d", "hull-grp", "--breakpoint", "phone"], "no breakpoint `phone`"),
+        (
+            vec!["png", "d", "hull-grp", "--theme", "sepia"],
+            "no theme `sepia`",
+        ),
+        (
+            vec!["png", "d", "hull-grp", "--breakpoint", "phone"],
+            "no breakpoint `phone`",
+        ),
     ] {
         let error = cell(&spec, &parse(args(&words)).unwrap()).unwrap_err();
         assert!(error.contains(wanted), "{words:?}: {error}");
@@ -90,13 +119,26 @@ async fn html_needs_no_browser() {
 #[tokio::test(flavor = "multi_thread")]
 async fn pdf_png_and_check_render_through_one_browser_each() {
     set_chrome();
-    let pdf = run(&parse(args(&["pdf", &korsar(), "hull-alu"])).unwrap()).await.unwrap();
-    assert!(pdf.bytes.starts_with(b"%PDF-"));
-    let png = run(&parse(args(&["png", &korsar(), "hull-alu"])).unwrap()).await.unwrap();
-    assert_eq!(&png.bytes[..8], b"\x89PNG\r\n\x1a\n");
-    let check = run(&parse(args(&["check", &korsar(), "hull-alu", "--breakpoint", "a4-portrait", "--outline", "L0"])).unwrap())
+    let pdf = run(&parse(args(&["pdf", &korsar(), "hull-alu"])).unwrap())
         .await
         .unwrap();
+    assert!(pdf.bytes.starts_with(b"%PDF-"));
+    let png = run(&parse(args(&["png", &korsar(), "hull-alu"])).unwrap())
+        .await
+        .unwrap();
+    assert_eq!(&png.bytes[..8], b"\x89PNG\r\n\x1a\n");
+    let check = run(&parse(args(&[
+        "check",
+        &korsar(),
+        "hull-alu",
+        "--breakpoint",
+        "a4-portrait",
+        "--outline",
+        "L0",
+    ]))
+    .unwrap())
+    .await
+    .unwrap();
     assert!(!check.failed, "{}", check.report);
     assert!(check.report.contains("no issues"));
     assert!(check.report.contains("screens/hull-alu/a4-portrait/light"));
@@ -136,4 +178,29 @@ async fn css_exports_inherited_theme_without_screen_or_browser() {
     assert_eq!(run(&a).await.unwrap().bytes, light.as_bytes());
     a.theme = Some("unknown".into());
     assert!(run(&a).await.err().unwrap().contains("no theme"));
+}
+
+#[tokio::test]
+async fn studio_and_catalog_use_the_native_spec_offline() {
+    let catalog = parse(args(&["catalog", &korsar()])).unwrap();
+    let output = run(&catalog).await.unwrap();
+    let value: serde_json::Value = serde_json::from_slice(&output.bytes).unwrap();
+    assert!(value["fonts"].as_str().unwrap().contains("data:font/woff2"));
+    assert!(
+        value["fragments"]["hull-grp"]
+            .as_str()
+            .unwrap()
+            .contains("data-rw-component")
+    );
+    assert!(
+        value["samples"]["button"]
+            .as_str()
+            .unwrap()
+            .contains("button")
+    );
+    let page = parse(args(&["studio", &korsar()])).unwrap();
+    let html = String::from_utf8(run(&page).await.unwrap().bytes).unwrap();
+    assert!(html.contains("Renderwright Studio"));
+    assert!(html.contains("allow-same-origin"));
+    assert!(!html.contains("allow-scripts"));
 }

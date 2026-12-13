@@ -273,11 +273,13 @@ async fn edit(
     *used = tick;
     let mut value = serde_json::to_value(&*spec).expect("a spec serialises");
     json_patch::patch(&mut value, &patch).map_err(|e| fail(StatusCode::UNPROCESSABLE_ENTITY, e))?;
-    let assets = std::mem::take(&mut spec.assets);
-    let fixtures = std::mem::take(&mut spec.fixtures);
-    *spec = spec::from_value(value.clone())?;
-    spec.assets = assets;
-    spec.fixtures = fixtures;
+    // Parse before moving sidecar data so rejected edits leave the loaded design intact.
+    let mut next = spec::from_value(value.clone())?;
+    next.assets = std::mem::take(&mut spec.assets);
+    next.fixtures = std::mem::take(&mut spec.fixtures);
+    next.strings = std::mem::take(&mut spec.strings);
+    next.locale = spec.locale.take();
+    *spec = next;
     Ok(Json(value))
 }
 

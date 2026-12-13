@@ -1,7 +1,7 @@
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use renderwright_spec::{Node, Props, Scalar, Spec, diff, load, read, save, validate};
+use renderwright_spec::{Node, Scalar, Spec, diff, load, read, save, validate};
 
 fn example(name: &str) -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR"))
@@ -44,7 +44,7 @@ fn with_base(rest: &[(&str, &str)]) -> Vec<(String, String)> {
 
 #[test]
 fn a_variant_state_layers_after_the_shared_state() {
-    let spec = load(&example("harbor")).unwrap();
+    let spec = load(&example("seatropy")).unwrap();
     assert_eq!(
         button(&spec, "secondary", "hover"),
         with_base(&[
@@ -80,10 +80,10 @@ fn a_variant_state_layers_after_the_shared_state() {
     );
 }
 
-/// examples/harbor with `from` replaced by `to` in its button, read without validating.
+/// examples/seatropy with `from` replaced by `to` in its button, read without validating.
 fn edited(from: &str, to: &str) -> Spec {
     let dir = tempfile::tempdir().unwrap();
-    save(&read(&example("harbor")).unwrap(), dir.path()).unwrap();
+    save(&read(&example("seatropy")).unwrap(), dir.path()).unwrap();
     let path = dir.path().join("components/button.yaml");
     let text = fs::read_to_string(&path).unwrap();
     assert_eq!(text.matches(from).count(), 1, "`{from}` in button.yaml");
@@ -131,7 +131,7 @@ fn variant_state_names_and_values_are_validated() {
 
 #[test]
 fn variant_states_round_trip_and_diff() {
-    for name in ["minimal", "harbor"] {
+    for name in ["minimal", "seatropy"] {
         let dir = tempfile::tempdir().unwrap();
         save(&load(&example(name)).unwrap(), dir.path()).unwrap();
         let before = example(name).join("components/button.yaml");
@@ -144,7 +144,7 @@ fn variant_states_round_trip_and_diff() {
     let minimal = fs::read_to_string(example("minimal").join("components/button.yaml")).unwrap();
     assert!(!minimal.contains("variant_states"));
 
-    let old = load(&example("harbor")).unwrap();
+    let old = load(&example("seatropy")).unwrap();
     let new = edited(
         "      color: '{color.accent}'",
         "      color: '{color.ink}'",

@@ -75,6 +75,13 @@ enum Format {
 }
 
 #[derive(Deserialize, JsonSchema)]
+struct Review {
+    id: String,
+    /// One to six cells returned by matrix.
+    cells: Vec<Cell>,
+}
+
+#[derive(Deserialize, JsonSchema)]
 struct Render {
     id: String,
     #[serde(flatten)]
@@ -194,6 +201,48 @@ impl Renderwright {
         Ok(CallToolResult::success(vec![ContentBlock::text(
             lines.join("\n"),
         )]))
+    }
+
+    #[tool(
+        description = "Compare up to six design candidates. Return the cell, measured issues and a PNG for each in input order."
+    )]
+    async fn review(&self, Parameters(p): Parameters<Review>) -> Reply {
+        if !(1..=6).contains(&p.cells.len()) {
+            return Err("select one to six cells".into());
+        }
+        let mut blocks = Vec::new();
+        for cell in p.cells {
+            let root = self.url(&format!("/v1/specs/{}", p.id));
+            let report: ExportBody = self
+                .send(
+                    self.http
+                        .get(format!("{root}/export"))
+                        .query(&cell)
+                        .query(&[("issues_only", "true")]),
+                )
+                .await?
+                .json()
+                .await
+                .map_err(|e| e.to_string())?;
+            blocks.push(ContentBlock::text(format!(
+                "{}\n{}",
+                serde_json::json!(cell),
+                report.text
+            )));
+            let png = self
+                .send(
+                    self.http
+                        .get(format!("{root}/render"))
+                        .query(&cell)
+                        .query(&[("format", "png")]),
+                )
+                .await?
+                .bytes()
+                .await
+                .map_err(|e| e.to_string())?;
+            blocks.push(ContentBlock::image(STANDARD.encode(png), "image/png"));
+        }
+        Ok(CallToolResult::success(blocks))
     }
 
     #[tool(description = "Write a valid spec into a directory with canonical formatting")]

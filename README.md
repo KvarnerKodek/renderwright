@@ -1,5 +1,7 @@
 # renderwright
 
+[Studio, review and platform exports](docs/studio.md)
+
 A design spec in text files, rendered by the backend in a real browser and exported as a compact
 component tree that agents can read. The same spec renders web screens and paper documents, as HTML,
 PNG or PDF. It is self-contained: nothing here imports from the rest of

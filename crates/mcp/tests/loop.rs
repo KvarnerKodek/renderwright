@@ -248,13 +248,17 @@ async fn an_agent_fixes_a_contrast_issue_over_mcp_alone() {
     assert_eq!(
         tools,
         [
-            "diff", "edit", "export", "get", "load", "matrix", "render", "save", "validate"
+            "diff", "edit", "export", "get", "load", "matrix", "render", "review", "save",
+            "validate"
         ]
     );
 
     let id = load(&client, "seatropy").await;
     let pristine = load(&client, "seatropy").await;
     let cell = first_screen(&client, &id).await;
+    let review = ok(&client, "review", json!({"id":id,"cells":[cell]})).await;
+    assert_eq!(review.images, 1);
+    assert!(review.text.contains("breakpoint"));
     assert!(!export(&client, &id, &cell).await.contains("contrast"));
     let primary = ok(&client, "get", json!({ "id": id, "pointer": PRIMARY })).await;
     let primary: Value = serde_json::from_str(&primary.text).unwrap();

@@ -40,6 +40,13 @@ fn button(variant: &str, state: &str) -> Cell {
 
 /// Compares against `tests/golden/<name>`; `RENDERWRIGHT_BLESS=1` rewrites it instead.
 fn golden(name: &str, actual: &str) {
+    // Chromium on macOS measures the intrinsic button width one pixel wider.
+    let name = match name {
+        "button-secondary-disabled.L2.txt" if cfg!(target_os = "macos") => {
+            "button-secondary-disabled.macos.L2.txt"
+        }
+        name => name,
+    };
     let path = manifest("tests/golden").join(name);
     if std::env::var_os("RENDERWRIGHT_BLESS").is_some() {
         std::fs::create_dir_all(path.parent().unwrap()).unwrap();

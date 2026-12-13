@@ -4,7 +4,9 @@ use std::fmt::Write;
 use base64::Engine;
 use base64::engine::general_purpose::STANDARD;
 use renderwright_spec::bind::{expand, fixture_scope, interpolate};
-use renderwright_spec::{Component, Node, Props, Scalar, Spec, VOID_PRIMITIVES, max_width, token_ref};
+use renderwright_spec::{
+    Component, Node, Props, Scalar, Spec, VOID_PRIMITIVES, max_width, token_ref,
+};
 
 use crate::css::{self, block, count, declarations};
 use crate::matrix::{Cell, Target};
@@ -159,7 +161,7 @@ t.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefau
 show(r.dataset.rwInitial||'')})\
 </script>\n";
 
-fn component_rules(out: &mut String, name: &str, component: &Component) {
+pub(crate) fn component_rules(out: &mut String, name: &str, component: &Component) {
     let base = format!("[data-rw-component={}]", css::string(name));
     let layers = std::iter::once((base.clone(), &component.props))
         .chain(
@@ -190,14 +192,41 @@ fn component_rules(out: &mut String, name: &str, component: &Component) {
             writeln!(out, "{selector}{{{}}}", block(&decls)).unwrap();
         }
     }
+    if component.props.contains_key("duration") {
+        writeln!(
+            out,
+            "@media (prefers-reduced-motion:reduce){{{base}{{transition-duration:0s}}}}"
+        )
+        .unwrap();
+    }
+    for (state, pseudo) in [
+        ("hover", ":hover"),
+        ("focus", ":focus-visible"),
+        ("pressed", ":active"),
+    ] {
+        if let Some(props) = component.states.get(state) {
+            let decls: Vec<_> = props.iter().flat_map(|(k, v)| declarations(k, v)).collect();
+            writeln!(
+                out,
+                "{base}:where(:not(:disabled):not([data-rw-state]){pseudo}){{{}}}",
+                block(&decls)
+            )
+            .unwrap();
+        }
+    }
 }
 
-fn responsive_rules(out: &mut String, spec: &Spec) {
+pub(crate) fn responsive_rules(out: &mut String, spec: &Spec) {
     let mut queries: Vec<(u32, &str)> = spec
         .components
         .values()
         .flat_map(|c| c.at.keys())
-        .filter_map(|q| Some((max_width(q)?, q.as_str())))
+        .filter_map(|q| {
+            Some((
+                max_width(q.strip_prefix("container:").unwrap_or(q))?,
+                q.as_str(),
+            ))
+        })
         .collect();
     queries.sort_by_key(|(width, _)| std::cmp::Reverse(*width));
     queries.dedup();
@@ -214,12 +243,17 @@ fn responsive_rules(out: &mut String, spec: &Spec) {
             }
         }
         if !rules.is_empty() {
-            write!(out, "@media (max-width:{width}px){{\n{rules}}}\n").unwrap();
+            let kind = if query.starts_with("container:") {
+                "container"
+            } else {
+                "media"
+            };
+            write!(out, "@{kind} (max-width:{width}px){{\n{rules}}}\n").unwrap();
         }
     }
 }
 
-fn node_html(out: &mut String, spec: &Spec, node: &Node) {
+pub(crate) fn node_html(out: &mut String, spec: &Spec, node: &Node) {
     node_at(out, spec, node, false);
 }
 
@@ -307,7 +341,15 @@ fn node_at(out: &mut String, spec: &Spec, node: &Node, hidden: bool) {
         }
         "panel" => {
             let named = attr("name");
-            attrs.push(("role", if named.is_some() { "region" } else { "tabpanel" }.to_owned()));
+            attrs.push((
+                "role",
+                if named.is_some() {
+                    "region"
+                } else {
+                    "tabpanel"
+                }
+                .to_owned(),
+            ));
             if hidden || named.is_some() {
                 attrs.push(("hidden", String::new()));
             }
@@ -339,6 +381,20 @@ fn node_at(out: &mut String, spec: &Spec, node: &Node, hidden: bool) {
             "data-rw-action",
             serde_json::to_string(action).unwrap_or_default(),
         ));
+    }
+    if matches!(tag, "button" | "input") {
+        match node.state.as_deref() {
+            Some("disabled") => attrs.push(("disabled", String::new())),
+            Some("loading") => {
+                attrs.push(("aria-busy", "true".to_owned()));
+                attrs.push(("disabled", String::new()));
+            }
+            Some("invalid") => attrs.push(("aria-invalid", "true".to_owned())),
+            _ => {}
+        }
+    }
+    if primitive == "figure" {
+        attrs.extend(named(&[("aria-label", "alt")]));
     }
     let mut image = Vec::new();
     if primitive == "media" {
@@ -456,8 +512,16 @@ fn tab_controls(out: &mut String, spec: &Spec, node: &Node, props: &Props, list:
     .unwrap();
     let panels = spec.children(node).iter().filter(|c| is(spec, c, "panel"));
     for (i, panel) in panels.enumerate() {
-        let label = spec.props(panel).get("label").map(scalar).unwrap_or_default();
-        let state = if i == 0 { " data-rw-state=\"selected\"" } else { "" };
+        let label = spec
+            .props(panel)
+            .get("label")
+            .map(scalar)
+            .unwrap_or_default();
+        let state = if i == 0 {
+            " data-rw-state=\"selected\""
+        } else {
+            ""
+        };
         write!(
             out,
             "<button type=\"button\" role=\"tab\" data-rw-component=\"{}\" data-rw-primitive=\"button\"{state} aria-selected=\"{}\">{}</button>",

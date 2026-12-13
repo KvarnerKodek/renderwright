@@ -496,6 +496,18 @@ async fn the_html_render_carries_the_fonts_the_api_serves() {
 }
 
 /// The headless shells this process started.
+#[cfg(target_os = "macos")]
+fn chrome_children() -> Vec<String> {
+    let me = std::process::id().to_string();
+    let output = std::process::Command::new("ps").args(["-axo", "pid=,ppid=,comm="]).output().unwrap();
+    String::from_utf8_lossy(&output.stdout).lines().filter_map(|line| {
+        let mut fields = line.split_whitespace();
+        let pid = fields.next()?;
+        (fields.next()? == me && line.contains("chrome-headless-shell")).then(|| pid.to_string())
+    }).collect()
+}
+
+#[cfg(not(target_os = "macos"))]
 fn chrome_children() -> Vec<String> {
     let me = std::process::id().to_string();
     fs::read_dir("/proc")
@@ -902,7 +914,7 @@ async fn a_document_renders_as_a_pdf_and_keeps_its_assets_through_an_edit() {
     let pdf = get(&app, &format!("/v1/specs/{id}/render?{cell}&format=pdf")).await;
     assert_eq!(
         (pdf.status, pdf.content_type.as_str()),
-        (StatusCode::OK, "application/pdf")
+        (StatusCode::OK, "application/pdf"), "{}",String::from_utf8_lossy(&pdf.body)
     );
     assert!(pdf.body.starts_with(b"%PDF-"));
     let html = get(&app, &format!("/v1/specs/{id}/render?{cell}&format=html")).await;

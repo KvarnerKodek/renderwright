@@ -4,9 +4,12 @@ use std::path::{Path, PathBuf};
 use indexmap::IndexMap;
 use serde_json::Value;
 
+use crate::bind::{
+    FILTERS, LOCALE, STRINGS_ROOT, Scope, condition, has_template, interpolate, is_name, is_path,
+    lookup, references, root_of,
+};
 use crate::diagnostic::{Diagnostic, describe, expected, join};
 use crate::io::{MANIFEST, component_path, screen_path, theme_path};
-use crate::bind::{FILTERS, LOCALE, STRINGS_ROOT, Scope, condition, has_template, interpolate, is_name, is_path, lookup, references, root_of};
 use crate::model::{
     Action, Component, Node, PRIMITIVES, Props, Scalar, Screen, Spec, VOID_PRIMITIVES,
 };
@@ -47,6 +50,12 @@ pub const DESIGN_PROPS: &[(&str, TokenType)] = &[
     ("rule_right", TokenType::Border),
     ("height", TokenType::Dimension),
     ("navwidth", TokenType::Dimension),
+    ("minwidth", TokenType::Dimension),
+    ("minheight", TokenType::Dimension),
+    ("maxheight", TokenType::Dimension),
+    ("rowgap", TokenType::Dimension),
+    ("colgap", TokenType::Dimension),
+    ("duration", TokenType::Duration),
 ];
 
 /// Keyword properties and the words each accepts.
@@ -64,10 +73,17 @@ pub const LAYOUT_PROPS: &[(&str, &[&str])] = &[
     ("clip", &["hidden", "auto"]),
     ("whitespace", &["nowrap", "normal"]),
     ("display", &["none"]),
+    ("textwrap", &["balance", "pretty", "wrap", "nowrap"]),
+    ("optical", &["auto", "none"]),
+    ("numerals", &["tabular-nums", "proportional-nums"]),
+    ("container", &["inline-size", "normal"]),
+    ("fit", &["cover", "contain", "fill", "scale-down"]),
+    ("crop", &["center", "top", "bottom", "left", "right"]),
 ];
 
 /// Whole-number properties and their inclusive range.
-pub const COUNT_PROPS: &[(&str, i64, i64)] = &[("level", 1, 6), ("columns", 1, 12), ("span", 1, 12)];
+pub const COUNT_PROPS: &[(&str, i64, i64)] =
+    &[("level", 1, 6), ("columns", 1, 12), ("span", 1, 12)];
 
 /// Properties that carry content rather than design, so they may hold literals.
 pub const CONTENT_PROPS: &[&str] = &[
@@ -77,6 +93,8 @@ pub const CONTENT_PROPS: &[&str] = &[
     "type",
     "name",
     "placeholder",
+    "slot",
+    "fill",
     "label",
     "head",
     "open",
@@ -360,7 +378,10 @@ impl Validator<'_> {
                 && m.get("unit").and_then(Value::as_str).is_some_and(|u| {
                     units.contains(&u)
                         && match u {
-                            "css" => m.get("value").and_then(Value::as_str).is_some_and(css_expression),
+                            "css" => m
+                                .get("value")
+                                .and_then(Value::as_str)
+                                .is_some_and(css_expression),
                             _ => m.get("value").is_some_and(Value::is_number),
                         }
                 })
@@ -442,8 +463,12 @@ impl Validator<'_> {
         }
         for (query, props) in &component.at {
             let at = format!("at.{query}");
-            if max_width(query).is_none() {
-                self.push(file, at.clone(), expected("`max-width:<px>`", format!("`{query}`")));
+            if max_width(query.strip_prefix("container:").unwrap_or(query)).is_none() {
+                self.push(
+                    file,
+                    at.clone(),
+                    expected("`max-width:<px>`", format!("`{query}`")),
+                );
             }
             self.props(file, &at, props);
         }
@@ -537,9 +562,16 @@ impl Validator<'_> {
             if key == "src"
                 && let Scalar::Str(s) = value
                 && s.starts_with("assets/")
-                && let Some(missing) = self.sources(s).into_iter().find(|s| !self.spec.assets.contains_key(s))
+                && let Some(missing) = self
+                    .sources(s)
+                    .into_iter()
+                    .find(|s| !self.spec.assets.contains_key(s))
             {
-                self.push(file, at, expected("a file under assets/", format!("`{missing}`")));
+                self.push(
+                    file,
+                    at,
+                    expected("a file under assets/", format!("`{missing}`")),
+                );
                 continue;
             }
             let want = DESIGN_PROPS.iter().find(|(k, _)| k == key).map(|(_, t)| *t);
@@ -609,7 +641,11 @@ impl Validator<'_> {
         for (i, param) in screen.params.iter().enumerate() {
             if !is_name(param) {
                 let at = format!("params[{i}]");
-                self.push(file, at, expected("a name of letters, digits, _ and -", format!("`{param}`")));
+                self.push(
+                    file,
+                    at,
+                    expected("a name of letters, digits, _ and -", format!("`{param}`")),
+                );
             }
         }
         for (name, source) in &screen.data {
@@ -619,10 +655,20 @@ impl Validator<'_> {
                 self.push(file, at.clone(), expected(want, format!("`{name}`")));
             }
             if source.get.is_empty() {
-                self.push(file, join(&at, "get"), expected("a path to GET", "an empty string"));
+                self.push(
+                    file,
+                    join(&at, "get"),
+                    expected("a path to GET", "an empty string"),
+                );
             }
             for (path, filters) in references(&source.get) {
-                self.reference_path(file, &join(&at, "get"), &path, &filters, &["param", "form", "ui"]);
+                self.reference_path(
+                    file,
+                    &join(&at, "get"),
+                    &path,
+                    &filters,
+                    &["param", "form", "ui"],
+                );
                 if let Some(param) = path.strip_prefix("param.")
                     && !screen.params.iter().any(|p| p == root_of(param))
                 {
@@ -693,7 +739,11 @@ impl Validator<'_> {
     fn string_key(&mut self, file: &Path, at: &str, path: &str) {
         if self.spec.strings.is_empty() {
             let want = "texts under strings/<locale>.yaml";
-            return self.push(file, at.to_owned(), expected(want, format!("`{path}` and no strings")));
+            return self.push(
+                file,
+                at.to_owned(),
+                expected(want, format!("`{path}` and no strings")),
+            );
         }
         let missing: Vec<&str> = self
             .spec
@@ -707,7 +757,11 @@ impl Validator<'_> {
             .collect();
         if !missing.is_empty() {
             let want = format!("a string key defined in every locale: `{path}`");
-            self.push(file, at.to_owned(), expected(want, format!("missing in {}", missing.join(", "))));
+            self.push(
+                file,
+                at.to_owned(),
+                expected(want, format!("missing in {}", missing.join(", "))),
+            );
         }
     }
 
@@ -728,14 +782,22 @@ impl Validator<'_> {
                 self.push(file, at, expected("`as` only with `each`", "`as` alone"));
             } else if let Some(name) = node.bind.as_deref().filter(|n| !is_name(n)) {
                 let at = join(path, "as");
-                self.push(file, at, expected("a name of letters, digits, _ and -", format!("`{name}`")));
+                self.push(
+                    file,
+                    at,
+                    expected("a name of letters, digits, _ and -", format!("`{name}`")),
+                );
             }
         }
         if let Some(when) = &node.when {
             let at = join(path, "when");
             let (target, op) = condition(when);
             if matches!(op, Some((_, rhs)) if rhs.is_empty()) {
-                self.push(file, at.clone(), expected("a value after the operator", format!("`{when}`")));
+                self.push(
+                    file,
+                    at.clone(),
+                    expected("a value after the operator", format!("`{when}`")),
+                );
             }
             self.reference_path(file, &at, target, &[], &[]);
         }
@@ -764,13 +826,21 @@ impl Validator<'_> {
         let kind = get("kind").unwrap_or("");
         if !CHARTS.contains(&kind) {
             let want = format!("`kind` of {}", CHARTS.join(", "));
-            self.push(file, join(path, "props.kind"), expected(want, format!("`{kind}`")));
+            self.push(
+                file,
+                join(path, "props.kind"),
+                expected(want, format!("`{kind}`")),
+            );
         }
         match get("series") {
             Some(series) => {
                 self.reference_path(file, &join(path, "props.series"), series, &[], &[])
             }
-            None => self.push(file, join(path, "props.series"), expected("a `series` path", "none")),
+            None => self.push(
+                file,
+                join(path, "props.series"),
+                expected("a `series` path", "none"),
+            ),
         }
         let needs_x = kind != "sparkline";
         for (key, needed) in [("x", needs_x), ("y", true)] {
@@ -778,11 +848,19 @@ impl Validator<'_> {
                 Some(p) if is_path(p) => {}
                 Some(p) => {
                     let want = "a dotted path of names and indexes";
-                    self.push(file, join(path, &format!("props.{key}")), expected(want, format!("`{p}`")));
+                    self.push(
+                        file,
+                        join(path, &format!("props.{key}")),
+                        expected(want, format!("`{p}`")),
+                    );
                 }
                 None if needed => {
                     let want = format!("a `{key}` path inside a point");
-                    self.push(file, join(path, &format!("props.{key}")), expected(want, "none"));
+                    self.push(
+                        file,
+                        join(path, &format!("props.{key}")),
+                        expected(want, "none"),
+                    );
                 }
                 None => {}
             }
@@ -792,7 +870,11 @@ impl Validator<'_> {
     fn action(&mut self, file: &Path, at: &str, action: &Action, primitive: &str) {
         if !ACTION_PRIMITIVES.contains(&primitive) {
             let want = format!("an action only on {}", ACTION_PRIMITIVES.join(", "));
-            return self.push(file, at.to_owned(), expected(want, format!("primitive `{primitive}`")));
+            return self.push(
+                file,
+                at.to_owned(),
+                expected(want, format!("primitive `{primitive}`")),
+            );
         }
         let verbs = [
             action.navigate.is_some(),
@@ -809,15 +891,27 @@ impl Validator<'_> {
         if let Some(target) = &action.navigate {
             match self.spec.screens.get(target) {
                 None => {
-                    let names: Vec<_> = self.spec.screens.keys().map(|k| format!("`{k}`")).collect();
+                    let names: Vec<_> =
+                        self.spec.screens.keys().map(|k| format!("`{k}`")).collect();
                     let want = format!("a screen of the spec: {}", names.join(", "));
-                    self.push(file, join(at, "navigate"), expected(want, format!("`{target}`")));
+                    self.push(
+                        file,
+                        join(at, "navigate"),
+                        expected(want, format!("`{target}`")),
+                    );
                 }
                 Some(screen) => {
                     for key in action.params.keys() {
                         if !screen.params.contains(key) {
-                            let want = format!("a param of screen `{target}` ({})", screen.params.join(", "));
-                            self.push(file, join(&join(at, "params"), key), expected(want, format!("`{key}`")));
+                            let want = format!(
+                                "a param of screen `{target}` ({})",
+                                screen.params.join(", ")
+                            );
+                            self.push(
+                                file,
+                                join(&join(at, "params"), key),
+                                expected(want, format!("`{key}`")),
+                            );
                         }
                     }
                 }
@@ -834,7 +928,11 @@ impl Validator<'_> {
         for name in action.set.keys() {
             if !is_name(name) {
                 let want = "a name of letters, digits, _ and -";
-                self.push(file, join(&join(at, "set"), name), expected(want, format!("`{name}`")));
+                self.push(
+                    file,
+                    join(&join(at, "set"), name),
+                    expected(want, format!("`{name}`")),
+                );
             }
         }
         if let Some(open) = &action.open {
@@ -844,12 +942,23 @@ impl Validator<'_> {
             self.template(file, &join(&join(at, "post"), "url"), &post.url);
             if let Some(method) = &post.method {
                 if !["post", "put", "delete"].contains(&method.as_str()) {
-                    self.push(file, join(&join(at, "post"), "method"), expected("post, put or delete", format!("`{method}`")));
+                    self.push(
+                        file,
+                        join(&join(at, "post"), "method"),
+                        expected("post, put or delete", format!("`{method}`")),
+                    );
                 }
             }
-            if !post.url.starts_with('/') && !post.url.starts_with("http") && !post.url.starts_with("{{") {
+            if !post.url.starts_with('/')
+                && !post.url.starts_with("http")
+                && !post.url.starts_with("{{")
+            {
                 let want = "a url starting with / or http";
-                self.push(file, join(&join(at, "post"), "url"), expected(want, format!("`{}`", post.url)));
+                self.push(
+                    file,
+                    join(&join(at, "post"), "url"),
+                    expected(want, format!("`{}`", post.url)),
+                );
             }
         }
     }
@@ -883,6 +992,31 @@ impl Validator<'_> {
             None => node.component.as_str(),
         };
         let children = self.spec.children(node);
+        if node
+            .children
+            .iter()
+            .any(|child| child.props.contains_key("fill"))
+        {
+            let slots = self
+                .spec
+                .components
+                .get(&node.component)
+                .map(|c| c.children.as_slice())
+                .unwrap_or_default();
+            let mut used = std::collections::HashSet::new();
+            for (i, child) in node.children.iter().enumerate() {
+                let fill = child.props.get("fill");
+                if !matches!(fill, Some(Scalar::Str(name)) if !name.is_empty() && used.insert(name) &&
+                    slots.iter().filter(|s| s.props.get("slot")==fill).count()==1)
+                {
+                    self.push(
+                        file,
+                        format!("{path}.children[{i}].props.fill"),
+                        expected("a unique named slot on this component", format!("{fill:?}")),
+                    );
+                }
+            }
+        }
         if VOID_PRIMITIVES.contains(&primitive) && !children.is_empty() {
             let found = match children.len() {
                 1 => "1 child".to_owned(),
@@ -975,7 +1109,11 @@ impl Validator<'_> {
             .count();
         if navs != 1 {
             let found = format!("{navs} `nav` children");
-            self.push(file, join(path, "children"), expected("exactly one `nav` child", found));
+            self.push(
+                file,
+                join(path, "children"),
+                expected("exactly one `nav` child", found),
+            );
         }
     }
 
@@ -1005,8 +1143,16 @@ impl Validator<'_> {
                 .is_some_and(|c| primitives.contains(&c.primitive.as_str()));
             if !ok {
                 let want = format!("a {} component for `{key}`", primitives[0]);
-                let found = if found.is_empty() { "none".to_owned() } else { format!("`{found}`") };
-                self.push(file, join(path, &format!("props.{key}")), expected(want, found));
+                let found = if found.is_empty() {
+                    "none".to_owned()
+                } else {
+                    format!("`{found}`")
+                };
+                self.push(
+                    file,
+                    join(path, &format!("props.{key}")),
+                    expected(want, found),
+                );
             }
         }
         let children = self.spec.children(node);
@@ -1019,7 +1165,11 @@ impl Validator<'_> {
         });
         if !panels {
             let found = format!("{} children", children.len());
-            self.push(file, join(path, "children"), expected("one or more panels", found));
+            self.push(
+                file,
+                join(path, "children"),
+                expected("one or more panels", found),
+            );
         }
     }
 

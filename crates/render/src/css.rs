@@ -297,12 +297,24 @@ pub(crate) fn declarations(prop: &str, value: &Scalar) -> Vec<(&'static str, Str
             "padding_y" => "padding-block",
             "maxwidth" => "max-width",
             "height" => "height",
+            "minwidth" => "min-width",
+            "minheight" => "min-height",
+            "maxheight" => "max-height",
+            "rowgap" => "row-gap",
+            "colgap" => "column-gap",
+            "duration" => "transition-duration",
             "navwidth" => "--rw_navwidth",
             "fixed" => {
-                return vec![("flex", format!("0 1 {var}")), ("min-width", "0".to_owned())];
+                return vec![
+                    ("flex", format!("0 1 {var}")),
+                    ("min-width", "0".to_owned()),
+                ];
             }
             "basis" => {
-                return vec![("flex", format!("1 1 {var}")), ("min-width", "0".to_owned())];
+                return vec![
+                    ("flex", format!("1 1 {var}")),
+                    ("min-width", "0".to_owned()),
+                ];
             }
             "scrim" => "--rw_scrim",
             "track" => {
@@ -331,6 +343,12 @@ pub(crate) fn declarations(prop: &str, value: &Scalar) -> Vec<(&'static str, Str
         _ => None,
     };
     match prop {
+        "optical" => keyword(prop).map(|w| ("font-optical-sizing", w.to_string())),
+        "textwrap" => keyword(prop).map(|w| ("text-wrap", w.to_string())),
+        "numerals" => keyword(prop).map(|w| ("font-variant-numeric", w.to_string())),
+        "container" => keyword(prop).map(|w| ("container-type", w.to_string())),
+        "fit" => keyword(prop).map(|w| ("object-fit", w.to_string())),
+        "crop" => keyword(prop).map(|w| ("object-position", w.to_string())),
         "direction" => keyword(prop).map(|w| ("flex-direction", w.to_string())),
         "align" => keyword(prop).map(|w| ("align-items", w.to_string())),
         "justify" => keyword(prop).map(|w| {

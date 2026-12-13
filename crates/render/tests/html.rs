@@ -64,6 +64,12 @@ fn css(doc: &str) -> Css {
         selectors: Vec::new(),
     };
     for rule in style.lines() {
+        let rule = if let Some(inner) = rule.strip_prefix("@media (prefers-reduced-motion:reduce){") {
+            assert!(inner.ends_with("{transition-duration:0s}}"));
+            inner.strip_suffix('}').unwrap()
+        } else {
+            rule
+        };
         let (selector, body) = rule.split_once('{').unwrap();
         let body = body.strip_suffix('}').unwrap();
         let pairs = body.split(';').filter(|d| !d.is_empty()).map(|d| {
@@ -164,7 +170,7 @@ fn assert_token_only(doc: &str, theme: &TokenGroup) {
     );
     let structural = structural();
     for (property, value) in &declarations {
-        if structural.contains(value) {
+        if structural.contains(value) || (property == "transition-duration" && value == "0s") {
             continue;
         }
         let mut skeleton = String::new();
@@ -384,6 +390,7 @@ fn every_type() -> Spec {
                 "border" => "{line}",
                 "gradient" => "{fill}",
                 "number" => "{half}",
+                "duration" => "{a b}",
                 other => panic!("no probe token of type {other}"),
             };
             (*prop, token)
@@ -472,7 +479,9 @@ fn every_design_prop_becomes_css() {
          padding-block:var(--rw-size\\.s);padding-top:var(--rw-size\\.s);\
          padding-left:var(--rw-size\\.s);padding-bottom:var(--rw-size\\.s);\
          margin-right:var(--rw-size\\.s);margin-top:var(--rw-size\\.s);margin-bottom:var(--rw-size\\.s);\
-         border-right:var(--rw-line);height:var(--rw-size\\.s);--rw_navwidth:var(--rw-size\\.s)}"
+         border-right:var(--rw-line);height:var(--rw-size\\.s);--rw_navwidth:var(--rw-size\\.s);\
+         min-width:var(--rw-size\\.s);min-height:var(--rw-size\\.s);max-height:var(--rw-size\\.s);\
+         row-gap:var(--rw-size\\.s);column-gap:var(--rw-size\\.s);transition-duration:var(--rw-a\\20 b)}"
     );
 }
 
@@ -693,7 +702,7 @@ fn unknown_cells_are_errors() {
 
 #[test]
 fn a_variant_state_gets_its_own_rule() {
-    let spec = load(&example("harbor")).unwrap();
+    let spec = load(&example("seatropy")).unwrap();
     let target = Target::Component {
         name: "button".into(),
         variant: Some("secondary".into()),

@@ -4,7 +4,7 @@ use renderwright_render::{Browser, Cell, Level, Target};
 use renderwright_spec::{Spec, bundle, diff, lint, load, read_base, save};
 
 pub const USAGE: &str = "usage: renderwright <html|pdf|png|check> <spec-dir> <screen> \
-[--theme NAME] [--breakpoint NAME] [--locale NAME] [--outline L0|L1|L2] [-o FILE]\n       renderwright fmt|diff <spec-dir>\n       renderwright bundle <spec-dir> -o FILE\n       renderwright css <spec-dir> [--theme NAME] -o FILE";
+[--theme NAME] [--breakpoint NAME] [--locale NAME] [--outline L0|L1|L2] [-o FILE]\n       renderwright fmt|diff <spec-dir>\n       renderwright bundle|catalog|studio <spec-dir> -o FILE\n       renderwright explore|compare|audit|review|export <spec-dir> -o DIR [--help]\n       renderwright css <spec-dir> [--theme NAME] -o FILE";
 
 const CHROMES: &[&str] = &[
     "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
@@ -22,6 +22,8 @@ pub enum Command {
     Diff,
     Bundle,
     Css,
+    Studio,
+    Catalog,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -45,6 +47,8 @@ pub fn parse<I: IntoIterator<Item = String>>(args: I) -> Result<Args, String> {
         Some("check") => Command::Check,
         Some("fmt") => Command::Fmt,
         Some("diff") => Command::Diff,
+        Some("studio") => Command::Studio,
+        Some("catalog") => Command::Catalog,
         Some("css") => Command::Css,
         Some("bundle") => Command::Bundle,
         other => return Err(format!("unknown command {other:?}\n{USAGE}")),
@@ -81,7 +85,12 @@ pub fn parse<I: IntoIterator<Item = String>>(args: I) -> Result<Args, String> {
     }
     if matches!(
         command,
-        Command::Fmt | Command::Diff | Command::Bundle | Command::Css
+        Command::Fmt
+            | Command::Diff
+            | Command::Bundle
+            | Command::Css
+            | Command::Studio
+            | Command::Catalog
     ) {
         let [dir] = <[String; 1]>::try_from(positional)
             .map_err(|_| format!("expected <spec-dir>\n{USAGE}"))?;
@@ -145,7 +154,10 @@ pub async fn run(args: &Args) -> Result<Output, String> {
     if let Some(locale) = &args.locale {
         if !spec.strings.contains_key(locale) {
             let known: Vec<_> = spec.strings.keys().cloned().collect();
-            return Err(format!("no locale `{locale}` in the spec, it has {}", known.join(", ")));
+            return Err(format!(
+                "no locale `{locale}` in the spec, it has {}",
+                known.join(", ")
+            ));
         }
         spec.locale = Some(locale.clone());
     }
@@ -183,6 +195,19 @@ pub async fn run(args: &Args) -> Result<Output, String> {
             failed: false,
         });
     }
+    if matches!(args.command, Command::Studio | Command::Catalog) {
+        use renderwright_render::studio;
+        let bytes = if args.command == Command::Studio {
+            studio::studio(&spec).into_bytes()
+        } else {
+            studio::catalog(&spec).to_string().into_bytes()
+        };
+        return Ok(Output {
+            bytes,
+            report: String::new(),
+            failed: false,
+        });
+    }
     if args.command == Command::Bundle {
         let mut bytes = serde_json::to_vec(&bundle(&spec)).map_err(|e| e.to_string())?;
         bytes.push(b'\n');
@@ -202,7 +227,9 @@ pub async fn run(args: &Args) -> Result<Output, String> {
             failed: false,
         });
     }
-    let browser = Browser::launch(chrome()?).await.map_err(|e| e.to_string())?;
+    let browser = Browser::launch(chrome()?)
+        .await
+        .map_err(|e| e.to_string())?;
     let result = render(&browser, &spec, &cell, args).await;
     browser.close().await;
     result
@@ -245,7 +272,13 @@ async fn render(
                 output.report.push_str("no issues\n");
             }
         }
-        Command::Html | Command::Fmt | Command::Diff | Command::Bundle | Command::Css => {
+        Command::Html
+        | Command::Fmt
+        | Command::Diff
+        | Command::Bundle
+        | Command::Css
+        | Command::Studio
+        | Command::Catalog => {
             unreachable!("no browser needed")
         }
     }

@@ -629,7 +629,12 @@ async fn the_committed_table_matches_a_fresh_run_and_every_question_is_answered(
     browser.close().await;
 
     let fresh = report(&rows, &questions);
-    let path = manifest("../../TOKENS.md");
+    // Chromium rasterization changes PNG token counts between macOS and Linux.
+    let path = manifest(if cfg!(target_os = "macos") {
+        "../../TOKENS.macos.md"
+    } else {
+        "../../TOKENS.md"
+    });
     if std::env::var_os("RENDERWRIGHT_BLESS").is_some() {
         fs::write(&path, &fresh).unwrap();
     }

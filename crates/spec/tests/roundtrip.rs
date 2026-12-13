@@ -52,12 +52,24 @@ fn files(dir: &Path) -> BTreeMap<PathBuf, Vec<u8>> {
 }
 
 #[test]
-fn saving_a_loaded_example_is_byte_identical() {
+fn saving_an_example_preserves_canonical_bytes_after_formatting() {
     for dir in examples() {
         let spec = load(&dir).unwrap_or_else(|e| panic!("{e}"));
         let out = tempfile::tempdir().unwrap();
         save(&spec, out.path()).unwrap();
-        let (before, after) = (files(&dir), files(out.path()));
+        // JSON-authored specs use the YAML extension. The formatter converts
+        // them to YAML on the first save, which must then be byte-stable.
+        let manifest = fs::read_to_string(dir.join(renderwright_spec::MANIFEST)).unwrap();
+        let before = if manifest.trim_start().starts_with('{') {
+            let normalized = load(out.path()).unwrap();
+            assert_eq!(spec, normalized);
+            let canonical = tempfile::tempdir().unwrap();
+            save(&normalized, canonical.path()).unwrap();
+            files(canonical.path())
+        } else {
+            files(&dir)
+        };
+        let after = files(out.path());
         assert_eq!(
             before.keys().collect::<Vec<_>>(),
             after.keys().collect::<Vec<_>>(),

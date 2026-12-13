@@ -47,7 +47,7 @@ pub const FONTS: &[(&str, &[u8])] = &[
     ),
 ];
 
-const PAGE_CSS: &str = "\
+pub(crate) const PAGE_CSS: &str = "\
 @font-face{font-family:\"Inter\";font-style:normal;font-weight:100 900;font-display:block;src:url(/v1/fonts/Inter.woff2) format(\"woff2\")}
 @font-face{font-family:\"JetBrains Mono\";font-style:normal;font-weight:100 800;font-display:block;src:url(/v1/fonts/JetBrainsMono.woff2) format(\"woff2\")}
 @font-face{font-family:\"Space Grotesk\";font-style:normal;font-weight:300 700;font-display:block;src:url(/v1/fonts/SpaceGrotesk.woff2) format(\"woff2\")}

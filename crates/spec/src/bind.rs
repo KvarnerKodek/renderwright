@@ -85,11 +85,16 @@ const COMMA_DECIMAL: &[&str] = &["hr", "sr", "bs", "sl", "de", "fr", "it", "es",
 fn separators(scope: &Scope) -> (String, String) {
     let locale = text(scope.get(LOCALE));
     let lang = locale.split(['-', '_']).next().unwrap_or("");
-    let (thousands, point) = if COMMA_DECIMAL.contains(&lang) { ("\u{202f}", ",") } else { (",", ".") };
-    let pick = |key: &str, fallback: &str| match lookup(scope, &format!("{STRINGS_ROOT}.format.{key}")) {
-        Some(Value::String(s)) => s.clone(),
-        _ => fallback.to_owned(),
+    let (thousands, point) = if COMMA_DECIMAL.contains(&lang) {
+        ("\u{202f}", ",")
+    } else {
+        (",", ".")
     };
+    let pick =
+        |key: &str, fallback: &str| match lookup(scope, &format!("{STRINGS_ROOT}.format.{key}")) {
+            Some(Value::String(s)) => s.clone(),
+            _ => fallback.to_owned(),
+        };
     (pick("thousands", thousands), pick("decimal", point))
 }
 
@@ -107,7 +112,11 @@ fn group(n: f64, decimals: Option<usize>, (thousands, point): &(String, String))
     }
     let frac = format!("{:.places$}", rounded.fract());
     let frac = frac.trim_start_matches("0.").trim_start_matches("1.");
-    let frac = if decimals.is_none() { frac.trim_end_matches('0') } else { frac };
+    let frac = if decimals.is_none() {
+        frac.trim_end_matches('0')
+    } else {
+        frac
+    };
     if !frac.is_empty() && places > 0 {
         out.push_str(point);
         out.push_str(frac);
@@ -128,10 +137,13 @@ fn apply(filter: &str, value: Option<&Value>, seps: &(String, String)) -> Option
             let s = text(value);
             let iso = s.len() >= 10
                 && s.is_char_boundary(10)
-                && s[..10]
-                    .chars()
-                    .enumerate()
-                    .all(|(i, c)| if i == 4 || i == 7 { c == '-' } else { c.is_ascii_digit() });
+                && s[..10].chars().enumerate().all(|(i, c)| {
+                    if i == 4 || i == 7 {
+                        c == '-'
+                    } else {
+                        c.is_ascii_digit()
+                    }
+                });
             Some(Value::String(if iso { s[..10].to_owned() } else { s }))
         }
         "number" => Some(match as_number(value) {
@@ -368,19 +380,35 @@ fn with_item(scope: &Scope, (name, value): (String, Value), index: usize) -> Sco
     scope
 }
 
-fn one(
-    spec: &Spec,
-    screen: &str,
-    node: &Node,
-    scope: &Scope,
-    repeated: bool,
-    out: &mut Vec<Node>,
-) {
+fn one(spec: &Spec, screen: &str, node: &Node, scope: &Scope, repeated: bool, out: &mut Vec<Node>) {
     if node.when.as_ref().is_some_and(|w| !eval_when(w, scope)) {
         return;
     }
     let mut children = Vec::new();
-    let template: &[Node] = spec.children(node);
+    let slotted: Vec<Node>;
+    let template = if node.children.iter().any(|n| n.props.contains_key("fill")) {
+        slotted = spec
+            .components
+            .get(&node.component)
+            .into_iter()
+            .flat_map(|c| &c.children)
+            .map(|child| {
+                child
+                    .props
+                    .get("slot")
+                    .and_then(|slot| {
+                        node.children
+                            .iter()
+                            .find(|n| n.props.get("fill") == Some(slot))
+                    })
+                    .unwrap_or(child)
+                    .clone()
+            })
+            .collect();
+        slotted.as_slice()
+    } else {
+        spec.children(node)
+    };
     match (&node.each, repeated) {
         (Some(path), false) => {
             for (i, inner) in items(path, node, scope).into_iter().enumerate() {
@@ -390,10 +418,7 @@ fn one(
         }
         _ => expand_into(spec, screen, template, scope, &mut children),
     }
-    let action = node
-        .action
-        .as_ref()
-        .map(|a| interpolate_action(a, scope));
+    let action = node.action.as_ref().map(|a| interpolate_action(a, scope));
     let selected = action
         .as_ref()
         .and_then(|a| a.navigate.as_deref())
@@ -446,7 +471,12 @@ pub fn value_at<'a>(value: &'a Value, path: &str) -> Option<&'a Value> {
 }
 
 /// The points of a chart as `[[x, y], ...]`: x as text, y as a number; points without a number are left out.
-pub fn chart_points(scope: &Scope, series: Option<&str>, x: Option<&str>, y: Option<&str>) -> Value {
+pub fn chart_points(
+    scope: &Scope,
+    series: Option<&str>,
+    x: Option<&str>,
+    y: Option<&str>,
+) -> Value {
     let Some(Value::Array(points)) = series.and_then(|s| lookup(scope, s)) else {
         return Value::Array(Vec::new());
     };
@@ -492,8 +522,14 @@ mod tests {
     #[test]
     fn interpolation_applies_filters_in_order() {
         let s = scope();
-        assert_eq!(interpolate("{{goals.records.0.n | number}}", &s), "1,234,567.5");
-        assert_eq!(interpolate("{{goals.records.1.title | default:Untitled}}", &s), "Untitled");
+        assert_eq!(
+            interpolate("{{goals.records.0.n | number}}", &s),
+            "1,234,567.5"
+        );
+        assert_eq!(
+            interpolate("{{goals.records.1.title | default:Untitled}}", &s),
+            "Untitled"
+        );
         assert_eq!(interpolate("x {{nope}} y", &s), "x  y");
         let mut s = scope();
         s.insert("t".into(), json!("2026-09-01T18:00:00Z"));
@@ -577,13 +613,19 @@ mod tests {
         let mut s = Scope::new();
         s.insert("n".into(), json!(12345.6));
         s.insert("m".into(), json!(2500));
-        assert_eq!(interpolate("{{n | number}} {{n | fixed:1}} {{m | fixed:0}}", &s), "12,345.6 12,345.6 2,500");
+        assert_eq!(
+            interpolate("{{n | number}} {{n | fixed:1}} {{m | fixed:0}}", &s),
+            "12,345.6 12,345.6 2,500"
+        );
         s.insert(LOCALE.into(), json!("hr"));
         s.insert(STRINGS_ROOT.into(), json!({"format": {"decimal": "."}}));
         assert_eq!(interpolate("{{n | fixed:1}}", &s), "12\u{202f}345.6");
         s.shift_remove(STRINGS_ROOT);
         assert_eq!(
-            interpolate("{{n | number}} {{n | fixed:2}} {{m | fixed:0}} {{m | number}}", &s),
+            interpolate(
+                "{{n | number}} {{n | fixed:2}} {{m | fixed:0}} {{m | number}}",
+                &s
+            ),
             "12\u{202f}345,6 12\u{202f}345,60 2\u{202f}500 2\u{202f}500"
         );
         s.insert("z".into(), json!(-0.05));
@@ -593,12 +635,20 @@ mod tests {
     #[test]
     fn strings_come_from_the_active_locale() {
         let mut spec = spec();
-        spec.strings.insert("en".into(), json!({"a": {"b": "Hull"}}));
-        spec.strings.insert("hr".into(), json!({"a": {"b": "Trup"}}));
+        spec.strings
+            .insert("en".into(), json!({"a": {"b": "Hull"}}));
+        spec.strings
+            .insert("hr".into(), json!({"a": {"b": "Trup"}}));
         let screen = spec.screens["home"].clone();
-        assert_eq!(interpolate("{{t.a.b}}", &fixture_scope(&spec, &screen)), "Hull");
+        assert_eq!(
+            interpolate("{{t.a.b}}", &fixture_scope(&spec, &screen)),
+            "Hull"
+        );
         spec.locale = Some("hr".into());
-        assert_eq!(interpolate("{{t.a.b}}", &fixture_scope(&spec, &screen)), "Trup");
+        assert_eq!(
+            interpolate("{{t.a.b}}", &fixture_scope(&spec, &screen)),
+            "Trup"
+        );
         spec.locale = Some("xx".into());
         assert_eq!(spec.active_locale(), Some("en"));
     }

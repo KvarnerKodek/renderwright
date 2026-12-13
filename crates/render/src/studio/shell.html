@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Renderwright Studio</title></head><body>
+<header><button id="library" aria-label="Toggle library">☰</button><strong id="project"></strong><span> / </span>Studio
+<div class="spacer"></div><button id="undo">Undo</button><button id="compare" aria-pressed="false">Compare</button><button id="export" class="solid">Export edits ↓</button><button id="inspect" aria-label="Toggle inspector">☷</button></header>
+<div id="workspace">
+<nav><input type="search" id="search" placeholder="Search library   /" aria-label="Search library"><div id="tree"></div></nav>
+<main>
+<div class="toolbar"><select id="theme" aria-label="Theme"></select><select id="device" aria-label="Device"></select><div class="spacer"></div>
+<button id="minus" aria-label="Zoom out">−</button><button id="fit">Fit</button><button id="plus" aria-label="Zoom in">+</button></div>
+<div id="canvas" tabindex="0" aria-label="Preview canvas"><div id="scene"></div></div>
+<div id="caption"><strong id="name"></strong><span id="measure"></span></div>
+</main>
+<aside><h2>Inspector</h2><div id="controls"></div><div id="details"></div>
+<h3>Review</h3><textarea aria-label="Review comment" id="note" placeholder="Leave a note on this item"></textarea>
+<button id="saveNote">Save note</button><small id="status" role="status"></small></aside>
+</div>

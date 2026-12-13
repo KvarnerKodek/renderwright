@@ -63,9 +63,30 @@ class ScreenView extends StatelessWidget {
     final inset = padding(tokens, pageProps);
     final single =
         nodes.length == 1 && primitiveOf(bundle, nodes.first) == 'shell';
+    // Lay out multi-page documents at their authored width even on phones.
+    final paper = screen.pages > 1
+        ? bundle.breakpoints.values.where((b) => b.paper).firstOrNull
+        : null;
+    Widget content = single
+        ? const SizedBox.shrink()
+        : renderNodes(env, nodes, '');
+    if (paper != null && !single) {
+      final size = Size(paper.width.toDouble(), paper.height.toDouble());
+      content = FittedBox(
+        fit: BoxFit.scaleDown,
+        alignment: Alignment.topCenter,
+        child: SizedBox(
+          width: size.width,
+          child: MediaQuery(
+            data: MediaQuery.of(context).copyWith(size: size),
+            child: content,
+          ),
+        ),
+      );
+    }
     final body = single
         ? renderNode(env, nodes.first, '.0')
-        : SingleChildScrollView(child: renderNodes(env, nodes, ''));
+        : SingleChildScrollView(child: content);
     final padded = Padding(padding: inset, child: body);
     return Material(
       color: bg,

@@ -1,0 +1,305 @@
+* {
+  box-sizing: border-box;
+}
+:root {
+  --ink: #0a1c36;
+  --muted: #526477;
+  --line: #dfe6ed;
+  --pale: #f4f7fa;
+  --sea: #0f4a63;
+  --selected: #dbf3ee;
+  font:
+    14px Inter,
+    system-ui,
+    sans-serif;
+  color: var(--ink);
+}
+body {
+  margin: 0;
+}
+header,
+.toolbar,
+#caption,
+.pair {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+header {
+  height: 64px;
+  border-bottom: 1px solid var(--line);
+  padding: 0 18px;
+  font-size: 16px;
+  letter-spacing: -0.4px;
+}
+#project {
+  font:
+    600 21px "Space Grotesk",
+    sans-serif;
+  letter-spacing: -1px;
+  text-transform: capitalize;
+}
+.spacer {
+  flex: 1;
+}
+button,
+input,
+select,
+textarea {
+  font:
+    500 13px Inter,
+    sans-serif;
+  color: inherit;
+  min-width: 0;
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 9px 11px;
+}
+button,
+select {
+  cursor: pointer;
+}
+button {
+  border-color: transparent;
+}
+button:hover,
+button:focus-visible,
+select:hover {
+  background: var(--pale);
+}
+button.solid {
+  background: var(--ink);
+  color: white;
+  padding-inline: 16px;
+}
+:focus-visible {
+  outline: 2px solid #197991;
+  outline-offset: 2px;
+}
+button[aria-pressed="true"],
+button[aria-current="true"] {
+  background: var(--selected);
+  color: var(--sea);
+}
+#workspace {
+  display: flex;
+  height: calc(100dvh - 64px);
+}
+nav,
+aside {
+  width: 242px;
+  overflow: auto;
+  background: white;
+  padding: 18px 14px;
+  scrollbar-width: thin;
+}
+aside {
+  width: 292px;
+  padding: 22px;
+  border-left: 1px solid var(--line);
+}
+nav {
+  border-right: 1px solid var(--line);
+}
+#search,
+aside select,
+textarea,
+aside input {
+  width: 100%;
+}
+h2,
+h3,
+p {
+  margin: 0;
+}
+h2 {
+  font-size: 16px;
+}
+h3,
+summary {
+  font-size: 12px;
+  font-weight: 600;
+  margin: 22px 0 10px;
+  color: var(--muted);
+}
+summary {
+  cursor: pointer;
+}
+summary span {
+  float: right;
+}
+nav button {
+  display: block;
+  width: 100%;
+  text-align: left;
+  overflow-wrap: anywhere;
+  padding-block: 8px;
+}
+main {
+  flex: 1;
+  display: grid;
+  grid-template-rows: 56px 1fr 54px;
+  min-width: 0;
+  min-height: 0;
+}
+.toolbar,
+#caption {
+  padding: 0 16px;
+  gap: 4px;
+}
+#caption {
+  justify-content: space-between;
+}
+#canvas {
+  background:
+    radial-gradient(#d2dde7 0.8px, transparent 1px) 0 0/18px 18px,
+    var(--pale);
+  overflow: auto;
+  border-block: 1px solid var(--line);
+  cursor: grab;
+}
+#scene {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 100%;
+  min-width: 100%;
+  width: max-content;
+  padding: 32px;
+  gap: 24px;
+}
+.frame {
+  flex: none;
+  position: relative;
+  box-shadow:
+    0 4px 18px #0a1c3610,
+    0 0 0 1px #0a1c360d;
+  background: white;
+}
+iframe {
+  border: 0;
+  display: block;
+  transform-origin: top left;
+}
+.frame small {
+  position: absolute;
+  top: -23px;
+  left: 0;
+  white-space: nowrap;
+}
+small,
+#measure,
+code {
+  font:
+    12px "JetBrains Mono",
+    monospace;
+  color: var(--muted);
+}
+aside p,
+aside label,
+aside small {
+  display: block;
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--muted);
+  margin: 10px 0;
+}
+aside label input,
+aside label select {
+  display: block;
+  margin-top: 5px;
+  color: var(--ink);
+}
+aside button {
+  border-color: var(--line);
+}
+pre {
+  margin: 10px 0;
+  background: var(--pale);
+  padding: 12px;
+  font:
+    12px/1.6 "JetBrains Mono",
+    monospace;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  border-radius: 8px;
+}
+textarea {
+  resize: vertical;
+  min-height: 80px;
+  margin-bottom: 8px;
+}
+.pair {
+  justify-content: space-between;
+  margin: 7px 0;
+  overflow-wrap: anywhere;
+}
+.pair button {
+  font: 11px monospace;
+  padding: 6px;
+}
+input[type="color"] {
+  height: 44px;
+  padding: 3px;
+}
+#status {
+  font-size: 11px;
+}
+@media (min-width: 1001px) {
+  #library,
+  #inspect {
+    display: none;
+  }
+}
+@media (max-width: 1000px) {
+  nav,
+  aside {
+    position: absolute;
+    top: 64px;
+    bottom: 0;
+    z-index: 2;
+    display: none;
+    box-shadow: 0 12px 25px #0a1c3612;
+  }
+  aside {
+    right: 0;
+  }
+  nav.open,
+  aside.open {
+    display: block;
+  }
+  header {
+    font-size: 0;
+    gap: 4px;
+    padding: 8px;
+  }
+  #project {
+    font-size: 17px;
+  }
+  header button,
+  button.solid {
+    font-size: 12px;
+    padding: 8px 6px;
+  }
+  #undo {
+    display: none;
+  }
+  .toolbar {
+    padding-inline: 6px;
+  }
+  .toolbar select {
+    max-width: 31%;
+  }
+  #scene {
+    padding: 22px 14px;
+  }
+  #measure {
+    font-size: 10px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  button {
+    transition: background 160ms ease;
+  }
+}

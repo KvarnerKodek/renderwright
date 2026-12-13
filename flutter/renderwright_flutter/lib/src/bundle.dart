@@ -151,11 +151,13 @@ class Component {
     this.props = const {},
     this.variants = const {},
     this.states = const {},
+    this.at = const {},
     this.variantStates = const {},
     this.children = const [],
   });
   final String primitive;
   final Json props;
+  final Map<String, Json> at;
   final Map<String, Json> variants;
   final Map<String, Json> states;
   final Map<String, Map<String, Json>> variantStates;
@@ -164,6 +166,7 @@ class Component {
   factory Component.fromJson(Json j) => Component(
     primitive: j['primitive'] as String,
     props: _map(j['props']),
+    at: _map(j['at']).map((k, v) => MapEntry(k, _map(v))),
     variants: _map(j['variants']).map((k, v) => MapEntry(k, _map(v))),
     states: _map(j['states']).map((k, v) => MapEntry(k, _map(v))),
     variantStates: _map(
@@ -174,7 +177,9 @@ class Component {
 }
 
 class Screen {
+  final int pages;
   const Screen({
+    this.pages = 1,
     required this.title,
     required this.params,
     required this.data,
@@ -186,6 +191,7 @@ class Screen {
   final List<Node> body;
 
   factory Screen.fromJson(Json j) => Screen(
+    pages: (j["pages"] as num?)?.toInt() ?? 1,
     title: j['title'] as String,
     params: _list(j['params'], (e) => e as String),
     data: _map(j['data']).map((k, v) {

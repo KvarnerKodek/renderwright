@@ -14,6 +14,36 @@ Scope scope() => {
 };
 
 void main() {
+  test('named slot overrides preserve siblings', () {
+    final bundle = Bundle(
+      name: 'slots',
+      page: null,
+      breakpoints: {},
+      themes: {},
+      screens: {},
+      fixtures: {},
+      assets: {},
+      components: const {
+        'card': Component(
+          primitive: 'card',
+          children: [
+            Node(component: 'text', text: 'North', props: {'slot': 'label'}),
+            Node(component: 'text', text: '12 kn'),
+          ],
+        ),
+      },
+    );
+    final result = expand(bundle, 'home', const [
+      Node(
+        component: 'card',
+        children: [
+          Node(component: 'text', text: 'West', props: {'fill': 'label'}),
+        ],
+      ),
+    ], {});
+    expect(result.single.children.map((n) => n.text), ['West', '12 kn']);
+  });
+
   test('paths resolve names and indexes', () {
     final s = scope();
     expect(text(lookup(s, 'goals.records.0.title')), 'A');

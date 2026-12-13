@@ -13,7 +13,7 @@ const POSTER_PREFIX: &str = "data:image/webp;base64,";
 const POSTER_MAX_CHARS: usize = 150_000;
 
 fn harbor() -> PathBuf {
-    Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/harbor")
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/seatropy")
 }
 
 fn spec() -> Spec {
