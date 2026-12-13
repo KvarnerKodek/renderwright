@@ -46,6 +46,7 @@ register("component", components);
 register("token", themes[keys(themes)[0]], "Tokens");
 register("asset", data.assets, "Assets");
 let selected =
+  items.find((i) => i.id === location.hash.slice(1)) ||
   items.find((i) => i.kind === "screen" && i.name === docs.home) || items[0];
 let zoom = 0,
   compare = false,
@@ -74,6 +75,7 @@ function byId(id) {
 function choose(item) {
   if (!item) return;
   selected = item;
+  history.replaceState(null, "", "#" + item.id);
   state = variant = "";
   zoom = 0;
   $("nav").classList.remove("open");

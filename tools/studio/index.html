@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Design library</title>
+  <link rel="stylesheet" href="library.css" />
+  <link rel="stylesheet" href="theme.css" />
+  <header>
+    <div><strong></strong><a id="editor">Open studio ↗</a></div>
+  </header>
+  <main>
+    <h1></h1>
+    <section>
+      <input
+        type="search"
+        aria-label="Search library"
+        placeholder="Search designs"
+      /><output aria-live="polite"></output>
+    </section>
+    <nav aria-label="Collections"></nav>
+    <div id="grid"></div>
+  </main>
+  <dialog aria-labelledby="name">
+    <div>
+      <strong id="name"></strong
+      ><button id="close" aria-label="Close preview">Close ×</button>
+    </div>
+    <img alt="" />
+    <div>
+      <a id="original" target="_blank" rel="noopener">Open PDF ↗</a
+      ><a id="source" target="_blank" rel="noopener">Source ↗</a
+      ><button id="prev" aria-label="Previous page">←</button><span></span
+      ><button id="next" aria-label="Next page">→</button>
+    </div>
+  </dialog>
+  <script type="module" src="library.js"></script>
+</html>

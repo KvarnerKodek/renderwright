@@ -39,3 +39,27 @@ Use trusted specifications and assets. Keep the preview service private. Studio 
 ## Verify changes
 
 Run `bash check.sh` for repository checks, Rust workspace tests, PDF composition tests and the viewer tests and build. For runtime changes, also run the [Flutter checks](flutter/renderwright_flutter/README.md). Read the [contribution rules](AGENTS.md) before adding fixtures or generated files.
+
+### Hosting a design library
+
+Generate the standalone Studio as usual. Link directly to an item with
+`studio.html#screen/home` or `studio.html#component/button`.
+For a searchable library copy the HTML, CSS and JS from `tools/studio` to a
+dedicated public directory with your generated Studio, previews, theme.css
+and catalog.json. Use trusted build outputs only. A minimal catalog looks like
+
+```json
+{"brand":"Example","title":"Library","editor":"studio.html","items":[
+  {"title":"Home","group":"Web","detail":"Screen","cover":"home.png","href":"studio.html#screen/home"},
+  {"title":"Sample","group":"Print","detail":"PDF","pages":["page.jpg"],"href":"sample.pdf"}
+]}
+```
+
+Serve the directory with your authenticated static host, or run
+`STUDIO_HEADER=X-Identity STUDIO_PREFIX=/library/ node tools/studio/serve.mjs public`
+behind a trusted reverse proxy on the same host. The server binds to loopback
+on PORT (default 8080). The proxy must authenticate and authorize every request,
+strip client identity headers and set the configured header itself. All local
+processes that can reach the port must be trusted. For custom authentication,
+import studio from serve.mjs and supply an async authorize(request) callback.
+Missing authorization denies access. Keep secrets and source files outside the root.

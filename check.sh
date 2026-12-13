@@ -2,6 +2,7 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 node tools/check-repository.mjs
+node --test tools/studio/serve.test.mjs
 npm --prefix tools/review ci --no-audit --no-fund
 export NODE_PATH="$PWD/tools/review/node_modules"
 npm --prefix tools/report ci --no-audit --no-fund
