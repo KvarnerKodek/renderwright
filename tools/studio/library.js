@@ -34,7 +34,19 @@ function filterBar(selector, values, current, select) {
 const dialog = $("dialog");
 $("#close").onclick = () => dialog.close();
 function preview(item) {
+  if (!item.pages) {
+    location.assign(item.href);
+    return;
+  }
   let page = 0;
+  dialog.classList.toggle("responsive", !!item.views);
+  $("#views").replaceChildren();
+  for (const [index, title] of (item.views || []).entries()) {
+    const button = document.createElement("button");
+    button.textContent = title;
+    button.onclick = () => show(index);
+    $("#views").append(button);
+  }
   $("#related").replaceChildren();
   for (const other of data.items) {
     if (!other.id || !item.id) continue;
@@ -50,6 +62,10 @@ function preview(item) {
   $("#source").href = item.source || "";
   function show(n) {
     page = Math.min(item.pages.length - 1, Math.max(0, n));
+    for (const [index, button] of [...$("#views").children].entries())
+      button.setAttribute("aria-pressed", index === page);
+    $("#original").textContent = item.views ? "Full size ↗" : "Open PDF ↗";
+    $("#original").href = item.views ? item.pages[page] : item.href;
     $("#name").textContent = item.labels?.[page] || item.title;
     $("dialog img").src = item.pages[page];
     $("dialog img").alt = item.title + " page " + (page + 1);

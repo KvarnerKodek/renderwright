@@ -211,3 +211,17 @@ button:disabled {
     padding: 6px 1px;
   }
 }
+#views:empty {
+  display: none;
+}
+#views {
+  justify-content: center;
+  margin-top: 8px;
+}
+.responsive img {
+  height: 65dvh;
+  background: var(--ink, #18222a);
+}
+.responsive {
+  width: min(94vw, 1250px);
+}

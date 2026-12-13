@@ -92,6 +92,12 @@ options(
   keys(breakpoints),
   keys(breakpoints).find((k) => breakpoints[k].fluid) || keys(breakpoints)[0],
 );
+const query = new URLSearchParams(location.search);
+for (const name of ["theme", "device"]) {
+  const select = $("#" + name);
+  if ([...select.options].some((o) => o.value === query.get(name)))
+    select.value = query.get(name);
+}
 const mode = () => $("#theme").value;
 function tree() {
   const parent = $("#tree"),

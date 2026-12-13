@@ -70,3 +70,20 @@ Groups filter within the selected section. Assign unique `id` values to
 documents and point each derived document's `parent` to its template ID.
 The preview links both directions. The publisher builds the documents and
 their previews before serving them. The viewer does not edit published files.
+
+### Native Flutter constants
+
+Use `node tools/flutter/tokens.mjs source.json tokens.g.dart` for existing
+Flutter widgets that consume compile-time constants. The input maps Dart class
+names to fields, each with a type and value. For example,
+`{"Surface":{"ink":{"type":"color","value":"#112233ff"}}}`.
+Supported types are color (CSS RGB or RGBA hex), number (double), string,
+strings and weight (100 to 900 in steps of 100). Resolve aliases in the
+source project before generating. No runtime package is needed.
+
+For native screen previews, set `pages` to an array of image paths and `views`
+to a corresponding array of viewport labels. The viewer offers size switching,
+keyboard navigation and an original-size image link. Use `startPage` to choose
+the initial view and `cover` for a separate gallery thumbnail.
+
+Open `studio.html?theme=dark&device=mobile#screen/home` to select an available theme and device for a screen.
