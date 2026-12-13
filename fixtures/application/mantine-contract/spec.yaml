@@ -1,0 +1,20 @@
+name: sample
+breakpoints:
+  phone:
+    width: 390
+    height: 844
+  tablet:
+    width: 834
+    height: 1194
+  desktop:
+    width: 1280
+    height: 800
+base: base
+themes:
+- light
+- dark
+components:
+- button
+- card
+screens:
+- home

@@ -1,0 +1,4 @@
+primitive: heading
+props:
+  level: 2
+  typography: '{type.h2}'

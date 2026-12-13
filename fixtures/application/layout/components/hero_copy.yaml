@@ -1,0 +1,5 @@
+primitive: stack
+props:
+  gap: '{space.5}'
+  padding: '{space.6}'
+  background: '{color.panel}'

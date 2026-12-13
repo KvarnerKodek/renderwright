@@ -1,0 +1,5 @@
+primitive: stack
+props:
+  gap: '{space.3}'
+  padding: '{space.3}'
+  height: '{size.leaf}'

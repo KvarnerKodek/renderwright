@@ -1,0 +1,75 @@
+primitive: grid
+props:
+  gap: '{space.10}'
+  track: '{track.half}'
+children:
+- id: standard
+  component: tier
+  variant: standard
+  children:
+  - component: split
+    children:
+    - component: item_title
+      text: Standard
+    - component: stack
+      children:
+      - component: price
+        text: Ten
+      - component: stat_label
+        text: units per month
+  - component: body
+    text: The first option includes the basic features.
+  - component: stack
+    props:
+      gap: '{space.2}'
+    children:
+    - component: body
+      text: First item
+    - component: body
+      text: Second item
+    - component: body
+      text: Third item
+    - component: body
+      text: Fourth item
+  - component: actions
+    children:
+    - id: standard-cta
+      component: button
+      variant: secondary
+      text: Get started
+      props:
+        href: mailto:contact@example.com
+- id: premium
+  component: tier
+  variant: highlighted
+  children:
+  - component: split
+    children:
+    - component: item_title
+      text: Premium
+    - component: stack
+      children:
+      - component: price
+        text: Twenty
+      - component: stat_label
+        text: units per month
+  - component: body
+    text: The second option includes additional features.
+  - component: stack
+    props:
+      gap: '{space.2}'
+    children:
+    - component: body
+      text: First item
+    - component: body
+      text: Second item
+    - component: body
+      text: Third item
+  - component: actions
+    children:
+    - id: premium-cta
+      component: button
+      variant: primary
+      text: Get started
+      props:
+        href: mailto:contact@example.com

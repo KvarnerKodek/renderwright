@@ -1,0 +1,20 @@
+{
+  "total": 3,
+  "records": [
+    {
+      "id": 1,
+      "title": "Review the draft",
+      "status": "open"
+    },
+    {
+      "id": 2,
+      "title": "Check the layout",
+      "status": "blocked"
+    },
+    {
+      "id": 3,
+      "title": null,
+      "status": "done"
+    }
+  ]
+}

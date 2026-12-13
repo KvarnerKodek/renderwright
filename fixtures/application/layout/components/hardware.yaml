@@ -1,0 +1,42 @@
+primitive: stack
+props:
+  gap: '{space.12}'
+children:
+- component: columns
+  props:
+    track: '{track.half}'
+  children:
+  - component: copy
+    children:
+    - component: eyebrow
+      text: Overview
+    - component: title
+      text: Section summary
+    - component: lead
+      text: Sample content for item 3 in this section.
+- component: columns
+  children:
+  - component: feature
+    children:
+    - component: item_title
+      text: Sample content for item 4 in this section.
+    - component: body
+      text: Sample content for item 5 in this section.
+  - component: feature
+    children:
+    - component: item_title
+      text: Sample content for item 6 in this section.
+    - component: body
+      text: Sample content for item 7 in this section.
+  - component: feature
+    children:
+    - component: item_title
+      text: Sample content for item 8 in this section.
+    - component: body
+      text: Sample content for item 9 in this section.
+  - component: feature
+    children:
+    - component: item_title
+      text: Sample content for item 10 in this section.
+    - component: body
+      text: Sample content for item 11 in this section.

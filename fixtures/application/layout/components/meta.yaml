@@ -1,0 +1,5 @@
+primitive: text
+props:
+  typography: '{type.meta}'
+  case: uppercase
+  color: '{color.ink-dim}'

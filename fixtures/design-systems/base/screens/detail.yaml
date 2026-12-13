@@ -1,0 +1,34 @@
+title: Goal
+params:
+- id
+data:
+  goal:
+    get: /api/v1/records/{{param.id}}
+    fixture: fixtures/goal.json
+body:
+- component: page
+  children:
+  - component: header
+    children:
+    - component: title
+      text: '{{goal.title}}'
+    - component: button
+      action:
+        back: true
+      variant: secondary
+      text: Back
+  - component: vstack
+    children:
+    - component: badge
+      text: '{{goal.status}}'
+    - component: subtitle
+      text: '{{goal.summary | default:No summary}}'
+    - component: button
+      when: goal.status != done
+      action:
+        post:
+          url: /api/v1/records/{{goal.id}}
+          body:
+            status: done
+        then: refresh
+      text: Mark done

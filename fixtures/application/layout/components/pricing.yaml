@@ -1,0 +1,57 @@
+primitive: stack
+props:
+  gap: '{space.12}'
+children:
+- component: columns
+  props:
+    track: '{track.half}'
+  children:
+  - component: copy
+    children:
+    - component: eyebrow
+      text: Options
+    - component: title
+      text: Compare the options
+    - component: lead
+      text: Sample content for item 3 in this section.
+  - component: columns
+    props:
+      gap: '{space.8}'
+    children:
+    - component: feature
+      children:
+      - component: item_title
+        text: Sample content for item 4 in this section.
+      - component: body
+        text: Sample content for item 5 in this section.
+    - component: feature
+      children:
+      - component: item_title
+        text: Sample content for item 6 in this section.
+      - component: body
+        text: Sample content for item 7 in this section.
+    - component: feature
+      children:
+      - component: item_title
+        text: Sample content for item 8 in this section.
+      - component: body
+        text: Sample content for item 9 in this section.
+    - component: feature
+      children:
+      - component: item_title
+        text: Sample content for item 10 in this section.
+      - component: body
+        text: Sample content for item 11 in this section.
+- component: columns
+  props:
+    track: '{track.half}'
+  children:
+  - component: copy
+    children:
+    - component: eyebrow
+      text: Sample content for item 12 in this section.
+    - component: subtitle
+      text: Sample content for item 13 in this section.
+    - component: lead
+      text: Sample content for item 14 in this section.
+- component: tiers

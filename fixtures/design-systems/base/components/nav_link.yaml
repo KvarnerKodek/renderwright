@@ -1,0 +1,11 @@
+primitive: link
+props:
+  typography: '{type.strong}'
+  padding_x: '{space.3}'
+  padding_y: '{space.2}'
+  radius: '{radius.control}'
+  color: '{color.ink2}'
+states:
+  selected:
+    background: '{color.tealtint}'
+    color: '{color.tealtext}'

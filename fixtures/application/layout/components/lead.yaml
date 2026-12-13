@@ -1,0 +1,4 @@
+primitive: text
+props:
+  typography: '{type.lead}'
+  color: '{color.ink-dim}'

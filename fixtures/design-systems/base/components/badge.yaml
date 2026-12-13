@@ -1,0 +1,18 @@
+primitive: badge
+props:
+  typography: '{type.caption}'
+  padding_x: '{space.3}'
+  padding_y: '{space.1}'
+  radius: '{radius.pill}'
+  background: '{color.tealtint}'
+  color: '{color.tealtext}'
+variants:
+  good:
+    background: '{color.goodtint}'
+    color: '{color.good}'
+  warn:
+    background: '{color.warntint}'
+    color: '{color.warn}'
+  bad:
+    background: '{color.badtint}'
+    color: '{color.bad}'

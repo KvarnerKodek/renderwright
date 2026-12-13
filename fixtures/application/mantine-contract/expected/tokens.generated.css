@@ -1,0 +1,68 @@
+/* sha256:6e02213abc4b3a86551369e873dc2c5eb2f1f42961bdcdd32d7d293248d44aca */
+:root {
+  --sample-color-accent-0: #f2f0ff;
+  --sample-color-accent-1: #e4dfff;
+  --sample-color-accent-2: #c6bcff;
+  --sample-color-accent-3: #a797ff;
+  --sample-color-accent-4: #8c78ff;
+  --sample-color-accent-5: #7b65fb;
+  --sample-color-accent-6: #6246d9;
+  --sample-color-accent-7: #5237c2;
+  --sample-color-accent-8: #4735a8;
+  --sample-color-accent-9: #33267a;
+  --sample-color-surface: #ffffff;
+  --sample-color-ink: #16151f;
+  --sample-color-line: #e1e1e8;
+  --sample-color-primary: #6246d9;
+  --sample-font-family-sans: Geist, system-ui, sans-serif;
+  --sample-font-family-mono: "Geist Mono", ui-monospace, monospace;
+  --sample-font-heading-h1: 600 1.85rem/1.25 Geist, system-ui, sans-serif;
+  --sample-font-heading-h1-letter-spacing: normal;
+  --sample-font-heading-h2: 600 1.15rem/1.35 Geist, system-ui, sans-serif;
+  --sample-font-heading-h2-letter-spacing: normal;
+  --sample-font-heading-h3: 600 1rem/1.4 Geist, system-ui, sans-serif;
+  --sample-font-heading-h3-letter-spacing: normal;
+  --sample-radius-sm: 6px;
+  --sample-radius-md: 10px;
+  --sample-radius-lg: 16px;
+  --sample-spacing-sm: 8px;
+  --sample-spacing-md: 16px;
+  --sample-spacing-lg: 24px;
+  --sample-shadow-sm: 0px 1px 2px 0px #16151f14;
+  --sample-opacity-disabled: 0.5;
+}
+
+[data-mantine-color-scheme=dark] {
+  --sample-color-surface: #16161f;
+  --sample-color-ink: #f1f1f6;
+  --sample-color-line: #32323f;
+  --sample-color-primary: #7b65fb;
+}
+
+.sample-button {
+  padding: var(--sample-spacing-sm);
+  border-radius: var(--sample-radius-md);
+}
+
+.sample-button[data-variant=filled] {
+  background: var(--sample-color-primary);
+  color: var(--sample-color-surface);
+}
+
+.sample-button[data-variant=subtle] {
+  background: var(--sample-color-surface);
+  color: var(--sample-color-primary);
+}
+
+.sample-button[data-state=disabled] {
+  opacity: var(--sample-opacity-disabled);
+}
+
+.sample-card {
+  gap: var(--sample-spacing-md);
+  padding: var(--sample-spacing-lg);
+  background: var(--sample-color-surface);
+  color: var(--sample-color-ink);
+  border-radius: var(--sample-radius-lg);
+  box-shadow: var(--sample-shadow-sm);
+}

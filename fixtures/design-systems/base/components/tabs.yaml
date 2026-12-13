@@ -1,0 +1,5 @@
+primitive: tabs
+props:
+  tab: tab
+  tablist: tablist
+  gap: '{space.3}'

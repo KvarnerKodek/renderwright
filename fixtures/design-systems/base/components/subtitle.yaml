@@ -1,0 +1,4 @@
+primitive: text
+props:
+  typography: '{type.body}'
+  color: '{color.mute}'

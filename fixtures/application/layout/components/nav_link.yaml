@@ -1,0 +1,11 @@
+primitive: link
+props:
+  typography: '{type.label}'
+  case: uppercase
+  color: '{color.ink-dim}'
+states:
+  default: {}
+  hover:
+    color: '{color.ink}'
+  active:
+    color: '{color.accent}'

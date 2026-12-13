@@ -1,0 +1,32 @@
+primitive: grid
+props:
+  gap: '{space.6}'
+  track: '{track.stat}'
+  padding: '{space.6}'
+children:
+- component: stat
+  children:
+  - component: stat_value
+    text: Twenty
+  - component: stat_label
+    text: Items shown
+- component: stat
+  children:
+  - component: stat_value
+    text: Monthly totals
+    props:
+      typography: '{type.heading}'
+  - component: stat_label
+    text: Time period
+- component: stat
+  children:
+  - component: stat_value
+    text: Five
+  - component: stat_label
+    text: Active lists
+- component: stat
+  children:
+  - component: stat_value
+    text: Daily
+  - component: stat_label
+    text: Update interval

@@ -1,0 +1,4 @@
+screens/home/desktop/dark
+card#hero primitive=stack flex=column gap={space.4} padding={space.4} background={color.bg} color={color.ink} radius={radius.md} box=0,0,1280,108
+  heading box=16,16,1248,20 "Minimal example"
+  button#cta variant=primary flex=row align=center justify=center padding={space.2} radius={radius.md} typography={type.body} background={color.accent} color={color.bg} box=16,52,1248,40 "Get started"

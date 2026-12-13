@@ -1,0 +1,19 @@
+primitive: button
+props:
+  typography: '{type.strong}'
+  padding_x: '{space.4}'
+  height: '{size.tap}'
+  radius: '{radius.control}'
+  background: '{color.teal}'
+  color: '{color.onaccent}'
+variants:
+  secondary:
+    background: '{color.panel}'
+    color: '{color.ink}'
+    border: '{border.line}'
+  ghost:
+    background: '{color.paper}'
+    color: '{color.teal}'
+states:
+  disabled:
+    opacity: '{opacity.disabled}'

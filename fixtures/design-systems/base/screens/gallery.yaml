@@ -1,0 +1,121 @@
+title: Gallery
+data:
+  goals:
+    get: /api/v1/records?kind=goal
+    fixture: fixtures/goals.json
+  metrics:
+    get: /api/v1/metrics/orders
+    fixture: fixtures/metrics.json
+body:
+- component: shell
+  children:
+  - component: nav
+    children:
+    - component: brand
+      text: Sample
+    - component: nav_link
+      action:
+        navigate: gallery
+      text: Gallery
+    - component: nav_link
+      action:
+        navigate: detail
+        params:
+          id: '1'
+      text: First goal
+  - component: page
+    children:
+    - component: header
+      children:
+      - component: title
+        text: Gallery
+      - component: badge
+        variant: good
+        text: '{{goals.total}} goals'
+    - component: vstack
+      children:
+      - component: subtitle
+        text: Every shared component with data from a fixture.
+      - component: tiles
+        children:
+        - component: tile
+          each: metrics.series
+          as: point
+          children:
+          - component: tile_value
+            text: '{{point.value | number}}'
+          - component: tile_label
+            text: '{{point.date | date}}'
+      - component: card
+        children:
+        - component: section_title
+          text: Orders
+        - component: chart
+          props:
+            series: metrics.series
+            x: date
+            y: value
+            kind: line
+      - component: card
+        children:
+        - component: section_title
+          text: Goals
+        - component: list
+          each: goals.records
+          as: goal
+          children:
+          - component: item
+            action:
+              navigate: detail
+              params:
+                id: '{{goal.id}}'
+            text: '{{goal.title | default:Untitled}}'
+            children:
+            - component: badge
+              when: goal.status != done
+              variant: warn
+              text: '{{goal.status}}'
+      - component: callout
+        children:
+        - component: strong
+          text: Heads up
+        - component: note
+          text: A callout holds a short message.
+    - component: card
+      children:
+      - component: section_title
+        text: Inputs
+      - component: field
+        props:
+          name: label
+          placeholder: Name
+          label: Name
+          type: text
+      - component: hstack
+        children:
+        - component: button
+          action:
+            post:
+              url: /api/v1/records/1
+              body:
+                title: '{{form.label}}'
+              method: put
+            then: refresh
+          text: Rename
+        - component: button
+          action:
+            post:
+              url: /api/v1/records/1
+              method: delete
+            then: back
+          variant: secondary
+          text: Remove
+      - component: slot
+        props:
+          name: map
+    - component: footer
+      children:
+      - component: fine
+        text: Sample report
+      - component: fine
+        text: Design system

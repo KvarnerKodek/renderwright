@@ -1,0 +1,16 @@
+name: report
+extends:
+- base
+overrides:
+  components:
+  - page
+themes: []
+page: page
+components:
+- page
+- book
+- leaf
+- image
+screens:
+- summary
+- details

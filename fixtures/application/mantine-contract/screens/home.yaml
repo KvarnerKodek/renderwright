@@ -1,0 +1,14 @@
+title: Home
+body:
+- id: hero
+  component: card
+  children:
+  - component: heading
+    text: Mantine contract
+    props:
+      level: 1
+      typography: '{font.heading.h1}'
+  - id: cta
+    component: button
+    variant: filled
+    text: Get started

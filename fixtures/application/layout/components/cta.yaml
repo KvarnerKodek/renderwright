@@ -1,0 +1,25 @@
+primitive: stack
+props:
+  direction: row
+  wrap: wrap
+  align: baseline
+  justify: between
+  gap: '{space.4}'
+children:
+- component: subtitle
+  text: Choose an action
+  props:
+    level: 2
+- component: actions
+  children:
+  - component: button
+    variant: secondary
+    text: Contact us
+    props:
+      href: mailto:contact@example.com
+  - id: footer-cta
+    component: button
+    variant: primary
+    text: Get started
+    props:
+      href: mailto:contact@example.com

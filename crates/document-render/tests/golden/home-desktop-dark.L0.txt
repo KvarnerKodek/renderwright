@@ -1,0 +1,4 @@
+screens/home/desktop/dark
+card#hero
+  heading "Minimal example"
+  button#cta "Get started"

@@ -1,0 +1,15 @@
+title: Home
+body:
+- id: hero
+  component: card
+  children:
+  - component: heading
+    text: Minimal example
+    props:
+      level: 1
+  - id: cta
+    component: button
+    variant: primary
+    text: Get started
+    props:
+      href: /start

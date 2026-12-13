@@ -1,0 +1,47 @@
+title: '{{t.details}}'
+pages: 3
+body:
+- component: book
+  children:
+  - component: leaf
+    children:
+    - component: title
+      text: '{{t.heading}}'
+    - component: image
+      props:
+        src: assets/render.png
+        alt: '{{t.color_bands}}'
+    - component: figure
+      props:
+        src: assets/marker.svg
+        alt: '{{t.half_width}}'
+  - component: leaf
+    children:
+    - component: title
+      text: '{{t.details}}'
+    - component: table
+      children:
+      - component: tr
+        children:
+        - component: th
+          text: '{{t.item}}'
+        - component: th
+          variant: num
+          text: '{{t.count}}'
+      - component: tr
+        children:
+        - component: td
+          text: '{{t.sample}}'
+        - component: td
+          variant: num
+          text: '12'
+  - component: leaf
+    children:
+    - component: title
+      text: '{{t.notes}}'
+    - component: list
+      children:
+      - component: item
+        text: '{{t.first_entry}}'
+      - component: item
+        text: '{{t.second_entry}}'

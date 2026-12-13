@@ -1,0 +1,81 @@
+name: base
+breakpoints:
+  desktop:
+    width: 1280
+    height: 800
+    fluid: true
+  tablet:
+    width: 820
+    height: 1180
+    fluid: true
+  ipad-portrait:
+    width: 1024
+    height: 1366
+    fluid: true
+  ipad-landscape:
+    width: 1366
+    height: 1024
+    fluid: true
+  mobile:
+    width: 390
+    height: 844
+    fluid: true
+  a4-portrait:
+    width: 794
+    height: 1123
+    paper: true
+  a4-landscape:
+    width: 1123
+    height: 794
+    paper: true
+themes:
+- light
+- dark
+page: page
+components:
+- page
+- header
+- brand
+- title
+- section_title
+- subtitle
+- meta
+- note
+- fine
+- rule
+- hairline
+- hstack
+- vstack
+- cols2
+- cols3
+- tile
+- tiles
+- tile_value
+- tile_label
+- card
+- table
+- tr
+- th
+- td
+- list
+- item
+- badge
+- chip
+- button
+- field
+- slot
+- tabs
+- tab
+- tablist
+- panel
+- details
+- callout
+- figure
+- footer
+- chart
+- shell
+- nav
+- nav_link
+screens:
+- gallery
+- detail

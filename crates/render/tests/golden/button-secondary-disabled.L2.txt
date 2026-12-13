@@ -1,0 +1,2 @@
+components/button/secondary/disabled/mobile/light
+button variant=secondary state=disabled flex=row align=center justify=center padding={space.2} radius={radius.md} typography={type.body} background={color.bg} color={color.ink} opacity={opacity.disabled} box=0,0,64,40 "button"

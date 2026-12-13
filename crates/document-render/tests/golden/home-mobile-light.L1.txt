@@ -1,0 +1,4 @@
+screens/home/mobile/light
+card#hero primitive=stack flex=column gap={space.4} padding={space.4} background={color.bg} color={color.ink} radius={radius.md}
+  heading "Minimal example"
+  button#cta variant=primary flex=row align=center justify=center padding={space.2} radius={radius.md} typography={type.body} background={color.accent} color={color.bg} "Get started"

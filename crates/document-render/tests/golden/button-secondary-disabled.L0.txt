@@ -1,0 +1,2 @@
+components/button/secondary/disabled/mobile/light
+button "button"

@@ -1,0 +1,44 @@
+primitive: stack
+props:
+  direction: row
+  wrap: wrap
+  align: center
+  justify: between
+  gap: '{space.6}'
+  padding: '{space.5}'
+  background: '{color.bg}'
+  color: '{color.ink}'
+children:
+- component: brand
+  text: Sample
+  props:
+    href: '#home'
+- id: nav
+  component: nav
+  props:
+    wrap: wrap
+  children:
+  - component: nav_link
+    text: Overview
+    props:
+      href: '#product'
+  - component: nav_link
+    text: Features
+    props:
+      href: '#capabilities'
+  - component: nav_link
+    text: Options
+    props:
+      href: '#pricing'
+  - component: nav_link
+    text: Updates
+    props:
+      href: '#news'
+- component: actions
+  children:
+  - id: header-cta
+    component: button
+    variant: primary
+    text: Get started
+    props:
+      href: mailto:contact@example.com

@@ -1,0 +1,3 @@
+primitive: panel
+props:
+  padding_y: '{space.4}'

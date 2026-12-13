@@ -1,0 +1,21 @@
+title: Layout
+body:
+- id: header
+  component: header
+- id: home
+  component: hero_media
+- id: stats
+  component: stats
+- id: main
+  component: main
+  children:
+  - id: product
+    component: hardware
+  - id: capabilities
+    component: features
+  - id: pricing
+    component: pricing
+  - id: news
+    component: news
+- id: footer
+  component: footer

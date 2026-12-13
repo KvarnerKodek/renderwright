@@ -1,0 +1,4 @@
+screens/home/mobile/light
+card#hero
+  heading "Minimal example"
+  button#cta "Get started"

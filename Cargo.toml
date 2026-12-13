@@ -1,0 +1,17 @@
+[workspace]
+resolver = "3"
+members = [
+    "crates/spec",
+    "crates/render",
+    "crates/server",
+    "crates/mcp",
+    "crates/codegen",
+    "crates/cli",
+    "crates/document-spec",
+    "crates/document-render",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+publish = false
