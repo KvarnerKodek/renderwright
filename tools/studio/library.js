@@ -4,13 +4,47 @@ document.title = data.title;
 $("strong").textContent = data.brand;
 $("h1").textContent = data.title;
 $("#editor").href = data.editor;
-const groups = ["All", ...new Set(data.items.map((x) => x.group))];
-let group =
-  groups.find((name) => encodeURI(name) === location.hash.slice(1)) || "All";
+const levels = Object.keys(data.sections || {});
+const hash = location.hash.slice(1);
+let group = data.items.find((x) => encodeURI(x.group) === hash)?.group || "All";
+let level =
+  levels.find((x) => encodeURI(x) === hash) ||
+  data.items.find((x) => x.group === group)?.section ||
+  data.home ||
+  levels[0];
+function filterBar(selector, values, current, select) {
+  $(selector).replaceChildren(
+    ...values.map((name) => {
+      const b = document.createElement("button");
+      b.textContent = name;
+      b.setAttribute("aria-pressed", current === name);
+      b.onclick = () => {
+        select(name);
+        history.replaceState(
+          null,
+          "",
+          "#" + encodeURI(group === "All" ? level || "" : group),
+        );
+        render();
+      };
+      return b;
+    }),
+  );
+}
 const dialog = $("dialog");
 $("#close").onclick = () => dialog.close();
 function preview(item) {
   let page = 0;
+  $("#related").replaceChildren();
+  for (const other of data.items) {
+    if (!other.id || !item.id) continue;
+    const parent = other.id === item.parent;
+    if (!parent && other.parent !== item.id) continue;
+    const link = document.createElement("button");
+    link.textContent = (parent ? "Based on · " : "Uses this · ") + other.title;
+    link.onclick = () => preview(other);
+    $("#related").append(link);
+  }
   $("#original").href = item.href;
   $("#source").hidden = !item.source;
   $("#source").href = item.source || "";
@@ -30,11 +64,24 @@ function preview(item) {
     if (e.key === "ArrowRight") show(page + 1);
   };
   show(item.startPage ?? 0);
-  dialog.showModal();
+  if (!dialog.open) dialog.showModal();
 }
 function render() {
   const q = $("input").value.trim().toLowerCase();
-  const items = data.items.filter(
+  const visible = data.items.filter((x) => !level || level === x.section);
+  filterBar("#levels", levels, level, (name) => {
+    level = name;
+    group = "All";
+    $("input").value = "";
+  });
+  $("#description").textContent = data.sections?.[level] || "";
+  filterBar(
+    "#groups",
+    ["All", ...new Set(visible.map((x) => x.group))],
+    group,
+    (name) => (group = name),
+  );
+  const items = visible.filter(
     (x) =>
       (group === "All" || x.group === group) &&
       [x.title, x.group, x.detail].join(" ").toLowerCase().includes(q),
@@ -42,8 +89,6 @@ function render() {
   $("output").textContent = items.length
     ? items.length + " designs"
     : "No matches";
-  for (const b of $("nav").children)
-    b.setAttribute("aria-pressed", b.textContent === group);
   $("#grid").replaceChildren(
     ...items.map((x) => {
       const a = document.createElement(x.pages ? "button" : "a");
@@ -56,21 +101,13 @@ function render() {
       const title = document.createElement("b");
       title.textContent = x.title;
       const detail = document.createElement("small");
+      const base = data.items.find((y) => y.id && y.id === x.parent);
       detail.textContent = x.group + "   /   " + x.detail;
+      if (base) detail.textContent += " · " + base.title;
       a.append(img, detail, title);
       return a;
     }),
   );
-}
-for (const name of groups) {
-  const b = document.createElement("button");
-  b.textContent = name;
-  b.onclick = () => {
-    group = name;
-    history.replaceState(null, "", "#" + name);
-    render();
-  };
-  $("nav").append(b);
 }
 $("input").oninput = render;
 render();

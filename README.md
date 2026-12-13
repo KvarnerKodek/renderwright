@@ -63,3 +63,10 @@ strip client identity headers and set the configured header itself. All local
 processes that can reach the port must be trusted. For custom authentication,
 import studio from serve.mjs and supply an async authorize(request) callback.
 Missing authorization denies access. Keep secrets and source files outside the root.
+
+For a hierarchy, define `sections` as a map from section names to descriptions,
+choose a default `home` section and give every item a matching `section`.
+Groups filter within the selected section. Assign unique `id` values to
+documents and point each derived document's `parent` to its template ID.
+The preview links both directions. The publisher builds the documents and
+their previews before serving them. The viewer does not edit published files.

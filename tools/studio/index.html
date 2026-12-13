@@ -10,6 +10,8 @@
   </header>
   <main>
     <h1></h1>
+    <nav id="levels" aria-label="Library sections"></nav>
+    <p id="description"></p>
     <section>
       <input
         type="search"
@@ -17,7 +19,7 @@
         placeholder="Search designs"
       /><output aria-live="polite"></output>
     </section>
-    <nav aria-label="Collections"></nav>
+    <nav id="groups" aria-label="Collections"></nav>
     <div id="grid"></div>
   </main>
   <dialog aria-labelledby="name">
@@ -25,6 +27,7 @@
       <strong id="name"></strong
       ><button id="close" aria-label="Close preview">Close ×</button>
     </div>
+    <div id="related"></div>
     <img alt="" />
     <div>
       <a id="original" target="_blank" rel="noopener">Open PDF ↗</a

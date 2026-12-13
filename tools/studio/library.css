@@ -162,3 +162,52 @@ button:disabled {
     margin-top: 30px;
   }
 }
+#levels {
+  border-bottom: 1px solid #cbd6df;
+  margin-bottom: 12px;
+  gap: 14px;
+}
+#levels button {
+  background: transparent;
+  color: var(--muted);
+  font: 600 18px var(--head, system-ui);
+  border: none;
+  border-radius: 0;
+  padding: 12px 4px;
+  border-bottom: 3px solid transparent;
+}
+#levels [aria-pressed="true"] {
+  color: var(--ink);
+  border-color: var(--ink);
+}
+#description {
+  color: var(--muted);
+  line-height: 1.55;
+  margin: 10px 0 24px;
+}
+#related {
+  max-height: 92px;
+  overflow: auto;
+  margin-top: 8px;
+}
+#related button {
+  font-size: 12px;
+  padding: 6px 10px;
+}
+#grid small {
+  line-height: 1.5;
+}
+#levels:empty,
+#description:empty,
+#related:empty {
+  display: none;
+}
+@media (max-width: 600px) {
+  #levels {
+    gap: 4px 12px;
+  }
+  #levels button {
+    font-size: 15px;
+    padding: 6px 1px;
+  }
+}
