@@ -7,6 +7,7 @@ import { pathToFileURL } from "node:url";
 const types = {
   ".html": "text/html; charset=utf-8",
   ".js": "text/javascript",
+  ".mjs": "text/javascript",
   ".css": "text/css",
   ".json": "application/json",
   ".pdf": "application/pdf",
@@ -17,10 +18,11 @@ const types = {
   ".txt": "text/plain",
 };
 
-export async function studio(root, { prefix = "/", authorize } = {}) {
+export async function studio(root, { prefix = "/", authorize, publish } = {}) {
   const base = await realpath(root);
   if (!/^\/(?:[a-zA-Z0-9_-]+\/)*$/.test(prefix))
     throw Error("Invalid mount path");
+  let busy = false;
   return createServer(async (req, res) => {
     res.setHeader("Cache-Control", "private, no-store");
     res.setHeader("X-Content-Type-Options", "nosniff");
@@ -31,6 +33,25 @@ export async function studio(root, { prefix = "/", authorize } = {}) {
     };
     try {
       if (!(await authorize?.(req))) return fail(401);
+      if (publish && req.method === "POST" && req.url === prefix + "publish") {
+        if (
+          req.headers.origin !== "http://127.0.0.1:" + req.socket.localPort ||
+          req.headers["x-studio-action"] !== "publish"
+        )
+          return fail(403);
+        if (busy) return fail(409);
+        busy = true;
+        try {
+          await publish();
+          res.writeHead(204);
+          res.end();
+        } catch (error) {
+          console.error(error);
+          busy = false;
+          fail(500);
+        }
+        return;
+      }
       if (!["GET", "HEAD"].includes(req.method)) return fail(405);
       const path = decodeURIComponent(req.url.split("?")[0]);
       if (

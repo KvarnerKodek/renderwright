@@ -6,35 +6,90 @@
   <link rel="stylesheet" href="library.css" />
   <link rel="stylesheet" href="theme.css" />
   <header>
-    <div><strong></strong><a id="editor">Open studio ↗</a></div>
+    <div>
+      <strong></strong>
+      <nav id="areas" aria-label="Library areas"></nav>
+      <a id="editor">Open editor ↗</a>
+    </div>
   </header>
   <main>
-    <h1></h1>
+    <div id="release" hidden>
+      <div>
+        <b>Publication review</b>
+        <p id="summary"></p>
+      </div>
+      <button id="changes">Show changes</button
+      ><button id="publish" hidden>Publish release</button>
+    </div>
     <nav id="levels" aria-label="Library sections"></nav>
-    <p id="description"></p>
     <section>
+      <div>
+        <h1></h1>
+        <p id="description"></p>
+      </div>
       <input
         type="search"
-        aria-label="Search library"
-        placeholder="Search designs"
-      /><output aria-live="polite"></output>
+        aria-label="Search section"
+        placeholder="Search this section"
+      />
     </section>
-    <nav id="groups" aria-label="Collections"></nav>
+    <section>
+      <nav id="groups" aria-label="Collections"></nav>
+      <output aria-live="polite"></output>
+    </section>
     <div id="grid"></div>
+    <footer><a id="workflow" hidden>How to publish ↗</a></footer>
   </main>
   <dialog aria-labelledby="name">
-    <div>
-      <strong id="name"></strong
+    <div class="bar">
+      <button id="back">← Back</button><strong id="name"></strong
       ><button id="close" aria-label="Close preview">Close ×</button>
     </div>
-    <div id="related"></div>
-    <div id="views" role="group" aria-label="Preview size"></div>
-    <img alt="" />
-    <div>
-      <a id="original" target="_blank" rel="noopener">Open PDF ↗</a
-      ><a id="source" target="_blank" rel="noopener">Source ↗</a
-      ><button id="prev" aria-label="Previous page">←</button><span></span
-      ><button id="next" aria-label="Next page">→</button>
+    <div class="workspace">
+      <article>
+        <div id="views" role="group" aria-label="Preview size"></div>
+        <div id="canvas">
+          <figure>
+            <figcaption></figcaption>
+            <img id="image" alt="" />
+          </figure>
+          <figure id="before" hidden>
+            <figcaption></figcaption>
+            <img alt="" />
+          </figure>
+        </div>
+        <div class="bar">
+          <a id="original" target="_blank" rel="noopener"></a
+          ><button id="compare">Compare</button
+          ><button id="prev" aria-label="Previous page">←</button><span></span
+          ><button id="next" aria-label="Next page">→</button>
+        </div>
+        <div id="pair" hidden>
+          <label
+            >Compare with
+            <select id="alternative"></select></label
+          ><label
+            >Local image
+            <input
+              type="file"
+              id="file"
+              accept="image/png,image/jpeg,image/webp"
+          /></label>
+        </div>
+      </article>
+      <aside>
+        <small id="context"></small>
+        <h2></h2>
+        <p id="detail"></p>
+        <a id="source" target="_blank" rel="noopener">View source ↗</a>
+        <div id="variants"></div>
+        <div id="related"></div>
+        <label id="scope"
+          ><input type="checkbox" id="deep" /> Include indirect links</label
+        >
+        <div id="dependencies"></div>
+        <div id="used"></div>
+      </aside>
     </div>
   </dialog>
   <script type="module" src="library.js"></script>

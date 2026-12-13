@@ -303,3 +303,16 @@ input[type="color"] {
     transition: background 160ms ease;
   }
 }
+
+.embedded :is(header, nav, aside, .toolbar, #caption) {
+  display: none;
+}
+.embedded #workspace,
+.embedded main {
+  display: block;
+  height: 100dvh;
+}
+.embedded #canvas {
+  height: 100%;
+  border: none;
+}

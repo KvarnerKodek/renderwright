@@ -44,7 +44,7 @@ Run `bash check.sh` for repository checks, Rust workspace tests, PDF composition
 
 Generate the standalone Studio as usual. Link directly to an item with
 `studio.html#screen/home` or `studio.html#component/button`.
-For a searchable library copy the HTML, CSS and JS from `tools/studio` to a
+For a searchable library copy `index.html`, `library.css`, `library.js` and `graph.mjs` from `tools/studio` to a
 dedicated public directory with your generated Studio, previews, theme.css
 and catalog.json. Use trusted build outputs only. A minimal catalog looks like
 
@@ -70,6 +70,27 @@ Groups filter within the selected section. Assign unique `id` values to
 documents and point each derived document's `parent` to its template ID.
 The preview links both directions. The publisher builds the documents and
 their previews before serving them. The viewer does not edit published files.
+
+### Library relationships and review
+
+Use `areas` to map top-level names to ordered arrays of section names. The
+optional `aliases` map preserves old links. Use `#item/<encoded ID>` for a
+specific design. Each item's `dependencies` array names the other designs
+it consumes. A parent counts as a dependency unless `reference` is true.
+The graph rejects duplicate IDs, missing dependencies and cycles. Supply a
+`source` URL and optional `themes`, `devices`, `states` and `variants` arrays
+for an interactive editor item. Set `interactive` to true for its editor link.
+The embedded preview ignores saved proposals. Compare accepts a second
+catalog item or a local raster image that stays in the browser.
+
+For an optional gated review, run
+`node tools/studio/review.mjs candidate baseline review-directory command [args...]`
+with private directories containing static builds. The third directory must
+be new. Compare uses matching IDs and page images. Only the temporary review
+copy contains the baseline comparisons. The private link binds to loopback
+and expires when the process exits. Keep the link private. The host command
+must validate and publish the frozen candidate and handle rollback. The
+normal static host provides no publication handler.
 
 ### Native Flutter constants
 

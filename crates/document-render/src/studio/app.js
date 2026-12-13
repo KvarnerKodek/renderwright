@@ -47,18 +47,23 @@ register("token", themes[keys(themes)[0]], "Tokens");
 register("asset", data.assets, "Assets");
 let selected =
   items.find((i) => i.id === location.hash.slice(1)) ||
-  items.find((i) => i.kind === "screen" && i.name === docs.home) || items[0];
+  items.find((i) => i.kind === "screen" && i.name === docs.home) ||
+  items[0];
 let zoom = 0,
   compare = false,
   variant = "",
   state = "",
   pending = [],
   historyStack = [];
+const query = new URLSearchParams(location.search);
+const embedded = query.get("preview") === "1";
+document.body.classList.toggle("embedded", embedded);
 const storageKey = "rw-studio:" + location.pathname + ":" + data.name;
 try {
-  pending = JSON.parse(localStorage.getItem(storageKey) || "[]");
+  if (!embedded) pending = JSON.parse(localStorage.getItem(storageKey) || "[]");
 } catch {}
 function persist() {
+  if (embedded) return;
   try {
     localStorage.setItem(storageKey, JSON.stringify(pending));
   } catch {}
@@ -92,7 +97,6 @@ options(
   keys(breakpoints),
   keys(breakpoints).find((k) => breakpoints[k].fluid) || keys(breakpoints)[0],
 );
-const query = new URLSearchParams(location.search);
 for (const name of ["theme", "device"]) {
   const select = $("#" + name);
   if ([...select.options].some((o) => o.value === query.get(name)))
@@ -576,5 +580,16 @@ $canvas.onpointerdown = (e) => {
 };
 if (selected) {
   choose(selected);
+  if (selected.kind === "component") {
+    const component = components[selected.name];
+    if (keys(component.states).includes(query.get("state")))
+      state = query.get("state");
+    if (keys(component.variants).includes(query.get("variant")))
+      variant = query.get("variant");
+    if (state || variant) {
+      inspector();
+      render();
+    }
+  }
   new ResizeObserver(render).observe($canvas);
 }
