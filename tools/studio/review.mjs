@@ -1,3 +1,4 @@
+import { realpathSync } from "node:fs";
 import { createHash, randomBytes } from "node:crypto";
 import { readFile, writeFile, copyFile, mkdir, cp } from "node:fs/promises";
 import { resolve, join, extname, sep } from "node:path";
@@ -101,8 +102,9 @@ export async function reviewServer(root, publish) {
   return { server, url: "http://127.0.0.1:" + server.address().port + prefix };
 }
 if (
-  process.argv[1] &&
-  pathToFileURL(process.argv[1]).href === import.meta.url
+  import.meta.main ??
+  (process.argv[1] &&
+    pathToFileURL(realpathSync(process.argv[1])).href === import.meta.url)
 ) {
   const [candidate, baseline, review, command, ...args] = process.argv.slice(2);
   if (!command)

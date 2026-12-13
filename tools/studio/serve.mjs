@@ -1,3 +1,4 @@
+import { realpathSync } from "node:fs";
 import { createServer } from "node:http";
 import { realpath, stat } from "node:fs/promises";
 import { createReadStream } from "node:fs";
@@ -84,8 +85,9 @@ export async function studio(root, { prefix = "/", authorize, publish } = {}) {
   });
 }
 if (
-  process.argv[1] &&
-  import.meta.url === pathToFileURL(process.argv[1]).href
+  import.meta.main ??
+  (process.argv[1] &&
+    pathToFileURL(realpathSync(process.argv[1])).href === import.meta.url)
 ) {
   const { STUDIO_HEADER, STUDIO_PREFIX: prefix, PORT = 8080 } = process.env;
   if (!STUDIO_HEADER || !/^[a-z0-9-]+$/i.test(STUDIO_HEADER))

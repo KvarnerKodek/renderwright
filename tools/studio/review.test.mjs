@@ -51,3 +51,14 @@ test("Review keeps old images out of the candidate and only publishes once", asy
   assert.equal(await post(headers), 409);
   assert.equal(count, 1);
 });
+test("A linked review entry point runs its argument checks", async (t) => {
+  const { symlink } = await import("node:fs/promises");
+  const { spawnSync } = await import("node:child_process");
+  const dir = await mkdtemp(join(tmpdir(), "entry-"));
+  t.after(() => rm(dir, { recursive: true, force: true }));
+  const file = join(dir, "review.mjs");
+  await symlink(new URL("./review.mjs", import.meta.url), file);
+  const result = spawnSync(process.execPath, [file], { encoding: "utf8" });
+  assert.notEqual(result.status, 0);
+  assert.match(result.stderr, /Provide candidate/);
+});
