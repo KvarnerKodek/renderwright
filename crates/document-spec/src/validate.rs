@@ -90,6 +90,8 @@ pub const CONTENT_PROPS: &[&str] = &[
     "src",
     "alt",
     "href",
+    "target",
+    "rel",
     "type",
     "name",
     "placeholder",

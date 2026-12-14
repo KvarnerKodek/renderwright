@@ -204,3 +204,71 @@ async fn studio_and_catalog_use_the_native_spec_offline() {
     assert!(html.contains("allow-same-origin"));
     assert!(!html.contains("allow-scripts"));
 }
+
+#[tokio::test]
+async fn fragment_and_full_stylesheet_support_embedded_web_shells() {
+    let frag = parse(args(&["fragment", &base(), "summary", "--theme", "light"])).unwrap();
+    assert_eq!(frag.command, Command::Fragment);
+    let markup = String::from_utf8(run(&frag).await.unwrap().bytes).unwrap();
+    assert!(markup.contains("data-rw-component"));
+    assert!(!markup.contains("<!doctype html>"));
+    assert!(!markup.contains("<body"));
+
+    let tokens_only = parse(args(&["css", &base(), "--theme", "light"])).unwrap();
+    let tokens_css = String::from_utf8(run(&tokens_only).await.unwrap().bytes).unwrap();
+    assert!(tokens_css.starts_with(":root{"));
+    assert!(!tokens_css.contains("[data-rw-component="));
+
+    let full = parse(args(&["css", &base(), "--theme", "light", "--components"])).unwrap();
+    assert!(full.components);
+    let full_css = String::from_utf8(run(&full).await.unwrap().bytes).unwrap();
+    assert!(full_css.starts_with(":root{"));
+    assert!(full_css.contains("[data-rw-component="));
+}
+
+#[tokio::test]
+async fn fragment_emits_link_target_rel_and_nav_label() {
+    let dir = tempfile::tempdir().unwrap();
+    std::fs::create_dir_all(dir.path().join("tokens")).unwrap();
+    std::fs::create_dir_all(dir.path().join("components")).unwrap();
+    std::fs::create_dir_all(dir.path().join("screens")).unwrap();
+    std::fs::write(
+        dir.path().join("spec.yaml"),
+        "name: shell-test\nthemes: [light]\nbreakpoints:\n  desktop: {width: 1440, height: 900, fluid: true}\ncomponents: [bar, ext]\nscreens: [header]\n",
+    )
+    .unwrap();
+    std::fs::write(
+        dir.path().join("tokens/light.tokens.json"),
+        r##"{"color":{"$type":"color","ink":{"$value":"#0A1C36"}}}"##,
+    )
+    .unwrap();
+    std::fs::write(
+        dir.path().join("components/bar.yaml"),
+        "primitive: nav\nprops:\n  label: Primary\n",
+    )
+    .unwrap();
+    std::fs::write(
+        dir.path().join("components/ext.yaml"),
+        "primitive: link\nprops:\n  color: \"{color.ink}\"\n  target: _blank\n  rel: noopener\n",
+    )
+    .unwrap();
+    std::fs::write(
+        dir.path().join("screens/header.yaml"),
+        "title: Header\nbody:\n  - component: bar\n    children:\n      - component: ext\n        text: Bearing\n        props:\n          href: https://company.seatropy.com/#Compute\n",
+    )
+    .unwrap();
+
+    let frag = parse(args(&[
+        "fragment",
+        dir.path().to_str().unwrap(),
+        "header",
+        "--theme",
+        "light",
+    ]))
+    .unwrap();
+    let markup = String::from_utf8(run(&frag).await.unwrap().bytes).unwrap();
+    assert!(markup.contains(r#"aria-label="Primary""#));
+    assert!(markup.contains(r#"href="https://company.seatropy.com/#Compute""#));
+    assert!(markup.contains(r#"target="_blank""#));
+    assert!(markup.contains(r#"rel="noopener""#));
+}

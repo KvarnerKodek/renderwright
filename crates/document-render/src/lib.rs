@@ -9,6 +9,6 @@ pub use browser::{
 };
 pub use css::theme_rule;
 pub use export::{Axis, Bounds, Export, Issue, Level, Scope, Tree, TreeNode, issues};
-pub use html::{Error, html, pages};
+pub use html::{Error, fragment, html, pages, stylesheet};
 pub use matrix::{Cell, Target, matrix};
 pub mod studio;

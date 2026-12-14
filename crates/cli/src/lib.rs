@@ -3,8 +3,8 @@ use std::path::{Path, PathBuf};
 use renderwright_render::{Browser, Cell, Level, Target};
 use renderwright_spec::{Spec, bundle, diff, lint, load, read_base, save};
 
-pub const USAGE: &str = "usage: renderwright <html|pdf|png|check> <spec-dir> <screen> \
-[--theme NAME] [--breakpoint NAME] [--locale NAME] [--outline L0|L1|L2] [-o FILE]\n       renderwright fmt|diff <spec-dir>\n       renderwright bundle|catalog|studio <spec-dir> -o FILE\n       renderwright explore|compare|audit|review|export <spec-dir> -o DIR [--help]\n       renderwright css <spec-dir> [--theme NAME] -o FILE";
+pub const USAGE: &str = "usage: renderwright <html|fragment|pdf|png|check> <spec-dir> <screen> \
+[--theme NAME] [--breakpoint NAME] [--locale NAME] [--outline L0|L1|L2] [-o FILE]\n       renderwright fmt|diff <spec-dir>\n       renderwright bundle|catalog|studio <spec-dir> -o FILE\n       renderwright explore|compare|audit|review|export <spec-dir> -o DIR [--help]\n       renderwright css <spec-dir> [--theme NAME] [--components] [-o FILE]";
 
 const CHROMES: &[&str] = &[
     "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
@@ -15,6 +15,7 @@ const CHROMES: &[&str] = &[
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Command {
     Html,
+    Fragment,
     Pdf,
     Png,
     Check,
@@ -35,6 +36,7 @@ pub struct Args {
     pub breakpoint: Option<String>,
     pub locale: Option<String>,
     pub outline: Option<Level>,
+    pub components: bool,
     pub out: Option<PathBuf>,
 }
 
@@ -42,6 +44,7 @@ pub fn parse<I: IntoIterator<Item = String>>(args: I) -> Result<Args, String> {
     let mut args = args.into_iter();
     let command = match args.next().as_deref() {
         Some("html") => Command::Html,
+        Some("fragment") => Command::Fragment,
         Some("pdf") => Command::Pdf,
         Some("png") => Command::Png,
         Some("check") => Command::Check,
@@ -62,6 +65,7 @@ pub fn parse<I: IntoIterator<Item = String>>(args: I) -> Result<Args, String> {
         breakpoint: None,
         locale: None,
         outline: None,
+        components: false,
         out: None,
     };
     while let Some(arg) = args.next() {
@@ -70,6 +74,7 @@ pub fn parse<I: IntoIterator<Item = String>>(args: I) -> Result<Args, String> {
             "--theme" => parsed.theme = Some(value("--theme")?),
             "--breakpoint" => parsed.breakpoint = Some(value("--breakpoint")?),
             "--locale" => parsed.locale = Some(value("--locale")?),
+            "--components" => parsed.components = true,
             "--outline" => {
                 parsed.outline = Some(match value("--outline")?.as_str() {
                     "L0" => Level::L0,
@@ -182,15 +187,23 @@ pub async fn run(args: &Args) -> Result<Output, String> {
         });
     }
     if args.command == Command::Css {
-        let theme = match &args.theme {
-            Some(name) => spec
+        let theme_name = match &args.theme {
+            Some(name) if spec.themes.contains_key(name) => name.clone(),
+            Some(name) => return Err(format!("no theme `{name}` in the spec")),
+            None => spec
                 .themes
-                .get(name)
-                .ok_or_else(|| format!("no theme `{name}` in the spec"))?,
-            None => spec.themes.values().next().ok_or("the spec has no theme")?,
+                .keys()
+                .next()
+                .cloned()
+                .ok_or("the spec has no theme")?,
+        };
+        let css = if args.components {
+            renderwright_render::stylesheet(&spec, &theme_name).map_err(|e| e.to_string())?
+        } else {
+            format!("{}\n", renderwright_render::theme_rule(&spec.themes[&theme_name]))
         };
         return Ok(Output {
-            bytes: format!("{}\n", renderwright_render::theme_rule(theme)).into_bytes(),
+            bytes: css.into_bytes(),
             report: String::new(),
             failed: false,
         });
@@ -223,6 +236,14 @@ pub async fn run(args: &Args) -> Result<Output, String> {
         let bytes = renderwright_render::document(&html).into_bytes();
         return Ok(Output {
             bytes,
+            report: String::new(),
+            failed: false,
+        });
+    }
+    if args.command == Command::Fragment {
+        let fragment = renderwright_render::fragment(&spec, &cell).map_err(|e| e.to_string())?;
+        return Ok(Output {
+            bytes: fragment.into_bytes(),
             report: String::new(),
             failed: false,
         });
@@ -273,6 +294,7 @@ async fn render(
             }
         }
         Command::Html
+        | Command::Fragment
         | Command::Fmt
         | Command::Diff
         | Command::Bundle

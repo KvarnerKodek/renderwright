@@ -33,17 +33,11 @@ pub fn pages(spec: &Spec, cell: &Cell) -> u32 {
     }
 }
 
-/// The standalone HTML document for one cell of a valid spec.
-pub fn html(spec: &Spec, cell: &Cell) -> Result<String, Error> {
-    let theme = spec
-        .themes
-        .get(&cell.theme)
-        .ok_or_else(|| unknown("theme", &cell.theme))?;
-    let breakpoint = spec
-        .breakpoints
-        .get(&cell.breakpoint)
-        .ok_or_else(|| unknown("breakpoint", &cell.breakpoint))?;
-    let (title, body_attrs, nodes, pages) = match &cell.target {
+fn resolve_target<'a>(
+    spec: &'a Spec,
+    target: &Target,
+) -> Result<(String, String, Cow<'a, [Node]>, u32), Error> {
+    match target {
         Target::Screen(name) => {
             let screen = spec
                 .screens
@@ -52,12 +46,12 @@ pub fn html(spec: &Spec, cell: &Cell) -> Result<String, Error> {
             let attrs = format!(" data-rw-screen=\"{}\"", esc(name));
             let scope = fixture_scope(spec, screen);
             let nodes = expand(spec, name, &screen.body, &scope);
-            (
+            Ok((
                 interpolate(&screen.title, &scope),
                 attrs,
                 Cow::<[Node]>::Owned(nodes),
                 screen.pages,
-            )
+            ))
         }
         Target::Component {
             name,
@@ -83,9 +77,66 @@ pub fn html(spec: &Spec, cell: &Cell) -> Result<String, Error> {
                 text: component.children.is_empty().then(|| name.clone()),
                 ..Node::default()
             };
-            (name.clone(), String::new(), Cow::Owned(vec![node]), 1)
+            Ok((name.clone(), String::new(), Cow::Owned(vec![node]), 1))
         }
-    };
+    }
+}
+
+fn push_component_styles(out: &mut String, spec: &Spec) {
+    for (name, component) in &spec.components {
+        component_rules(out, name, component);
+    }
+    responsive_rules(out, spec);
+    if spec.components.values().any(|c| c.primitive == "shell") {
+        out.push_str(css::SHELL_NARROW);
+    }
+}
+
+/// The complete stylesheet (theme tokens, base resets, component and responsive rules) for one theme.
+pub fn stylesheet(spec: &Spec, theme_name: &str) -> Result<String, Error> {
+    let theme = spec
+        .themes
+        .get(theme_name)
+        .ok_or_else(|| unknown("theme", theme_name))?;
+    let mut out = format!("{}\n{}", css::theme_rule(theme), css::BASE);
+    push_component_styles(&mut out, spec);
+    Ok(out)
+}
+
+/// The embeddable HTML body fragment for one cell without document or style wrappers.
+pub fn fragment(spec: &Spec, cell: &Cell) -> Result<String, Error> {
+    if !spec.themes.contains_key(&cell.theme) {
+        return Err(unknown("theme", &cell.theme));
+    }
+    if !spec.breakpoints.contains_key(&cell.breakpoint) {
+        return Err(unknown("breakpoint", &cell.breakpoint));
+    }
+    let (_, _, nodes, _) = resolve_target(spec, &cell.target)?;
+    let mut out = String::new();
+    for node in nodes.iter() {
+        node_html(&mut out, spec, node);
+        out.push('\n');
+    }
+    if out.contains("data-rw-primitive=\"tabs\"") {
+        out.push_str(TABS_SCRIPT);
+    }
+    if out.contains("data-rw-primitive=\"reveal\"") {
+        out.push_str(REVEAL_SCRIPT);
+    }
+    Ok(out)
+}
+
+/// The standalone HTML document for one cell of a valid spec.
+pub fn html(spec: &Spec, cell: &Cell) -> Result<String, Error> {
+    let theme = spec
+        .themes
+        .get(&cell.theme)
+        .ok_or_else(|| unknown("theme", &cell.theme))?;
+    let breakpoint = spec
+        .breakpoints
+        .get(&cell.breakpoint)
+        .ok_or_else(|| unknown("breakpoint", &cell.breakpoint))?;
+    let (title, body_attrs, nodes, pages) = resolve_target(spec, &cell.target)?;
 
     let body_attrs = match &spec.page {
         Some(page) => format!("{body_attrs} data-rw-component=\"{}\"", esc(page)),
@@ -107,13 +158,7 @@ pub fn html(spec: &Spec, cell: &Cell) -> Result<String, Error> {
         css::theme_rule(theme),
         css::BASE,
     );
-    for (name, component) in &spec.components {
-        component_rules(&mut out, name, component);
-    }
-    responsive_rules(&mut out, spec);
-    if spec.components.values().any(|c| c.primitive == "shell") {
-        out.push_str(css::SHELL_NARROW);
-    }
+    push_component_styles(&mut out, spec);
     if breakpoint.paper {
         let (w, h) = (breakpoint.width, breakpoint.height);
         let total = h * pages;
@@ -357,7 +402,8 @@ fn node_at(out: &mut String, spec: &Spec, node: &Node, hidden: bool) {
         }
         "reveal" => attrs.extend(attr("initial").map(|i| ("data-rw-initial", i))),
         "button" if tag == "button" => attrs.push(("type", "button".to_owned())),
-        "button" | "link" => attrs.extend(named(&[("href", "href")])),
+        "button" | "link" => attrs.extend(named(&[("href", "href"), ("target", "target"), ("rel", "rel")])),
+        "nav" => attrs.extend(named(&[("aria-label", "label")])),
         "input" => {
             attrs.extend(named(&[
                 ("type", "type"),
