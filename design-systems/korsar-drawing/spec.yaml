@@ -1,0 +1,26 @@
+name: korsar-drawing
+extends:
+- korsar
+breakpoints:
+  drawing-a4:
+    width: 1123
+    height: 794
+    paper: true
+  drawing-a3:
+    width: 1587
+    height: 1123
+    paper: true
+themes:
+- light
+- dark
+page: page
+components:
+- drawing_sheet
+- drawing_header
+- drawing_title_block
+- drawing_view
+- drawing_spec_strip
+- drawing_callout_table
+- drawing_badge
+- drawing_notes
+screens: []

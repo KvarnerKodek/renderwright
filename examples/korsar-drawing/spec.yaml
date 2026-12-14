@@ -1,0 +1,10 @@
+name: korsar-drawing-example
+extends:
+- ../../design-systems/korsar-drawing
+themes:
+- light
+- dark
+page: page
+components: []
+screens:
+- part-sheet

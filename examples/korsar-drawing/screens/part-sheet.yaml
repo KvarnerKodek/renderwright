@@ -1,0 +1,85 @@
+title: Korsar Mechanical Drawing Template
+body:
+- component: drawing_sheet
+  children:
+  - component: drawing_header
+    children:
+    - component: hstack
+      children:
+      - component: figure
+        props:
+          src: assets/keel.svg
+      - component: vstack
+        children:
+        - component: section_title
+          text: chassis_top
+        - component: meta
+          text: THIRD ANGLE · 1:1 · DASHED LINES SHOW HIDDEN GEOMETRY
+    - component: vstack
+      children:
+      - component: meta
+        text: KORSAR · MECHANICAL
+      - component: fine
+        text: REV ID 1447 · SHEET 1 OF 2
+  - component: drawing_spec_strip
+    children:
+    - component: drawing_badge
+      variant: dimension
+      text: 6061-T6 ALUMINUM
+    - component: drawing_badge
+      text: ISO 2768-m (±0.05 mm)
+    - component: drawing_badge
+      variant: neutral
+      text: Ra 1.6 µm
+    - component: drawing_badge
+      variant: neutral
+      text: 229.0 × 212.0 × 58.0 mm
+  - component: drawing_view
+    children:
+    - component: figure
+      props:
+        src: assets/ortho-third-angle.svg
+  - component: drawing_callout_table
+    children:
+    - component: tr
+      children:
+      - component: th
+        text: CALLOUT
+      - component: th
+        text: QTY
+      - component: th
+        text: PILOT Ø
+      - component: th
+        text: DEPTH
+      - component: th
+        text: NOTES
+    - component: tr
+      children:
+      - component: td
+        text: M4×0.7-6H
+      - component: td
+        text: '6'
+      - component: td
+        text: Ø3.30 mm
+      - component: td
+        text: 9.0 mm
+      - component: td
+        text: Side clamping bosses
+    - component: tr
+      children:
+      - component: td
+        text: M5×0.8-6H
+      - component: td
+        text: '1'
+      - component: td
+        text: Ø4.20 mm
+      - component: td
+        text: 9.5 mm
+      - component: td
+        text: Left GND stud (mask anodize)
+  - component: drawing_title_block
+    children:
+    - component: fine
+      text: 'UNITS: mm · FINISH: MIL-A-8625 Type III Hard Black Anodise (mask Z=44 thermal ceiling, O-ring floor, M5 GND) · BREAK SHARP EDGES 0.2 mm'
+    - component: fine
+      text: 'ALL THREADS GAUGED AFTER FINISH · STEP SHA-256 VERIFIED'

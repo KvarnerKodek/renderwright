@@ -1,0 +1,5 @@
+primitive: table
+props:
+  border: '{border.line}'
+  background: '{color.paper}'
+  type: '{type.mono}'

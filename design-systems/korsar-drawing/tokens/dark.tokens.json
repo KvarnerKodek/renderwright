@@ -1,0 +1,48 @@
+{
+  "color": {
+    "$type": "color",
+    "canvas": {
+      "$value": "#040b18",
+      "$description": "Dark viewport surround (Korsar Night)"
+    },
+    "dimension": {
+      "$value": "#8fe3c6",
+      "$description": "Dimension lines & view titles in dark mode (Korsar Mint)"
+    },
+    "hidden": {
+      "$value": "#6b808e",
+      "$description": "Hidden geometry dashed strokes"
+    },
+    "callout": {
+      "$value": "#f2716b",
+      "$description": "Thread leaders & tolerances in dark mode"
+    },
+    "callouttint": {
+      "$value": "#2a1618",
+      "$description": "Callout badge fill"
+    }
+  },
+  "border": {
+    "$type": "border",
+    "frame": {
+      "$value": {
+        "color": "{color.line}",
+        "width": {
+          "value": 2,
+          "unit": "px"
+        },
+        "style": "solid"
+      }
+    },
+    "callout": {
+      "$value": {
+        "color": "{color.callout}",
+        "width": {
+          "value": 1,
+          "unit": "px"
+        },
+        "style": "solid"
+      }
+    }
+  }
+}

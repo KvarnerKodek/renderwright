@@ -1,0 +1,8 @@
+primitive: stack
+props:
+  direction: row
+  align: center
+  justify: between
+  gap: '{space.4}'
+  padding_bottom: '{space.3}'
+  rule: '{border.head}'

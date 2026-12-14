@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 190" role="img" aria-label="Third-angle orthographic views">
+  <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <text x="24" y="16" font-family="JetBrains Mono, monospace" font-size="11" font-weight="600" fill="var(--rw-color\.dimension)">TOP · XY</text>
+    <rect x="24" y="24" width="260" height="126" rx="12" stroke="var(--rw-color\.ink)" stroke-width="1.8"/>
+    <rect x="42" y="42" width="224" height="90" rx="6" stroke="var(--rw-color\.hidden)" stroke-width="1" stroke-dasharray="5 3"/>
+    <circle cx="50" cy="48" r="4.5" stroke="var(--rw-color\.ink)" stroke-width="1.4"/>
+    <circle cx="258" cy="48" r="4.5" stroke="var(--rw-color\.ink)" stroke-width="1.4"/>
+    <circle cx="50" cy="126" r="4.5" stroke="var(--rw-color\.ink)" stroke-width="1.4"/>
+    <circle cx="258" cy="126" r="4.5" stroke="var(--rw-color\.ink)" stroke-width="1.4"/>
+    <path d="M261 44 L304 24 L436 24" stroke="var(--rw-color\.callout)" stroke-width="1.3"/>
+    <text x="310" y="20" font-family="JetBrains Mono, monospace" font-size="10.5" font-weight="600" fill="var(--rw-color\.callout)">4 × M4×0.7-6H DEPTH 9.0</text>
+    <text x="310" y="38" font-family="JetBrains Mono, monospace" font-size="9.5" fill="var(--rw-color\.ink)">Ø3.30 PILOT</text>
+    <line x1="24" y1="164" x2="284" y2="164" stroke="var(--rw-color\.dimension)" stroke-width="1"/>
+    <text x="154" y="180" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="11" fill="var(--rw-color\.dimension)">229.000 ±0.05</text>
+
+    <text x="510" y="16" font-family="JetBrains Mono, monospace" font-size="11" font-weight="600" fill="var(--rw-color\.dimension)">FRONT · XZ</text>
+    <rect x="510" y="48" width="260" height="78" rx="6" stroke="var(--rw-color\.ink)" stroke-width="1.8"/>
+    <rect x="528" y="64" width="224" height="46" rx="4" stroke="var(--rw-color\.ink)" stroke-width="1.2"/>
+    <circle cx="570" cy="87" r="13" stroke="var(--rw-color\.ink)" stroke-width="1.4"/>
+    <circle cx="640" cy="87" r="13" stroke="var(--rw-color\.ink)" stroke-width="1.4"/>
+    <circle cx="710" cy="87" r="13" stroke="var(--rw-color\.ink)" stroke-width="1.4"/>
+    <line x1="510" y1="142" x2="770" y2="142" stroke="var(--rw-color\.dimension)" stroke-width="1"/>
+    <text x="640" y="158" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="11" fill="var(--rw-color\.dimension)">229.000 ±0.05</text>
+    <line x1="788" y1="48" x2="788" y2="126" stroke="var(--rw-color\.dimension)" stroke-width="1"/>
+    <text x="800" y="91" font-family="JetBrains Mono, monospace" font-size="11" fill="var(--rw-color\.dimension)">58.000</text>
+  </g>
+</svg>

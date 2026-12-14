@@ -1,0 +1,68 @@
+{
+  "color": {
+    "$type": "color",
+    "paper": {
+      "$value": "#ffffff",
+      "$description": "Drawing sheet surface (Korsar Paper)"
+    },
+    "panel": {
+      "$value": "#f7f9fb",
+      "$description": "Title block & table surface (Korsar Porcelain)"
+    },
+    "canvas": {
+      "$value": "#f2f7f9",
+      "$description": "Drawing viewport surround (Korsar Mist)"
+    },
+    "ink": {
+      "$value": "#0a1c36",
+      "$description": "Visible geometry & primary type (Korsar Navy)"
+    },
+    "mute": {
+      "$value": "#526477",
+      "$description": "Secondary metadata & labels (Korsar Slate)"
+    },
+    "line": {
+      "$value": "#e3e9ee",
+      "$description": "Hairline rules & grid dividers (Korsar Silver)"
+    },
+    "dimension": {
+      "$value": "#0f4a63",
+      "$description": "Dimension lines, view titles & primary actions (Korsar Sea)"
+    },
+    "hidden": {
+      "$value": "#788a99",
+      "$description": "Hidden geometry dashed strokes"
+    },
+    "callout": {
+      "$value": "#ab332f",
+      "$description": "Thread leaders, tolerances & inspection callouts (Korsar Brick)"
+    },
+    "callouttint": {
+      "$value": "#fdf0ef",
+      "$description": "Callout badge fill"
+    }
+  },
+  "border": {
+    "$type": "border",
+    "frame": {
+      "$value": {
+        "color": "{color.ink}",
+        "width": {
+          "value": 2,
+          "unit": "px"
+        },
+        "style": "solid"
+      }
+    },
+    "callout": {
+      "$value": {
+        "color": "{color.callout}",
+        "width": {
+          "value": 1,
+          "unit": "px"
+        },
+        "style": "solid"
+      }
+    }
+  }
+}

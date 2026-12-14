@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="28" height="28" role="img" aria-label="Korsar">
+  <g fill="var(--rw-color\.ink)">
+    <path fill-rule="evenodd" d="M5 18 21 4V32L44 6H62L38 32 61 57C38 57 23 43 5 60Z"/>
+  </g>
+</svg>

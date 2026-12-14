@@ -1,0 +1,18 @@
+primitive: badge
+props:
+  typography: '{type.caption}'
+  color: '{color.callout}'
+  background: '{color.callouttint}'
+  border: '{border.callout}'
+  radius: '{radius.pill}'
+  padding_x: '{space.3}'
+  padding_y: '{space.1}'
+variants:
+  dimension:
+    color: '{color.dimension}'
+    background: '{color.tealtint}'
+    border: '{border.line}'
+  neutral:
+    color: '{color.mute}'
+    background: '{color.paper}'
+    border: '{border.line}'

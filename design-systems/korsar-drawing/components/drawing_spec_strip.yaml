@@ -1,0 +1,11 @@
+primitive: stack
+props:
+  direction: row
+  align: center
+  wrap: wrap
+  gap: '{space.3}'
+  padding_x: '{space.3}'
+  padding_y: '{space.2}'
+  background: '{color.panel}'
+  border: '{border.line}'
+  radius: '{radius.control}'
